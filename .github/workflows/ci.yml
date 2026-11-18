@@ -1,0 +1,144 @@
+# CI for Sanitarium Chaos (design 8.5). Runs on every push and pull request.
+# Jobs:
+#   checks       lint, typecheck, static checks, unit + property tests, build, out/ secret check,
+#                static export gate (with a Postgres service for later integration tests)
+#   secret-scan  gitleaks over the full git history (Req 1.5, 23.5)
+# Later tasks add steps at the marked extension points instead of new workflows.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+# Least privilege: read the repository, nothing else.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Lint, typecheck, test, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      # Throwaway database for integration tests. These are fixed, non-secret test values.
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: sanitarium_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d sanitarium_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      # Non-secret values only. Real secrets never appear in CI for P0.
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/sanitarium_test
+      # `prisma generate` (run by backend typecheck and build) loads prisma.config.ts,
+      # which requires this variable. Points at the throwaway CI service.
+      DATABASE_URL_UNPOOLED: postgresql://postgres:postgres@localhost:5432/sanitarium_test
+      NEXT_PUBLIC_API_BASE_URL: https://example.invalid
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm (version from package.json packageManager)
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      # Static check scripts (task 0.6, scripts/checks/). The self-test proves each
+      # checker fails on its bad fixtures and passes on its good ones.
+      - name: Static checks self-test
+        run: pnpm check:selftest
+
+      # No session-level advisory locks, no axios in apps/backend, only
+      # NEXT_PUBLIC_API_BASE_URL, no "real" in Frontend strings.
+      - name: Static checks
+        run: pnpm check:static
+
+      # --- Extension point: more static check scripts go here. ---
+
+      - name: Unit and property tests
+        run: pnpm test
+
+      # --- Extension point: integration tests against the Postgres service. ---
+      # - name: Integration tests
+      #   run: pnpm test:integration
+      #   env:
+      #     DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
+
+      - name: Build
+        run: pnpm build
+
+      # Post-build: the static export must contain nothing secret-looking.
+      - name: Check out/ for secrets
+        run: pnpm check:out-secrets
+
+      - name: Install Playwright browsers
+        run: pnpm --filter frontend exec playwright install --with-deps chromium
+
+      # Static export gate (design 3.1) against the out/ that `pnpm build` just produced.
+      - name: Static export gate
+        run: pnpm --filter frontend gate:export
+        env:
+          GATE_SKIP_BUILD: '1'
+
+      # --- Extension point: Playwright journey, axe scans. ---
+      # - name: Playwright journey
+      #   run: pnpm --filter frontend test:e2e
+
+  secret-scan:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # Pinned release and its SHA-256 from the official gitleaks_<version>_checksums.txt.
+      GITLEAKS_VERSION: 8.30.1
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+
+    steps:
+      - name: Checkout (full history)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # The gitleaks CLI binary is used instead of gitleaks/gitleaks-action, which needs a paid
+      # license key for organization-owned repositories, and instead of a Docker image, which adds
+      # a pull and a mutable tag. The binary is version-pinned and checksum-verified.
+      - name: Install gitleaks
+        run: |
+          set -eu
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/$archive" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${archive}"
+          echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/$archive" | sha256sum --check --strict
+          mkdir -p "$RUNNER_TEMP/gitleaks"
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP/gitleaks" gitleaks
+          echo "$RUNNER_TEMP/gitleaks" >> "$GITHUB_PATH"
+
+      - name: Scan full git history
+        run: gitleaks git . --config .gitleaks.toml --redact --no-banner --verbose

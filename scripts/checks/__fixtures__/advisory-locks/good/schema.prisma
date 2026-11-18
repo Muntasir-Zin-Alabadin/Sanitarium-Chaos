@@ -1,0 +1,4 @@
+// Fixture: 0 violations.
+model Lease {
+  name String @id
+}

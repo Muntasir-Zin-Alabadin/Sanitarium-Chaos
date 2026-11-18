@@ -1,0 +1,107 @@
+# Deployment
+
+This document will be completed in later tasks (Render services, environment variables, migrations, Neon gate V-6, walking skeleton deploy). It currently records the results of the static export build gate (V-1) and the Neon pooled transaction gate (V-6).
+
+## Pinned frontend versions (gate V-1, 2026-11-18)
+
+Resolved versions from `pnpm-lock.yaml`:
+
+| Package                | Version | Notes                                                        |
+| ---------------------- | ------- | ------------------------------------------------------------ |
+| `next`                 | 16.4.6  | Turbopack build                                              |
+| `react`                | 19.3.1  |                                                              |
+| `react-dom`            | 19.3.1  |                                                              |
+| `@mui/material`        | 9.5.0   |                                                              |
+| `@mui/material-nextjs` | 9.5.0   | entry `@mui/material-nextjs/v16-appRouter`                   |
+| `@emotion/react`       | 11.14.0 |                                                              |
+| `@emotion/styled`      | 11.14.1 |                                                              |
+| `@emotion/cache`       | 11.14.0 |                                                              |
+| `framer-motion`        | 14.14.0 | the `framer-motion` package is used (not `motion/react`)     |
+| `@playwright/test`     | 1.65.1  | devDependency, Chromium build v1255 (Chrome for Testing 159) |
+
+Node used for the gate run: 24.4.0. pnpm 10.34.9.
+
+### Gate V-1 result: PASS
+
+Command: `pnpm --filter frontend gate:export` (script `apps/frontend/gate/check-export.mjs`). It runs `next build` with `NEXT_PUBLIC_API_BASE_URL=https://example.invalid` (default when unset), checks the output files, then serves `out/` with a `node:http` static server on an ephemeral `127.0.0.1` port and loads it in headless Chromium with JavaScript enabled. The server and browser are closed at the end. Set `GATE_SKIP_BUILD=1` to check an existing `out/` without rebuilding.
+
+Gate app (`apps/frontend/src`): root layout with `AppRouterCacheProvider` (`options={{ key: 'mui' }}`) wrapping a client `ThemeProvider` + `CssBaseline` built from the design 4.3.6 tokens; one `m.svg` / `m.path` path animation inside `LazyMotion` with `domAnimation` (static and fully drawn under `prefers-reduced-motion` via `useReducedMotion`); a client component that reads and writes `localStorage` only in `useEffect`; `useSearchParams` inside `<Suspense>`; a static `/help/` page with the Req 37.6 limitation text.
+
+Config: `output: 'export'`, `trailingSlash: true`, `images: { unoptimized: true }`, `reactStrictMode: true`. No `rewrites`, `redirects` or `headers`.
+
+Checks performed (31 passed, 0 failed):
+
+- `next build` exits 0 and prints no warning lines. All three routes (`/`, `/_not-found`, `/help`) are reported as static (prerendered).
+- `out/index.html`, `out/help/index.html`, `out/404.html` exist.
+- `out/index.html` contains `<style data-emotion="mui ...">` (2 tags): Emotion styles are inlined at prerender.
+- `/`, `/?patient=00000000-0000-4000-8000-000000000000` and `/help/` respond 200, have no console message matching `/hydrat|did not match|Minified React error|Text content does not match/i`, no console errors and no page errors.
+- Computed `body` background is `rgb(7, 8, 10)` on every page.
+- The SVG path exists, its stroke is `rgb(0, 245, 160)`, and its `stroke-dasharray` changes over 1.8 s (animation runs). With `reducedMotion: 'reduce'` it stays at `1 1` (static, fully drawn).
+- `useSearchParams` component shows the `patient` query value.
+- The `localStorage` component renders its effect result ("first visit recorded", then "previous visit found" on the next load).
+- `/help/` shows the limitation text and does not contain the word "real".
+- An unknown path is answered with `404.html` and status 404 by the local server. Render Static Site behavior for unknown paths is still unverified (walking skeleton task).
+
+Fixes needed: none for the export. Emotion styles were inlined on the first build with `AppRouterCacheProvider` in the root layout around the client theme provider; `enableCssLayer` was not needed.
+
+Notes:
+
+- `eslint-config-next` 16 enables `react-hooks/set-state-in-effect`, which flags the `useEffect` + `setState` pattern used to read `localStorage` after hydration. The single call in `StoredVisitNotice.tsx` carries an `eslint-disable-next-line` with the reason. Later tasks that read browser storage can instead write into the Zustand store from the effect.
+- Local environment only: the C: drive had about 0.1 GB free, so the Chromium download failed with `ENOSPC`. It was installed into `node_modules` with `PLAYWRIGHT_BROWSERS_PATH=0` (and `TEMP`/`TMP` pointed at a folder under `apps/frontend/node_modules`). With that install, run the gate with `PLAYWRIGHT_BROWSERS_PATH=0` set. CI uses the default browser location.
+
+Build output summary:
+
+```
+▲ Next.js 16.4.6 (Turbopack)
+✓ Compiled successfully
+✓ Generating static pages using 5 workers (4/4)
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+└ ○ /help
+○  (Static)  prerendered as static content
+```
+
+## Gate V-6: Neon pooled transactions
+
+Date: 2026-11-18. Result: **PASS** (7/7 checks) with `@prisma/adapter-neon` on the pooled URL. The fallback `@prisma/adapter-pg` was not needed and is not installed. Write transactions use the pooled `DATABASE_URL`; the unpooled URL is only for the Prisma CLI.
+
+### Versions and configuration
+
+| Package                    | Version | Notes                                                       |
+| -------------------------- | ------- | ----------------------------------------------------------- |
+| `prisma` (CLI, dev)        | 7.10.1  | latest 7.x on the registry (8.0.0 is a release candidate)   |
+| `@prisma/client`           | 7.10.1  |                                                             |
+| `@prisma/adapter-neon`     | 7.10.1  | WebSocket transport (port 443)                              |
+| `@neondatabase/serverless` | 1.2.1   | direct dependency so `neonConfig` can be imported           |
+| `dotenv`                   | 18.0.10 | loads `apps/backend/.env` for the CLI config and the script |
+| `tsx` (dev)                | 4.23.15 | runs `scripts/verify-neon.ts`                               |
+
+Database: Neon, region us-east-2, PostgreSQL 18.7 (major 18). Node 24.4.0 locally.
+
+- **Config file:** `apps/backend/prisma.config.ts` (`defineConfig` and `env` from `prisma/config`, `import 'dotenv/config'` first, `datasource.url = env('DATABASE_URL_UNPOOLED')`). Prisma 7.10.1 looks for `prisma7.config.*` first and falls back to `prisma.config.*`, so there must be no `prisma7.config.ts` next to it. Prisma 7 does not load `.env` by itself; the `dotenv/config` import does, from the working directory `apps/backend`. No root `.env` is needed.
+- **Generator:** `provider = "prisma-client"` (the Prisma 7 generator; the CLI lists `prisma-client-js` as "Legacy"), `output = "../src/generated/prisma"`, `moduleFormat = "cjs"` (the backend is CommonJS). Import from `src/generated/prisma/client`. The output is git-ignored and regenerated by `pnpm --filter backend prisma:generate`, which `typecheck` and `build` run first. `prisma generate` loads `prisma.config.ts`, so `DATABASE_URL_UNPOOLED` must be set even for generation (CI sets it to the throwaway CI Postgres URL). The spike schema has no models; task 1.2 adds them.
+- **Runtime client:** `apps/backend/src/prisma/create-prisma-client.ts`: `neonConfig.webSocketConstructor = WebSocket` (Node 22+ global, no `ws` package), then `new PrismaClient({ adapter: new PrismaNeon({ connectionString: DATABASE_URL, max: 5, connectionTimeoutMillis: 15000 }) })`. In 7.10.1 the `PrismaNeon` constructor takes a `@neondatabase/serverless` `PoolConfig` plus optional adapter options.
+- **URLs:** `DATABASE_URL` is the pooled URL (host has the `-pooler` suffix) with `sslmode=require`, `channel_binding=require` and `connect_timeout=15`. `DATABASE_URL_UNPOOLED` is the direct URL with `sslmode=require` and `channel_binding=require`. Values live only in the git-ignored `apps/backend/.env`.
+
+### Checks
+
+Command: `pnpm --filter backend verify:neon`. The script uses a normal (not temporary) scratch table `verify_neon_<8 hex>` created through the pooled client and dropped in `finally`. All transactions use `maxWait: 10000`, `timeout: 15000`. Locks are only transaction-scoped. Timings include about 0.5 s per round trip from the local machine (VPN), so they are not representative of Render.
+
+| #   | Check                                  | Result | Time   | Evidence                                                                                                                                                                       |
+| --- | -------------------------------------- | ------ | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | Connectivity, `SELECT version()`       | PASS   | 3.7 s  | PostgreSQL 18.7, `server_version_num` major 18 (includes cold connect)                                                                                                         |
+| 2   | Interactive `$transaction`             | PASS   | 4.7 s  | same `pg_backend_pid()` and `txid_current()` across statements with a 200 ms gap; a thrown error rolled back an insert                                                         |
+| 3   | `SELECT ... FOR UPDATE`                | PASS   | 5.8 s  | A locked the row and held it 2 s; B started at 1.1 s, blocked 4.2 s, acquired at 5.3 s, after A finished at 3.7 s; B read A's committed value                                  |
+| 4   | `pg_advisory_xact_lock(hashtext(...))` | PASS   | 6.1 s  | key `sanitarium:verify`; `pg_try_advisory_xact_lock` from another transaction returned false while A held it; B acquired at 3.8 s after A finished at 3.1 s; free after commit |
+| 5   | `gen_random_uuid()`                    | PASS   | 0.5 s  | returns a v4 UUID                                                                                                                                                              |
+| 6   | Parameterized (prepared) statements    | PASS   | 23.0 s | same parameterized query 20 times sequentially plus 2 concurrent transactions x 10: 40/40 correct, no `prepared statement ... already exists` errors                           |
+| 7   | `now()`                                | PASS   | 0.5 s  | `pg_typeof(now())` is `timestamp with time zone`, returned as a JS `Date`                                                                                                      |
+
+Total run time 45.9 s. The scratch table was dropped.
+
+### Notes
+
+- Session-level `pg_advisory_lock` was not used or tested; it stays forbidden (Req 4.4).
+- The Prisma CLI was not used against the database in this spike (no migrations yet). `prisma migrate deploy` on the direct URL is checked in task 0.4 (gate V-7).
+- design.md 5 still shows `provider = "prisma-client-js"` in the schema sketch; the installed version uses `prisma-client` as described above.

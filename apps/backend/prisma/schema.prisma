@@ -1,0 +1,13 @@
+// Spike schema for gate V-6 (task 0.3): datasource and generator only, no
+// models. Task 1.2 writes the real schema. The connection URL lives in
+// prisma.config.ts (Prisma 7 has no `url` in the datasource block).
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}

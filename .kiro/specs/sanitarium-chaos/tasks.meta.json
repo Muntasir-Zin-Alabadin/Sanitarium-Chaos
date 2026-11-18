@@ -1,0 +1,33 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "0.10 Requirement clean-up (needs user approval before editing requirements.md)": [
+      {
+        "executionId": "d21487b2-4df2-4268-9257-7f8003e098bd",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795018832358
+      }
+    ],
+    "0.9 Sync design.md with approved amendments and resolved decisions": [
+      {
+        "executionId": "d21487b2-4df2-4268-9257-7f8003e098bd",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795018834950
+      }
+    ],
+    "0.1 Monorepo scaffold": [
+      {
+        "executionId": "d21487b2-4df2-4268-9257-7f8003e098bd",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795018835545
+      }
+    ],
+    "0.8 Review steering docs against the design": [
+      {
+        "executionId": "d21487b2-4df2-4268-9257-7f8003e098bd",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795018836204
+      }
+    ]
+  }
+}

@@ -1,0 +1,13 @@
+node_modules
+dist
+.next
+out
+coverage
+pnpm-lock.yaml
+next-env.d.ts
+apps/backend/src/generated
+*.tsbuildinfo
+# Static check self-test samples; their exact content is part of the test
+scripts/checks/__fixtures__
+# Spec and steering files are maintained by hand
+.kiro

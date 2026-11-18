@@ -1,0 +1,76 @@
+# gitleaks configuration for Sanitarium Chaos (Req 1.5, 23.5).
+# Used by CI (.github/workflows/ci.yml, job "secret-scan") and the pre-commit hook (.githooks/pre-commit).
+# Requires gitleaks v8.19 or newer. See docs/security-scanning.md.
+
+title = "sanitarium-chaos gitleaks config"
+
+# Keep every built-in gitleaks rule and add the project rules below.
+[extend]
+useDefault = true
+
+# Global allowlist: generated or third-party output that is never committed.
+[allowlist]
+description = "Dependencies and build output"
+paths = [
+  '''(^|[\\/])node_modules[\\/]''',
+  '''(^|[\\/])\.pnpm-store[\\/]''',
+  '''(^|[\\/])\.next[\\/]''',
+  '''(^|[\\/])out[\\/]''',
+  '''(^|[\\/])dist[\\/]''',
+  '''(^|[\\/])coverage[\\/]''',
+  '''(^|[\\/])test-results[\\/]''',
+  '''(^|[\\/])playwright-report[\\/]''',
+  '''\.tsbuildinfo$''',
+]
+
+# ---------------------------------------------------------------------------
+# Gemini / Google API keys. Fixed "AIza" prefix plus 35 key characters.
+# ---------------------------------------------------------------------------
+[[rules]]
+id = "sanitarium-gemini-api-key"
+description = "Gemini or other Google API key (AIza prefix)"
+regex = '''AIza[0-9A-Za-z_\-]{35}'''
+keywords = ["aiza"]
+
+# ---------------------------------------------------------------------------
+# Any URL with embedded credentials (scheme://user:password@host), for example
+# Neon or Postgres connection strings.
+# Allowed:
+#   - the placeholder form USER:PASSWORD@ used in .env.example
+#   - postgres:postgres@localhost / 127.0.0.1, the throwaway CI and local test database
+# ---------------------------------------------------------------------------
+[[rules]]
+id = "sanitarium-url-embedded-credentials"
+description = "URL with embedded user:password@ credentials"
+regex = '''[A-Za-z][A-Za-z0-9+.\-]{1,20}://[^\s:/@'"`<>]{1,128}:[^\s/@'"`<>]{1,256}@[^\s/'"`<>]{1,253}'''
+keywords = ["://"]
+
+  [rules.allowlist]
+  description = "Placeholder and local test credentials"
+  regexTarget = "match"
+  regexes = [
+    '''://USER:PASSWORD@''',
+    '''://postgres:postgres@(localhost|127\.0\.0\.1)([:/]|$)''',
+  ]
+
+# ---------------------------------------------------------------------------
+# Session_Token shape: 32 random bytes as base64url = exactly 43 characters of
+# [A-Za-z0-9_-], not part of a longer run. The entropy floor skips long
+# readable identifiers; random tokens score about 4.8 to 5.2.
+# Allowed only in the designated fixture file (created by a later task):
+#   apps/backend/test/fixtures/session-tokens.fixture.ts
+# pnpm-lock.yaml is allowlisted because it is generated and full of hashes.
+# ---------------------------------------------------------------------------
+[[rules]]
+id = "sanitarium-session-token-shape"
+description = "43-character base64url token (Session_Token shape)"
+regex = '''(?:^|[^A-Za-z0-9_\-])([A-Za-z0-9_\-]{43})(?:[^A-Za-z0-9_\-=]|$)'''
+secretGroup = 1
+entropy = 4.0
+
+  [rules.allowlist]
+  description = "Designated Session_Token test fixture and the lockfile"
+  paths = [
+    '''(^|[\\/])apps[\\/]backend[\\/]test[\\/]fixtures[\\/]session-tokens\.fixture\.ts$''',
+    '''(^|[\\/])pnpm-lock\.yaml$''',
+  ]

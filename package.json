@@ -1,0 +1,36 @@
+{
+  "name": "sanitarium-chaos",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Sanitarium Chaos: AI-assisted API resilience testing and forensic remediation in a fictional haunted facility.",
+  "license": "MIT",
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=22.12",
+    "pnpm": ">=10"
+  },
+  "scripts": {
+    "build": "pnpm -r build",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check:advisory-locks": "node scripts/checks/check-advisory-locks.mjs",
+    "check:no-axios": "node scripts/checks/check-no-axios.mjs",
+    "check:next-public": "node scripts/checks/check-next-public.mjs",
+    "check:ui-strings": "node scripts/checks/check-ui-strings.mjs",
+    "check:static": "pnpm check:advisory-locks && pnpm check:no-axios && pnpm check:next-public && pnpm check:ui-strings",
+    "check:out-secrets": "node scripts/checks/check-out-secrets.mjs",
+    "check:selftest": "node scripts/checks/selftest.mjs",
+    "hooks:install": "git config core.hooksPath .githooks"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "globals": "^16.4.0",
+    "prettier": "^3.10.1",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.73.0"
+  }
+}

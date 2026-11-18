@@ -1,0 +1,131 @@
+#!/bin/sh
+# Pre-commit secret scan with gitleaks (Req 1.5, 23.5).
+# Enable once per clone: pnpm hooks:install   (runs: git config core.hooksPath .githooks)
+# Git for Windows runs this file with its bundled sh, so it also works from PowerShell and cmd.
+# Bypass is not allowed by project policy; fix or remove the secret instead.
+#
+# gitleaks lookup order (first match wins):
+#   1. $GITLEAKS_BIN (if set and executable)
+#   2. git config sanitarium.gitleaksPath (if set and the file exists)
+#   3. gitleaks on PATH
+#   4. well-known install locations (see CANDIDATES below)
+# An editor or IDE started before a PATH change does not see the new PATH,
+# so steps 1, 2 and 4 keep the hook working without a restart.
+
+set -eu
+
+REPO_ROOT=$(git rev-parse --show-toplevel)
+CONFIG="$REPO_ROOT/.gitleaks.toml"
+
+# Convert a Windows path (C:\x\y or C:/x/y) to the POSIX form used by Git for Windows sh.
+to_posix() {
+  p=$1
+  if [ -z "$p" ]; then
+    printf '%s' ""
+    return 0
+  fi
+  if command -v cygpath >/dev/null 2>&1; then
+    cygpath -u "$p" 2>/dev/null || printf '%s' "$p"
+    return 0
+  fi
+  case "$p" in
+    [A-Za-z]:[\\/]*)
+      drive=$(printf '%s' "$p" | cut -c1 | tr 'A-Z' 'a-z')
+      rest=$(printf '%s' "$p" | cut -c3- | tr '\\' '/')
+      printf '/%s%s' "$drive" "$rest"
+      ;;
+    *)
+      printf '%s' "$p"
+      ;;
+  esac
+}
+
+GITLEAKS=""
+CHECKED=""
+
+note_checked() {
+  CHECKED="$CHECKED
+  - $1"
+}
+
+# 1. Explicit environment override.
+ENV_BIN=${GITLEAKS_BIN:-}
+note_checked "\$GITLEAKS_BIN (${ENV_BIN:-not set})"
+if [ -n "$ENV_BIN" ]; then
+  cand=$(to_posix "$ENV_BIN")
+  if [ -f "$cand" ] && [ -x "$cand" ]; then
+    GITLEAKS=$cand
+  fi
+fi
+
+# 2. Per-repo or global git config override.
+if [ -z "$GITLEAKS" ]; then
+  CFG_BIN=$(git config --get sanitarium.gitleaksPath 2>/dev/null || true)
+  note_checked "git config sanitarium.gitleaksPath (${CFG_BIN:-not set})"
+  if [ -n "$CFG_BIN" ]; then
+    cand=$(to_posix "$CFG_BIN")
+    if [ -f "$cand" ]; then
+      GITLEAKS=$cand
+    fi
+  fi
+fi
+
+# 3. PATH.
+if [ -z "$GITLEAKS" ]; then
+  note_checked "gitleaks on PATH"
+  if cand=$(command -v gitleaks 2>/dev/null) && [ -n "$cand" ]; then
+    GITLEAKS=$cand
+  fi
+fi
+
+# 4. Well-known install locations.
+if [ -z "$GITLEAKS" ]; then
+  HOME_DIR=${HOME:-}
+  LAD=""
+  if [ -n "${LOCALAPPDATA:-}" ]; then
+    LAD=$(to_posix "$LOCALAPPDATA")
+  fi
+  CANDIDATES=""
+  [ -n "$LAD" ] && CANDIDATES="$CANDIDATES
+$LAD/Programs/gitleaks/gitleaks.exe"
+  [ -n "$HOME_DIR" ] && CANDIDATES="$CANDIDATES
+$HOME_DIR/AppData/Local/Programs/gitleaks/gitleaks.exe
+$HOME_DIR/scoop/shims/gitleaks.exe"
+  CANDIDATES="$CANDIDATES
+/c/ProgramData/chocolatey/bin/gitleaks.exe
+/opt/homebrew/bin/gitleaks
+/usr/local/bin/gitleaks"
+  [ -n "$HOME_DIR" ] && CANDIDATES="$CANDIDATES
+$HOME_DIR/go/bin/gitleaks"
+
+  # Iterate line by line so paths with spaces stay intact.
+  OLD_IFS=$IFS
+  IFS='
+'
+  for cand in $CANDIDATES; do
+    [ -n "$cand" ] || continue
+    note_checked "$cand"
+    if [ -f "$cand" ] && [ -x "$cand" ]; then
+      GITLEAKS=$cand
+      break
+    fi
+  done
+  IFS=$OLD_IFS
+fi
+
+if [ -z "$GITLEAKS" ]; then
+  {
+    echo "pre-commit: gitleaks is not installed or could not be found. Checked:$CHECKED"
+    echo "Install it (see docs/security-scanning.md), or point the hook at an existing binary:"
+    echo "  git config sanitarium.gitleaksPath \"<full path to gitleaks.exe>\""
+    echo "If you just changed PATH, restart the terminal or IDE that runs git."
+  } >&2
+  exit 1
+fi
+
+# gitleaks v8.19+ uses "gitleaks git --staged"; older v8 releases use "gitleaks protect --staged".
+if "$GITLEAKS" git --help >/dev/null 2>&1; then
+  "$GITLEAKS" git --pre-commit --staged --config "$CONFIG" --redact --no-banner --verbose "$REPO_ROOT"
+else
+  "$GITLEAKS" protect --staged --config "$CONFIG" --redact --no-banner --verbose --source "$REPO_ROOT"
+fi

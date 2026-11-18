@@ -1,0 +1,7 @@
+{
+  "name": "no-axios-fixture-good",
+  "private": true,
+  "dependencies": {
+    "axios-retry-free-helper": "^1.0.0"
+  }
+}

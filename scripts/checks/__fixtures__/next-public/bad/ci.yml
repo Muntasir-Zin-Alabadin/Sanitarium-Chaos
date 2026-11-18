@@ -1,0 +1,4 @@
+# Fixture: 2 violations in this file.
+env:
+  NEXT_PUBLIC_API_BASE_URL_V2: https://example.invalid
+  NEXT_PUBLIC_SESSION_TOKEN: placeholder

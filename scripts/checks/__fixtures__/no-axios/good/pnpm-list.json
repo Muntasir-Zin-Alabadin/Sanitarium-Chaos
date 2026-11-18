@@ -1,0 +1,16 @@
+[
+  {
+    "name": "no-axios-fixture-good",
+    "version": "0.0.0",
+    "private": true,
+    "dependencies": {
+      "some-sdk": {
+        "from": "some-sdk",
+        "version": "2.0.0",
+        "dependencies": {
+          "axios-retry-free-helper": { "from": "axios-retry-free-helper", "version": "1.0.0" }
+        }
+      }
+    }
+  }
+]
