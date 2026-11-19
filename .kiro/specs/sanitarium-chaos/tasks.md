@@ -141,18 +141,18 @@ Hard rules of the plan: the deployed journey must work end to end with fallbacks
     - _Requirements: 23.1, 23.2, 23.4, 38.9, 38.12_
     - _Design: 3.2.3, 3.9_
 
-  - [ ] 1.5 CORS, HTTP hardening, logging, error filter
+  - [x] 1.5 CORS, HTTP hardening, logging, error filter
     - Register CORS first (exact `FRONTEND_ORIGIN`, methods `GET, POST, OPTIONS`, headers `Content-Type, X-Session-Token`, expose `Retry-After, X-Request-Id`, `Vary: Origin`, no credentials), then `helmet`, 16 KB body limit (413), no `X-Powered-By`.
     - Add the global exception filter that emits the error envelope with `requestId` and no internals, and `nestjs-pino` logging with the redaction paths of design 10 (session reference is the first 8 hex chars of the token hash only).
     - _Requirements: 23.3, 23.5, 25.8, 2.8, 21.11_
     - _Design: 2.5, 3.9, 7, 9, 10_
 
-  - [ ] 1.6 Write property test for Property 36: Environment invariants and CORS matching are exact
+  - [x] 1.6 Write property test for Property 36: Environment invariants and CORS matching are exact
     - **Property 36: Environment invariants and CORS matching are exact**
     - Generate arbitrary env configurations and `Origin` strings.
     - **Validates: Requirements 23.3, 23.4, 38.9, 38.12**
 
-  - [ ] 1.7 Prisma service, DB retry and health endpoints
+  - [x] 1.7 Prisma service, DB retry and health endpoints
     - Implement `PrismaService` (adapter from 0.3, pool `max: 5`), `withDbRetry` (connection-class errors only, 4 attempts, 0.5/1/2/4 s), `GET /health/live` (no DB) and `GET /health/ready` (`SELECT 1` with retry, `migrationHead`, 503 + `Retry-After: 3`). Both exempt from SessionGuard and the request window, with CORS headers.
     - Integration test: live returns 200 with DB down; ready returns 503 when DB is unreachable and 200 otherwise.
     - _Requirements: 21.8, 21.9, 21.11, 24.1, 24.5, 24.6_
@@ -659,6 +659,7 @@ Hard rules of the plan: the deployed journey must work end to end with fallbacks
 
   - [ ] 6.4 Export and recovery rehearsal
     - Run a real `pg_dump --format=custom` of the deployed Neon database using the unpooled URL, create a fresh Neon branch or project, run `prisma migrate deploy` and `pg_restore --data-only`, confirm the app works against it. Write the minimal export and recovery procedure and the rehearsal result (date) in `docs/deployment.md`, including the statement that Session data is ephemeral and recovery without a restore yields an empty but working system.
+    - Note: the dev machine cannot reach Neon port 5432 (blocked by the VPN), so `pg_dump`, `prisma migrate deploy` and `pg_restore` cannot run from it as-is. Use a path that works (for example the Neon console's tools, a run from CI or Render, or a local run with the VPN off), decided when the task runs.
     - _Requirements: 34.6, 26.5_
     - _Design: 12_
 

@@ -12,16 +12,20 @@ export const NEON_CONNECTION_TIMEOUT_MS = 15_000;
 export const TX_OPTIONS = { maxWait: 10_000, timeout: 15_000 } as const;
 
 /**
- * Creates a PrismaClient that talks to Neon through `@prisma/adapter-neon`
- * (WebSocket transport, port 443). Node 22+ has a global WebSocket, so the
- * `ws` package is not needed.
+ * The `@prisma/adapter-neon` adapter factory for the pooled URL (WebSocket transport,
+ * port 443). Node 22+ has a global WebSocket, so the `ws` package is not needed.
+ * Creating it opens no connection; the pool connects on the first query.
  */
-export function createPrismaClient(connectionString: string): PrismaClient {
+export function createNeonAdapter(connectionString: string): PrismaNeon {
   neonConfig.webSocketConstructor = WebSocket;
-  const adapter = new PrismaNeon({
+  return new PrismaNeon({
     connectionString,
     max: NEON_POOL_MAX,
     connectionTimeoutMillis: NEON_CONNECTION_TIMEOUT_MS,
   });
-  return new PrismaClient({ adapter });
+}
+
+/** A standalone PrismaClient on Neon (scripts such as verify-neon). Nest uses PrismaService. */
+export function createPrismaClient(connectionString: string): PrismaClient {
+  return new PrismaClient({ adapter: createNeonAdapter(connectionString) });
 }

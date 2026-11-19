@@ -2,6 +2,8 @@
 
 Dated 2026-11-19. Read this first in a new session. Never print or copy values from `apps/backend/.env`.
 
+Also know about `docs/learning-log.md`: the running log of concepts the user has learned (newest at the bottom).
+
 ## Spec
 
 - Location: `.kiro/specs/sanitarium-chaos/` (`requirements.md`, `design.md`, `tasks.md`). Requirements win over design where they differ.
@@ -27,13 +29,26 @@ Dated 2026-11-19. Read this first in a new session. Never print or copy values f
 
 ## Phase 1 status
 
-- Done: 1.1, 1.2, 1.3, 1.4.
+- Done: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7.
 - 1.2: migration `0001_init` exists (the first real migration; the next Render deploy applies it to Neon). Verify Cure code must insert the VerificationAttempt row before its ExecutionResults in one transaction (FK `execution_result.verification_id`). Deviations are recorded in design 5.2.
 - 1.4: env is validated by `validateEnv` in `apps/backend/src/config/env.schema.ts` (pure, used for Property 36 in task 1.6). Startup refuses on invalid env. Local run: `node --env-file=apps/backend/.env apps/backend/dist/main.js`. The local `.env` needs `FRONTEND_ORIGIN` (and `NODE_ENV=development` for an `http://localhost` origin). Render env needs no changes, but `FRONTEND_ORIGIN` must have no trailing slash.
+- 1.5 design points:
+  - `configureApp` (`apps/backend/src/http/configure-app.ts`) is shared by `main.ts` and the tests, so tests run the same middleware order as production.
+  - pino-http is registered early, so 413 (body too large) and malformed JSON responses also carry request ids.
+  - An unknown body field returns 400 `UNKNOWN_FIELD`.
+  - helmet's `Cross-Origin-Resource-Policy: same-origin` is kept; confirm it does not block the frontend in the cross-origin check (Phase 1 gate).
+  - The session log reference hashes the token as UTF-8 SHA-256 hex (first 8 chars). Session_Service must hash the same way.
+- 1.6: Property 36 test in `apps/backend/src/config/env-cors.property.test.ts` (fast-check, 100 runs). It passed; no bug found.
+
+- 1.7 design points:
+  - `PrismaService` (`apps/backend/src/prisma/prisma.service.ts`) extends the generated PrismaClient with the Neon adapter from `createNeonAdapter` (pool max 5, connect timeout 15 s). Global via `PrismaModule.forRoot()` in AppModule. It connects lazily and disconnects in `onModuleDestroy` (app close, SIGTERM). Tests override the `PrismaService` token with `createTestPrismaClient(url)` (adapter-pg). Interactive transactions must pass `TX_OPTIONS` from `create-prisma-client.ts`.
+  - `withDbRetry` (`src/prisma/db-retry.ts`): retries only P1001, P1002, P2024, their driver adapter kinds (`DatabaseNotReachable`, `SocketTimeout`; with adapters a raw query failure arrives as P2010 carrying the kind), `ECONNREFUSED`/`ETIMEDOUT` and its own per-attempt timeout. Default 4 attempts with 0.5/1/2 s waits. The operation calls `attempt.markWrite()` before its first write; nothing is retried after that. The per-attempt timeout is for read-only work only.
+  - `GET /health/ready`: `SELECT 1` with 3 attempts (5 s each, 0.5 s and 1 s waits), then `migrationHead` from `_prisma_migrations` (newest finished, not rolled back; `unknown` if unreadable, `none` if empty). Failure: 503 `NOT_READY`, `Retry-After: 3`. Both health routes send `Cache-Control: no-store`. The SessionGuard and request window (later tasks) must skip `/health/*`.
+  - Render health check path stays `/health/live` (no DB).
 
 ## Next
 
-1.5 (CORS, HTTP hardening, logging, error filter), then 1.6 onward.
+1.8 (Seed definitions and SeedRegistry).
 
 ## Environment
 
@@ -68,6 +83,7 @@ Dated 2026-11-19. Read this first in a new session. Never print or copy values f
 
 - Concise answers. Explain new tools simply.
 - The user wants to keep learning: after each step, explain briefly what was done and why (one or two plain sentences on the concept).
+- Log every "what was done and why" lesson in `docs/learning-log.md` (append under the current date).
 - The user does the Render, Neon and GitHub console clicks.
 - Agents cannot write `.kiro/settings/`; the user must.
 - Never print secrets.

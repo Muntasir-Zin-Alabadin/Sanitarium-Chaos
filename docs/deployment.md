@@ -104,7 +104,7 @@ Total run time 45.9 s. The scratch table was dropped.
 
 - Session-level `pg_advisory_lock` was not used or tested; it stays forbidden (Req 4.4).
 - The Prisma CLI was not used against the database in this spike (no migrations yet). `prisma migrate deploy` on the direct URL is checked in task 0.4 (gate V-7).
-- design.md 5 still shows `provider = "prisma-client-js"` in the schema sketch; the installed version uses `prisma-client` as described above.
+- design.md 5 now shows `provider = "prisma-client"` with `moduleFormat = "cjs"` in the schema sketch, matching the installed version described above.
 
 ## Render setup (task 0.4)
 

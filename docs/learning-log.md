@@ -1,0 +1,61 @@
+# Learning log
+
+Concepts learned while building Sanitarium Chaos. Newest at the bottom. Add an entry after each step.
+
+## 2026-11-18/19: setup and first deploy
+
+**Render.** Render is a hosting service. A Web Service runs the backend as a Node process, and a Static Site serves the exported frontend files. Free web services sleep after 15 minutes idle and take about a minute to wake. A Blueprint (`render.yaml`) describes the services as code; Render builds from GitHub on each push, and `buildFilter` limits which paths trigger a deploy.
+
+**Build vs start command.** The build command runs once per deploy: install, compile, migrate. The start command runs the app (`node apps/backend/dist/main.js`).
+
+**Environment variables and secrets.** Config lives in environment variables set in the Render dashboard, never in the repo. `.env.example` has placeholders only, and `.env` is gitignored.
+
+**Neon.** Neon is hosted Postgres. The pooled URL (host contains `-pooler`) is used by the app at runtime; the direct (unpooled) URL is used by Prisma migrations. Neon suspends idle compute, so the first connection can fail while it wakes, and `connect_timeout=15` gives it time. A password reset must be copied into both URLs: the P1001 error we hit was a stale password in `DATABASE_URL_UNPOOLED`.
+
+**Port 5432 and the VPN.** Postgres' normal port, 5432, is blocked on the dev network, so migrations can't run locally. The app's runtime driver uses WebSocket on port 443, which works.
+
+**Migrations.** Migrations are versioned SQL files that change the database schema. `prisma migrate deploy` applies the pending ones. `0001_init` created the 13 tables.
+
+**Health check.** `/health/live` lets Render know the new version is up before sending it traffic. It doesn't touch the database, so a sleeping database doesn't fail it.
+
+**gitleaks and pre-commit hooks.** gitleaks is a scanner that blocks commits containing secret-looking strings. The pre-commit hook runs it before each commit. False positives on fake test data are marked `// gitleaks:allow`.
+
+**Kiro hooks.** File Save hooks fire on agent saves, not on the user's Ctrl+S. Command actions run a script cheaply; agent actions cost an extra AI turn each time.
+
+**MCP fetch server.** It lets the agent read live documentation instead of guessing.
+
+**Docker test database.** A throwaway local Postgres 16 container (port 15432) lets integration tests use a real database instead of a fake one.
+
+**Startup env validation.** The backend checks every environment variable before starting and refuses to start if one breaks a rule. The error names the variable but never prints its value. This fails fast at startup instead of failing later in the middle of a request.
+
+## 2026-11-19: task 0.4 failure drill
+
+**`_prisma_migrations`.** This table is Prisma's logbook. It records every migration that started, including failed ones. A failed entry blocks later deploys (error P3009) until it is cleared, which we did from the Neon SQL Editor.
+
+**A failed build is a safe failure.** When a build fails, Render keeps the old version serving. The risky case is a migration that succeeds but breaks the old code, since both versions share one database. So migrations only add things (expand, then contract), with no rename or drop in the same step.
+
+**Retry only some errors.** The retry script retries connection errors (Neon waking up) and stops at once on other errors. Retrying a broken migration would only waste time.
+
+**Specs change with evidence.** The drill showed that the planned recovery path (running from the dev machine) can't work, so decision D-7 was amended (clean-up C-5).
+
+**Throwaway branches.** We used a temporary branch to test a risky change without touching `main`, then deleted it.
+
+## 2026-11-19: task 1.5 HTTP hardening
+
+**CORS.** Browsers only let the frontend read API responses if the API names that page's exact origin in a header. It runs first so even errors and health checks carry the header.
+**helmet.** It adds standard security headers and hides the "built with Express" header, giving attackers less to work with.
+**Request ids.** Every response gets a unique id in a header and in error bodies, so an error report can be matched to the exact server log line without logging user data.
+**Error envelope.** Every error has the same shape with a fixed safe message, so the frontend handles errors one way and nothing internal (stack traces, SQL, secrets) leaks.
+**Log redaction.** Logs record only ids, methods, routes and statuses. Tokens and secret values are scrubbed before a line is written.
+
+## 2026-11-19: task 1.6 property test
+
+**Property-based test.** Instead of a few hand-picked examples, fast-check generates 100 random inputs per run and checks that a rule holds for all of them. A failure prints the seed and the smallest failing input, so the exact run can be replayed with `FC_SEED=<seed>`.
+**Property 36.** The test builds random environments with timing values placed right at, just inside and just past each startup rule, plus origins with paths, trailing slashes, upper case, ports and userinfo. It checks that the backend starts exactly when every rule holds, that CORS allows only the exact configured origin string, and that no error message ever repeats an input value. To check the test itself, we briefly broke the code twice (a case-insensitive origin match, and `<=` instead of `<` for the renewal rule); the test caught the origin bug every run and the renewal bug in 2 of 3 runs (it needs an exact boundary value to show up), then the code was restored.
+
+## 2026-11-19: task 1.7 database service and readiness
+
+**Liveness vs readiness.** `/health/live` only says "the process is running" and never touches the database, so Render's health check does not wake Neon or restart the service during a database outage. `/health/ready` runs `SELECT 1` and answers 503 with `Retry-After: 3` until the database answers; the frontend's Awakening screen waits on it.
+**Connection pooling.** The backend keeps a small pool (at most 5 connections) to Neon's pooled URL and reuses them instead of opening a new connection per request. The pool connects lazily on the first query and is closed when Nest shuts down (Render sends SIGTERM first).
+**Retry only before a write.** A sleeping Neon database refuses or times out the first connections, so reads are retried a few times with growing waits (0.5 s, 1 s, 2 s). Once an operation has written, a retry could apply the write twice, so the error is passed on instead. Other errors (bad data, constraint violations) are never retried.
+**migrationHead.** Readiness reports the newest applied migration by reading Prisma's `_prisma_migrations` table, so it shows what the database actually has, no matter which folder the server runs from.

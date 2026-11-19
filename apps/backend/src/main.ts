@@ -5,6 +5,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { FACILITY_NAME } from '@sanitarium/contracts';
 import { AppModule } from './app.module';
 import { ConfigValidationError, loadConfig } from './config/app-config';
+import { configureApp, NEST_APP_OPTIONS } from './http/configure-app';
 
 async function bootstrap(): Promise<void> {
   const logger = new Logger('Bootstrap');
@@ -24,7 +25,11 @@ async function bootstrap(): Promise<void> {
   const { config, warnings } = loaded;
   for (const warning of warnings) logger.warn(`${warning.variable}: ${warning.rule}`);
 
-  const app = await NestFactory.create<NestExpressApplication>(AppModule.forRoot(config));
+  const app = await NestFactory.create<NestExpressApplication>(
+    AppModule.forRoot(config),
+    NEST_APP_OPTIONS,
+  );
+  configureApp(app, config);
   // Render sends SIGTERM before stopping an instance; let Nest close cleanly.
   app.enableShutdownHooks();
   await app.listen(config.PORT, '0.0.0.0');
