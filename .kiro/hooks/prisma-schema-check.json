@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Prisma schema check",
+      "trigger": "PostFileSave",
+      "description": "When the agent saves schema.prisma, run prisma validate and prisma format --check (scripts/hooks/on-save.mjs prisma). Prints one summary line on success; on failure reports the failing command and the end of its output.",
+      "matcher": "(^|[\\\\/])schema\\.prisma$",
+      "timeout": 60,
+      "action": {
+        "type": "command",
+        "command": "node scripts/hooks/on-save.mjs prisma"
+      }
+    }
+  ]
+}

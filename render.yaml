@@ -1,0 +1,69 @@
+# Render Blueprint for Sanitarium Chaos (task 0.4, design 3.2).
+# Fields follow https://render.com/docs/blueprint-spec (checked 2026-11-19).
+# No secrets here: values marked `sync: false` are entered in the Render dashboard.
+#
+# The repo root is the build root for both services (no rootDir): the pnpm
+# workspace needs the root package.json, lockfile and packages/contracts, and
+# Render makes files outside rootDir unavailable. buildFilter limits auto-deploys.
+services:
+  - type: web
+    name: sanitarium-api
+    runtime: node
+    plan: free
+    region: ohio
+    # devDependencies (TypeScript, Prisma CLI) are needed to build, hence --prod=false.
+    # `backend...` = backend and its workspace dependencies (contracts), built in
+    # topological order. Migrations run last (D-7: no pre-deploy on Free).
+    buildCommand: >-
+      corepack enable &&
+      pnpm install --frozen-lockfile --prod=false --filter "backend..." &&
+      pnpm --filter "backend..." run build &&
+      pnpm --filter backend db:migrate:retry
+    # Plain node: no pnpm needed at runtime, and SIGTERM reaches Nest directly.
+    startCommand: node apps/backend/dist/main.js
+    healthCheckPath: /health/live
+    envVars:
+      - key: NODE_VERSION
+        value: '22'
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_URL_UNPOOLED
+        sync: false
+      - key: FRONTEND_ORIGIN
+        value: https://sanitarium-web.onrender.com
+      - key: EXTERNAL_TESTING_ENABLED
+        value: 'false'
+    buildFilter:
+      paths:
+        - apps/backend/**
+        - packages/contracts/**
+        - package.json
+        - pnpm-lock.yaml
+        - pnpm-workspace.yaml
+        - render.yaml
+
+  - type: web
+    name: sanitarium-web
+    runtime: static
+    buildCommand: >-
+      corepack enable &&
+      pnpm install --frozen-lockfile --prod=false --filter "frontend..." &&
+      pnpm --filter "frontend..." run build
+    staticPublishPath: ./apps/frontend/out
+    envVars:
+      - key: NODE_VERSION
+        value: '22'
+      - key: NEXT_PUBLIC_API_BASE_URL
+        value: https://sanitarium-api.onrender.com
+    headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+    buildFilter:
+      paths:
+        - apps/frontend/**
+        - packages/contracts/**
+        - package.json
+        - pnpm-lock.yaml
+        - pnpm-workspace.yaml
+        - render.yaml

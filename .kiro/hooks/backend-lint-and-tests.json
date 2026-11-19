@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Backend lint and tests",
+      "trigger": "PostFileSave",
+      "description": "When the agent saves a backend source file, run ESLint on it and Jest --findRelatedTests for it (scripts/hooks/on-save.mjs backend). Prints one summary line on success; on failure reports the failing command and the end of its output.",
+      "matcher": "apps[\\\\/]backend[\\\\/]src[\\\\/](?!generated[\\\\/]).*\\.ts$",
+      "timeout": 180,
+      "action": {
+        "type": "command",
+        "command": "node scripts/hooks/on-save.mjs backend"
+      }
+    }
+  ]
+}

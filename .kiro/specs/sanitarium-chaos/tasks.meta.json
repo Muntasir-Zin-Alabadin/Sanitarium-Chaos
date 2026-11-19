@@ -6,6 +6,11 @@
         "executionId": "d21487b2-4df2-4268-9257-7f8003e098bd",
         "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
         "timestamp": 1795018832358
+      },
+      {
+        "executionId": "27519aaf-8d53-44f9-a46a-41311b8ee759",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795044312025
       }
     ],
     "0.9 Sync design.md with approved amendments and resolved decisions": [
@@ -13,6 +18,11 @@
         "executionId": "d21487b2-4df2-4268-9257-7f8003e098bd",
         "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
         "timestamp": 1795018834950
+      },
+      {
+        "executionId": "27519aaf-8d53-44f9-a46a-41311b8ee759",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795044311671
       }
     ],
     "0.1 Monorepo scaffold": [
@@ -20,6 +30,11 @@
         "executionId": "d21487b2-4df2-4268-9257-7f8003e098bd",
         "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
         "timestamp": 1795018835545
+      },
+      {
+        "executionId": "27519aaf-8d53-44f9-a46a-41311b8ee759",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795044306114
       }
     ],
     "0.8 Review steering docs against the design": [
@@ -27,6 +42,39 @@
         "executionId": "d21487b2-4df2-4268-9257-7f8003e098bd",
         "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
         "timestamp": 1795018836204
+      },
+      {
+        "executionId": "27519aaf-8d53-44f9-a46a-41311b8ee759",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795044310488
+      }
+    ],
+    "0.2 Static export build gate (task 1 of design 3.1, gate V-1)": [
+      {
+        "executionId": "27519aaf-8d53-44f9-a46a-41311b8ee759",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795044306457
+      }
+    ],
+    "0.3 Neon and Prisma transaction spike (`scripts/verify-neon.ts`, gate V-6)": [
+      {
+        "executionId": "27519aaf-8d53-44f9-a46a-41311b8ee759",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795044307439
+      }
+    ],
+    "0.5 CI workflow and secret scanning": [
+      {
+        "executionId": "27519aaf-8d53-44f9-a46a-41311b8ee759",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795044308469
+      }
+    ],
+    "0.6 Static check scripts and lint rules": [
+      {
+        "executionId": "27519aaf-8d53-44f9-a46a-41311b8ee759",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795044309398
       }
     ]
   }

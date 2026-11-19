@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Contracts check",
+      "trigger": "PostFileSave",
+      "description": "When the agent saves a file in packages/contracts, build contracts, run the contracts tests and the frontend typecheck (scripts/hooks/on-save.mjs contracts). Prints one summary line on success; on failure reports the failing command and the end of its output.",
+      "matcher": "packages[\\\\/]contracts[\\\\/](?!dist[\\\\/]|node_modules[\\\\/])",
+      "timeout": 180,
+      "action": {
+        "type": "command",
+        "command": "node scripts/hooks/on-save.mjs contracts"
+      }
+    }
+  ]
+}

@@ -7,7 +7,9 @@ import { AppModule } from './app.module';
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
-  // Env validation (Zod) replaces this fallback in a later task.
+  // Render sends SIGTERM before stopping an instance; let Nest close cleanly.
+  app.enableShutdownHooks();
+  // Env validation (Zod) replaces this fallback in a later task. Render sets PORT.
   const port = Number(process.env.PORT ?? 3001);
   await app.listen(port, '0.0.0.0');
   new Logger('Bootstrap').log(`${FACILITY_NAME} backend listening on port ${port}`);

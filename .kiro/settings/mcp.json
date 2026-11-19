@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "fetch": {
+      "command": "D:/Tools/uv/bin/uvx.exe",
+      "args": ["mcp-server-fetch"],
+      "env": {
+        "UV_CACHE_DIR": "D:/Tools/uv/cache",
+        "UV_PYTHON_INSTALL_DIR": "D:/Tools/uv/python",
+        "UV_TOOL_DIR": "D:/Tools/uv/tools"
+      },
+      "disabled": false,
+      "autoApprove": []
+    }
+  }
+}

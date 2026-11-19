@@ -105,3 +105,59 @@ Total run time 45.9 s. The scratch table was dropped.
 - Session-level `pg_advisory_lock` was not used or tested; it stays forbidden (Req 4.4).
 - The Prisma CLI was not used against the database in this spike (no migrations yet). `prisma migrate deploy` on the direct URL is checked in task 0.4 (gate V-7).
 - design.md 5 still shows `provider = "prisma-client-js"` in the schema sketch; the installed version uses `prisma-client` as described above.
+
+## Render setup (task 0.4)
+
+Prepared 2026-11-19 (code side only). The Blueprint is `render.yaml` at the repo root. The services have not been created on Render yet, so gate V-7 (build log, migrations applied, `DATABASE_URL_UNPOOLED` visible at build time, failure drill, build time and memory on 512 MB / 0.1 CPU) is still open.
+
+Both services build from the repository root (no `rootDir`): the pnpm workspace needs the root `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml` and `packages/contracts`, and Render makes files outside `rootDir` unavailable to the build. Build filters limit which pushes trigger a deploy. Public HTTPS only.
+
+### Services
+
+| Service          | Type                  | Plan / region | Health check   |
+| ---------------- | --------------------- | ------------- | -------------- |
+| `sanitarium-api` | Web Service, `node`   | free / ohio   | `/health/live` |
+| `sanitarium-web` | Static Site, `static` | (CDN)         | none           |
+
+### Commands
+
+`sanitarium-api`:
+
+- Build: `corepack enable && pnpm install --frozen-lockfile --prod=false --filter "backend..." && pnpm --filter "backend..." run build && pnpm --filter backend db:migrate:retry`
+- Start: `node apps/backend/dist/main.js`
+
+`sanitarium-web`:
+
+- Build: `corepack enable && pnpm install --frozen-lockfile --prod=false --filter "frontend..." && pnpm --filter "frontend..." run build`
+- Publish directory: `./apps/frontend/out`
+- Header: `X-Content-Type-Options: nosniff` on `/*` (CSP follows in task 1.20). No rewrite routes.
+
+Notes:
+
+- `--prod=false` installs devDependencies (TypeScript, Prisma CLI, Next.js build tooling), which the build needs.
+- `backend...` and `frontend...` select the app plus its workspace dependencies. `pnpm run` builds them in topological order, so `@sanitarium/contracts` is built before the app (checked locally).
+- The backend `build` script runs `prisma generate` first. `prisma.config.ts` reads `DATABASE_URL_UNPOOLED`, so that variable must be set for the build.
+- `db:migrate:retry` (`apps/backend/scripts/migrate-retry.mjs`) runs `prisma migrate deploy` up to 5 times with 3 s between attempts, retries only on connection errors (P1001, P1002, ETIMEDOUT, ECONNRESET, "Can't reach database server"), exits with the last exit code and redacts database URLs. Pre-deploy commands are not used (D-7).
+- The start command uses `node` directly instead of `pnpm --filter backend start:prod` (same `node dist/main.js`). It does not depend on pnpm being on the PATH at runtime, and Render's SIGTERM reaches the Nest process directly (`enableShutdownHooks()`).
+- `@playwright/test` has no install script, so installing the frontend downloads no browsers (checked locally: no `.local-browsers` folder after a clean install). `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD` is therefore not set.
+- Local check on 2026-11-19: `pnpm --filter backend db:migrate:retry` could not reach the Neon direct endpoint on port 5432 from the development machine (P1001 on all 5 attempts, exit 1), although a plain TCP connect to port 443 and 5432 succeeded. The retry and give-up path worked as designed. `migrate deploy` against Neon is still unverified, see gate V-7.
+- If `corepack enable` fails on Render, replace it in both build commands with `npm install -g pnpm@10.34.9`.
+
+### Environment variables
+
+| Service          | Name                       | Value                                 |
+| ---------------- | -------------------------- | ------------------------------------- |
+| `sanitarium-api` | `NODE_VERSION`             | `22`                                  |
+| `sanitarium-api` | `DATABASE_URL`             | secret, set in dashboard              |
+| `sanitarium-api` | `DATABASE_URL_UNPOOLED`    | secret, set in dashboard              |
+| `sanitarium-api` | `FRONTEND_ORIGIN`          | `https://sanitarium-web.onrender.com` |
+| `sanitarium-api` | `EXTERNAL_TESTING_ENABLED` | `false`                               |
+| `sanitarium-web` | `NODE_VERSION`             | `22`                                  |
+| `sanitarium-web` | `NEXT_PUBLIC_API_BASE_URL` | `https://sanitarium-api.onrender.com` |
+
+`GEMINI_API_KEY` is not set yet (task 4.13; secret, set in dashboard). `PORT` is set by Render. The two origins are predictions; follow design 3.2.5 if Render assigns a different URL.
+
+### Build filters
+
+- `sanitarium-api`: `apps/backend/**`, `packages/contracts/**`, `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `render.yaml`
+- `sanitarium-web`: `apps/frontend/**`, `packages/contracts/**`, `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `render.yaml`

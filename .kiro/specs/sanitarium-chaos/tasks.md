@@ -42,7 +42,7 @@ Hard rules of the plan: the deployed journey must work end to end with fallbacks
 ## Tasks
 
 - [ ] 0. Phase 0: Spikes and gates (D1 to D2)
-  - [-] 0.1 Monorepo scaffold
+  - [x] 0.1 Monorepo scaffold
     - Create `pnpm-workspace.yaml`, root `package.json`, `tsconfig.base.json`, ESLint and Prettier config, `.gitignore` (including `.env`), `.editorconfig`.
     - Create empty package shells `packages/contracts`, `apps/backend` (NestJS, Express platform), `apps/frontend` (Next.js App Router) with strict TypeScript and build scripts.
     - Export one constant from `packages/contracts` and import it in both apps to prove workspace wiring (no orphan package).
@@ -50,7 +50,7 @@ Hard rules of the plan: the deployed journey must work end to end with fallbacks
     - _Requirements: 1.1, 1.2, 1.3_
     - _Design: 2.3_
 
-  - [ ] 0.2 Static export build gate (task 1 of design 3.1, gate V-1)
+  - [x] 0.2 Static export build gate (task 1 of design 3.1, gate V-1)
     - In `apps/frontend` build the minimal gate app: root layout with `AppRouterCacheProvider` and MUI `ThemeProvider` using the five theme colors, one Framer Motion `m.svg` path animation (`LazyMotion`), a client component reading `localStorage` only in `useEffect`, `useSearchParams` inside `Suspense`, and a `/help/` page.
     - Configure `output: 'export'`, `images.unoptimized`, `trailingSlash: true`, no `rewrites/redirects/headers`.
     - Set `NEXT_PUBLIC_API_BASE_URL=https://example.invalid`, run `pnpm --filter frontend build`, verify `out/index.html`, `out/help/index.html`, `out/404.html` exist and `out/index.html` contains `<style data-emotion`.
@@ -59,7 +59,7 @@ Hard rules of the plan: the deployed journey must work end to end with fallbacks
     - _Requirements: 22.1, 22.3, 22.4, 22.5, 22.6, 22.7, 22.8, 27.1_
     - _Design: 3.1, gate V-1_
 
-  - [ ] 0.3 Neon and Prisma transaction spike (`scripts/verify-neon.ts`, gate V-6)
+  - [x] 0.3 Neon and Prisma transaction spike (`scripts/verify-neon.ts`, gate V-6)
     - Pin Prisma 7.x, configure `prisma.config.ts` with `DATABASE_URL_UNPOOLED`, create a runtime client with `@prisma/adapter-neon` (`max: 5`, `connectionTimeoutMillis: 15000`) on the pooled URL.
     - Write `scripts/verify-neon.ts` that, against a real Neon pooled URL, proves: interactive `$transaction` with `maxWait: 10000`/`timeout: 15000`, `SELECT ... FOR UPDATE`, `pg_advisory_xact_lock`, `gen_random_uuid()`, prepared statement behavior, and records the PostgreSQL major version.
     - If it fails, switch to `@prisma/adapter-pg` and re-run; if both fail, document using the unpooled URL for write transactions. Record the result and date in `docs/deployment.md`.
@@ -73,13 +73,13 @@ Hard rules of the plan: the deployed journey must work end to end with fallbacks
     - _Requirements: 24.7, 34.2_
     - _Design: 3.2.2, 3.2.4, gates V-7, R-5_
 
-  - [ ] 0.5 CI workflow and secret scanning
+  - [x] 0.5 CI workflow and secret scanning
     - Add a GitHub Actions workflow running install, lint, typecheck, unit tests and a `postgres:16` service container (jobs filled in as tests appear).
     - Add gitleaks in CI and as a pre-commit hook with rules for Gemini keys (`AIza` prefix), `user:password@` URLs, and 43-char base64url tokens except a designated test fixture file.
     - _Requirements: 1.5, 23.5_
     - _Design: 3.9, 8.5_
 
-  - [ ] 0.6 Static check scripts and lint rules
+  - [x] 0.6 Static check scripts and lint rules
     - Add ESLint `react/no-danger: error` for the frontend, a rule or script that fails on `pg_advisory_lock(` and `pg_try_advisory_lock(` without `xact`, a CI check that fails if `axios` appears in `pnpm why axios` for `apps/backend` (P0), a `NEXT_PUBLIC_` name check (only `NEXT_PUBLIC_API_BASE_URL` allowed, no `KEY|SECRET|TOKEN|PASSWORD|DATABASE|URL_UNPOOLED`), and a UI string check that fails on the word "real" in Frontend strings.
     - Add a post-build check that `out/` contains no secret-looking strings.
     - Wire all checks into the CI workflow from 0.5.
@@ -92,18 +92,18 @@ Hard rules of the plan: the deployed journey must work end to end with fallbacks
     - _Requirements: 33.3, 33.7_
     - _Design: 8.6_
 
-  - [-] 0.8 Review steering docs against the design
+  - [x] 0.8 Review steering docs against the design
     - Review the existing `.kiro/steering/` files (`product.md`, `tech.md`, `security.md`, `testing.md`, `ui-ux.md`) against design.md and requirements.md and fix contradictions (for example Execution_Mode wording, no-"real" rule, token handling, DB-time rule, property test conventions).
     - Record in a short note which steering rule influenced which decision (evidence for 6.6).
     - _Requirements: 33.2, 33.4_
 
-  - [-] 0.9 Sync design.md with approved amendments and resolved decisions
+  - [x] 0.9 Sync design.md with approved amendments and resolved decisions
     - Edit design.md status sections only: mark amendments A-1 to A-14 as approved and applied in requirements.md, mark D-8 as deferred to P1, D-10 as resolved (deadline 2026-12-04 2:00 PM PT, 100% newly created, user-confirmed), D-18 as resolved (never persist external credentials), and update the decisions index and sections 15 and 16 accordingly.
     - Do not change technical design content.
     - _Requirements: 36.1, 36.2_
     - _Design: decisions index, 15, 16_
 
-  - [-] 0.10 Requirement clean-up (needs user approval before editing requirements.md)
+  - [x] 0.10 Requirement clean-up (needs user approval before editing requirements.md)
     - Ask the user to approve these edits. Do NOT edit requirements.md until approved; if approved, apply them in a separate step.
     - (a) Req 38.4 says the Backend rejects "a new TestRun" with HTTP 503, but P0 has no separate TestRun request. Proposed text: "an Examination that cannot acquire a job lease".
     - (b) Req 36.9 lets polish items be reduced, while Req 27.3 lists the Watcher and forensic whispers as required UI surfaces. Proposed clarification: under the 36.9 cut line they may be reduced to static or simple versions.
