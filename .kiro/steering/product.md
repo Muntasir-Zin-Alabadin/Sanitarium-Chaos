@@ -4,7 +4,7 @@ inclusion: always
 
 # Product: Sanitarium Chaos
 
-Source of truth: `.kiro/specs/sanitarium-chaos/requirements.md`. It wins over design.md where they differ (amendments A-1 to A-14 and clean-ups C-1 to C-4 are applied in requirements.md). Decisions D-1 to D-19 are all resolved. D-8 (ExternalHttpExecutor) and D-18 (never persist external credentials) are deferred to P1.
+Source of truth: `.kiro/specs/sanitarium-chaos/requirements.md`. It wins over design.md where they differ (amendments A-1 to A-14 and clean-ups C-1 to C-5 are applied in requirements.md). Decisions D-1 to D-19 are all resolved. D-8 (ExternalHttpExecutor) and D-18 (never persist external credentials) are deferred to P1.
 
 ## Vision
 

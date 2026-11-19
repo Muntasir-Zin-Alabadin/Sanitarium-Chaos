@@ -41,7 +41,7 @@ Hard rules of the plan: the deployed journey must work end to end with fallbacks
 
 ## Tasks
 
-- [ ] 0. Phase 0: Spikes and gates (D1 to D2)
+- [x] 0. Phase 0: Spikes and gates (D1 to D2)
   - [x] 0.1 Monorepo scaffold
     - Create `pnpm-workspace.yaml`, root `package.json`, `tsconfig.base.json`, ESLint and Prettier config, `.gitignore` (including `.env`), `.editorconfig`.
     - Create empty package shells `packages/contracts`, `apps/backend` (NestJS, Express platform), `apps/frontend` (Next.js App Router) with strict TypeScript and build scripts.
@@ -66,7 +66,7 @@ Hard rules of the plan: the deployed journey must work end to end with fallbacks
     - _Requirements: 24.1, 24.2, 24.3, 24.4, 24.6, 4.4_
     - _Design: 3.3, gate V-6_
 
-  - [ ] 0.4 Render build and `migrate deploy` spike (gate V-7)
+  - [x] 0.4 Render build and `migrate deploy` spike (gate V-7)
     - Add a minimal NestJS bootstrap with `/health/live` and a trivial first migration (to be replaced in 1.2), plus the `db:migrate:retry` script (5 attempts, 3 s backoff).
     - Create the Render Free Web Service using the build command of design 3.2.2 (`corepack enable && pnpm install --frozen-lockfile && ... && db:migrate:retry`), `NODE_VERSION=22`, health check path `/health/live`.
     - Verify: migrations applied in the build log, `DATABASE_URL_UNPOOLED` visible at build time, a deliberately failing migration on a throwaway branch fails the deploy while the live service keeps serving (failure drill). Record build time and memory behavior on 512 MB / 0.1 CPU.
@@ -110,7 +110,7 @@ Hard rules of the plan: the deployed journey must work end to end with fallbacks
     - (c) Req 25.8 mentions `clientRequestId` without its idempotency semantics. Proposed addition (design 3.11): a repeated `POST /examinations` with the same `clientRequestId` in the same Session returns the existing Examination (200 if terminal, 202 if RUNNING) and creates no second Examination.
     - _Requirements: 38.4, 36.9, 27.3, 25.8_
 
-  - [ ] 0.11 Checkpoint - Phase 0 gate
+  - [x] 0.11 Checkpoint - Phase 0 gate
     - Gate: static export build passes; V-1 and V-6 results recorded; D-1, D-5 and D-7 confirmed or reopened with the user.
     - Ensure all tests pass, ask the user if questions arise.
 

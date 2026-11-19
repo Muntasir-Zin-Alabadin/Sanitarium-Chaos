@@ -172,7 +172,7 @@ This section supersedes the "not created yet" note in "Render setup (task 0.4)" 
 - `https://sanitarium-api.onrender.com/health/live` returned `{"status":"ok"}` (checked 2026-11-19).
 - `https://sanitarium-web.onrender.com/help/` served the help page (checked 2026-11-19).
 - The build log showed `No pending migrations to apply.` and `[migrate-retry] succeeded on attempt 1`. Running `prisma migrate deploy` at the end of the build command works on Render Free (D-7).
-- Gate V-7 is partly verified. Still open: the failure drill (a deliberately failing migration on a throwaway branch must fail the deploy while the live service keeps serving).
+- Gate V-7 is verified (build memory not measured). The failure drill passed, see "Failure drill (task 0.4, 2026-11-19)" below.
 - Render runtime facts from the build and runtime logs: Node 22.23.5 (from `NODE_VERSION`), corepack downloaded pnpm 10.34.9, `WEB_CONCURRENCY=1`, port 10000.
 
 ### Lessons
@@ -180,3 +180,33 @@ This section supersedes the "not created yet" note in "Render setup (task 0.4)" 
 - The first two deploys failed with `P1001`. Cause: `DATABASE_URL_UNPOOLED` on Render still held the password from before a Neon password reset. The symptom was `P1001` (cannot reach the database server), not an authentication error. After any Neon password reset, update both `DATABASE_URL` and `DATABASE_URL_UNPOOLED` on Render and locally.
 - Both URLs now carry `connect_timeout=15` (`.env.example` and design 3.2.3, 3.3).
 - From the development machine, Postgres port 5432 accepts the TCP connection but gets no reply (VPN or firewall). Migrations therefore cannot run locally against Neon; they run in the Render build. The runtime adapter (`@prisma/adapter-neon`) uses WebSocket on port 443 and works locally.
+
+### Failure drill (task 0.4, 2026-11-19)
+
+Gate V-7 failure drill. Result: **PASS**. Gate V-7 is now verified, with build memory not measured.
+
+Setup: branch `drill/0.4-failing-migration` (commit `9405395`) added migration `0002_drill_failure` containing `SELECT 1/0;`. The `sanitarium-api` service was pointed at that branch and deployed.
+
+Observed:
+
+- The build failed at `prisma migrate deploy` with a division-by-zero error. `migrate-retry` exited at once because it was not a connection error. Render reported "Build failed".
+- During the failed deploy, `/health/live` kept returning `{"status":"ok"}` from the previous version.
+- Prisma left an unfinished row for `0002_drill_failure` in `_prisma_migrations`. It was removed in the Neon SQL editor with `DELETE FROM _prisma_migrations WHERE migration_name = '0002_drill_failure' AND finished_at IS NULL;`. A check query then showed only `0001_init` (finished 2026-11-19 20:01:40 UTC).
+- The service was pointed back to `main` and deployed manually: "No pending migrations to apply", then live.
+- The drill branch was deleted locally and on `origin` afterwards.
+
+Measurements:
+
+| Item                                                  | Value                                                    |
+| ----------------------------------------------------- | -------------------------------------------------------- |
+| Good build, build command start to "Build successful" | about 18 s (11:20:53 to 11:21:10)                        |
+| Good deploy, build start to live                      | about 45 s                                               |
+| Earliest failed first deploy                          | 34.6 s                                                   |
+| Build memory                                          | not measured (Render Free shows no build memory metrics) |
+
+### Runbook: failed migration in production
+
+- A failed migration leaves an unfinished row in `_prisma_migrations`. Later `prisma migrate deploy` runs then fail with P3009 until it is resolved.
+- Recovery: fix forward with a new migration, or remove the failed record. Either delete the unfinished row (as in the drill) or run `prisma migrate resolve --rolled-back <name>`. Both need the direct connection, so run them from the Neon SQL editor; the development machine cannot reach port 5432.
+- If the failed migration partly applied changes, undo or complete them by hand before marking it rolled back.
+- Migrations must stay additive (expand, then contract): during a deploy the old and new versions share one database.

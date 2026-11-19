@@ -5,8 +5,9 @@ Dated 2026-11-19. Read this first in a new session. Never print or copy values f
 ## Spec
 
 - Location: `.kiro/specs/sanitarium-chaos/` (`requirements.md`, `design.md`, `tasks.md`). Requirements win over design where they differ.
-- Requirements: amendments A-1 to A-14 and clean-ups C-1 to C-4 applied. All decisions D-1 to D-19 resolved; D-8 and D-18 deferred to P1.
+- Requirements: amendments A-1 to A-14 and clean-ups C-1 to C-5 applied. All decisions D-1 to D-19 resolved; D-8 and D-18 deferred to P1.
 - C-4 (approved 2026-11-19): HTTP 500 only for an unexpected internal error, envelope code `INTERNAL_ERROR`, generic message, `requestId`, no internals (Req 20.5).
+- C-5 (approved 2026-11-19): D-7 recovery is the Neon SQL Editor (delete the unfinished `_prisma_migrations` row or mark it rolled back) or a fix-forward migration pushed to `main`; no local runs (port 5432 blocked).
 - Design: approved. Tasks: `tasks.md`.
 
 ## Hackathon
@@ -18,10 +19,11 @@ Dated 2026-11-19. Read this first in a new session. Never print or copy values f
 
 ## Phase 0 status
 
-- Done: 0.1, 0.2 (gate V-1 PASS), 0.3 (gate V-6 PASS), 0.5, 0.6, 0.7, 0.8, 0.9, 0.10.
-- 0.3 details: Prisma 7.10.1, `@prisma/adapter-neon`, generator `prisma-client` with `moduleFormat = "cjs"`. design 5.2 still shows `prisma-client-js`; update it when task 1.2 runs.
+- Phase 0 closed 2026-11-19. Checkpoint 0.11 gate passed: frontend static export build and `gate:export` (31/31), unit tests, lint, typecheck, `check:static` and integration tests (local Docker DB) all green.
+- Done: 0.1, 0.2 (gate V-1 PASS), 0.3 (gate V-6 PASS), 0.4 (gate V-7 PASS, failure drill passed; build memory not measured), 0.5, 0.6, 0.7, 0.8, 0.9, 0.10, 0.11.
+- 0.3 details: Prisma 7.10.1, `@prisma/adapter-neon`, generator `prisma-client` with `moduleFormat = "cjs"`.
 - 0.7: the hooks exist as command actions but have not yet been observed firing live.
-- 0.4: first Render deploy done and live (see `docs/deployment.md`, "Render first deploy"). Open: the failure drill (a deliberately failing migration on a throwaway branch must fail the deploy while the live service keeps serving). Then mark 0.4 done.
+- 0.4: first Render deploy live; failure drill passed (see `docs/deployment.md`, "Failure drill (task 0.4, 2026-11-19)" and the runbook below it). The drill branch `drill/0.4-failing-migration` was deleted locally and on `origin`. Runbook: a failed migration leaves an unfinished `_prisma_migrations` row that blocks later deploys (P3009); clear it from the Neon SQL editor.
 
 ## Phase 1 status
 
@@ -65,6 +67,7 @@ Dated 2026-11-19. Read this first in a new session. Never print or copy values f
 ## User preferences
 
 - Concise answers. Explain new tools simply.
+- The user wants to keep learning: after each step, explain briefly what was done and why (one or two plain sentences on the concept).
 - The user does the Render, Neon and GitHub console clicks.
 - Agents cannot write `.kiro/settings/`; the user must.
 - Never print secrets.
