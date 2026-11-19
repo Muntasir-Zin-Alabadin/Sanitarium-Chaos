@@ -1,0 +1,24 @@
+# Local PostgreSQL 16 for integration tests only (design 8.2, Req 32.2).
+# Matches the `postgres:16` service in .github/workflows/ci.yml. Fixed, non-secret test values.
+#   pnpm db:test:up      (docker compose up -d --wait db)
+#   TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/sanitarium_test
+#   pnpm test:integration
+# Set TEST_DB_PORT to use another host port (for example 15432 where 5432 is blocked)
+# and use the same port in TEST_DATABASE_URL. Never point tests at Neon.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: sanitarium_test
+    ports:
+      - '127.0.0.1:${TEST_DB_PORT:-5432}:5432'
+    # Throwaway data: keep it in memory, nothing survives `docker compose down`.
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d sanitarium_test']
+      interval: 5s
+      timeout: 5s
+      retries: 10

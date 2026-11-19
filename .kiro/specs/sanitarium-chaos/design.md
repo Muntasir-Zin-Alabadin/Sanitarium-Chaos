@@ -227,7 +227,7 @@ Backend (validated by Zod at startup, Req 23.4):
 | `NODE_ENV`                                                            | no      | `production`                          |                                                                           |
 | `PORT`                                                                | no      | Render sets it                        | Bind `0.0.0.0`                                                            |
 | `DATABASE_URL`                                                        | **yes** | none, required                        | Neon pooled URL (`-pooler` host), `sslmode=require`, `connect_timeout=15` |
-| `DATABASE_URL_UNPOOLED`                                               | **yes** | none, required (build and migrations) | Neon direct URL                                                           |
+| `DATABASE_URL_UNPOOLED`                                               | **yes** | none, required (build and migrations) | Neon direct URL, `sslmode=require`, `connect_timeout=15`                  |
 | `FRONTEND_ORIGIN`                                                     | no      | none, required                        | Exact origin, e.g. `https://sanitarium-web.onrender.com`                  |
 | `GEMINI_API_KEY`                                                      | **yes** | unset allowed                         | Absent means fallback only (Req 9.5)                                      |
 | `GEMINI_MODEL`                                                        | no      | `gemini-2.5-flash`                    |                                                                           |
@@ -307,7 +307,7 @@ Both send CORS headers and are exempt from the overall request window and from S
 2. Runtime: `DATABASE_URL` is the pooled URL, client created with `@prisma/adapter-neon` (`new PrismaNeon({ connectionString, max: 5, connectionTimeoutMillis: 15000 })`). Fallback if the spike fails: `@prisma/adapter-pg` on the same pooled URL. Pool `max` is small because Render Free has 512 MB and 0.1 CPU.
 3. CLI and migrations: `prisma.config.ts` reads `DATABASE_URL_UNPOOLED`.
 4. TLS: `sslmode=require` in both URLs (Neon default). Use the string Neon provides, do not strip `channel_binding`.
-5. Wake handling: `connect_timeout=15`; `withDbRetry(fn)` retries only connection-class errors (Prisma `P1001`, `P1002`, `P2024`, socket timeouts), 4 attempts, delays 0.5 s, 1 s, 2 s, 4 s, and only for operations that have not yet written (reads, transaction start). Readiness uses it (3.10). Request paths rely on the Awakening gate having run, plus one retry of transaction start.
+5. Wake handling: both URLs (`DATABASE_URL` and `DATABASE_URL_UNPOOLED`) carry `connect_timeout=15` (applied to both after the first Render deploy, 2026-11-19, see `docs/deployment.md`); `withDbRetry(fn)` retries only connection-class errors (Prisma `P1001`, `P1002`, `P2024`, socket timeouts), 4 attempts, delays 0.5 s, 1 s, 2 s, 4 s, and only for operations that have not yet written (reads, transaction start). Readiness uses it (3.10). Request paths rely on the Awakening gate having run, plus one retry of transaction start.
 
 **Transaction implications through the transaction-pooled endpoint.**
 
@@ -988,7 +988,7 @@ Untreated Patient: A1 fails (500 vs 400), so FAIL (Req 18.9). Other findings rem
 NODE_ENV=development
 PORT=3001
 DATABASE_URL=postgresql://USER:PASSWORD@ep-example-pooler.REGION.aws.neon.tech/DB?sslmode=require&connect_timeout=15
-DATABASE_URL_UNPOOLED=postgresql://USER:PASSWORD@ep-example.REGION.aws.neon.tech/DB?sslmode=require
+DATABASE_URL_UNPOOLED=postgresql://USER:PASSWORD@ep-example.REGION.aws.neon.tech/DB?sslmode=require&connect_timeout=15
 FRONTEND_ORIGIN=http://localhost:3000
 GEMINI_API_KEY=
 GEMINI_MODEL=gemini-2.5-flash
@@ -1430,7 +1430,7 @@ erDiagram
 Field names are camelCase and mapped to snake_case columns with `@map`/`@@map` (omitted below). Timestamps are `@db.Timestamptz(3)` with database defaults `now()`; application code never sets time columns from the process clock.
 
 ```prisma
-generator client { provider = "prisma-client-js"  output = "../src/generated/prisma" }
+generator client { provider = "prisma-client"  output = "../src/generated/prisma"  moduleFormat = "cjs" }  // gate V-6
 datasource db { provider = "postgresql" }          // Prisma 7: URL comes from prisma.config.ts and the runtime adapter
 
 enum SeedKey { AUTH_LOGIN  LEDGER_TRANSFER  PROFILE_UPDATE }
@@ -1583,6 +1583,8 @@ model MaintenanceState {
 ```
 
 Foreign keys not drawn above: every `sessionId`, `patientId`, `examinationId`, `testCaseId` and `findingId` column is a relation with `onDelete: Cascade` to its parent (Session, Patient, Examination, TestCase, Finding respectively; `ExecutionResult.testCaseId` cascades from `TestCase`; `VerificationAttempt.findingId` cascades from `Finding`). `Examination.leaseId` is a plain uuid without FK because a lease is deleted by reclaim while the Examination stays.
+
+As implemented in `0001_init` (task 1.2): ids use `@default(dbgenerated("gen_random_uuid()"))` instead of `uuid()`, so raw SQL inserts (leases, sessions) also get ids. Two more cascading FKs: `Finding.resultId` to `ExecutionResult`, and `ExecutionResult.verificationId` to `VerificationAttempt` (so Verify Cure evidence is deleted with its attempt; insert the attempt first in the same transaction, because its `before/replay/baselineResultId` columns are plain uuids without FK). Extra indexes on `session_id` of the tables not already covered by a leading `session_id` index, plus `ExecutionResult.testCaseId` and `VerificationAttempt.findingId`, to keep cascade deletes from scanning.
 
 ### 5.3 SQL the Prisma schema cannot express (migration `0001_init` raw section)
 
@@ -1856,7 +1858,7 @@ For any request and response, only allowlisted header names are sent (never the 
 | Baseline mismatch                                                   | Examination `BASELINE_FAILED`, 200; user may call `/continue`                                                                  | 7.3              |
 | Deadline exceeded                                                   | `ABORTED_TIMEOUT`, partial results kept, notice with counts                                                                    | 7.7, 7.8         |
 | Lease renewal failure, restart                                      | `INTERRUPTED`, partial results kept                                                                                            | 38.14, 38.7      |
-| Unexpected exception inside the pipeline                            | Examination `INTERRUPTED` with reason `internal_error`, 500 envelope without internals, lease released, logged with request id | 38.10            |
+| Unexpected exception inside the pipeline                            | Examination `INTERRUPTED` with reason `internal_error`, 500 `INTERNAL_ERROR` envelope with a generic message and `requestId`, no internals (allowed by Req 20.5, C-4), lease released, logged with request id | 38.10, 20.5 |
 | Cleanup failure                                                     | Logged, lease released with 5-minute backoff, Session creation unaffected                                                      | 4.6              |
 
 A global exception filter maps errors to the envelope in 4.1, strips internals, adds `requestId`, and logs the cause through the redacting logger. The CORS middleware runs before the filter so all errors carry CORS headers.
@@ -2055,7 +2057,7 @@ No decisions remain open. The three decisions that were open in the draft are re
 
 ## 16. Requirement amendments (approved) <a id="amendments"></a>
 
-The user approved these amendments and they are applied to `requirements.md`. Each item names the change that makes the requirements consistent with this design. Rows C-1 to C-3 are the Task 0.10 clean-ups, also approved by the user and applied in `requirements.md` by that task.
+The user approved these amendments and they are applied to `requirements.md`. Each item names the change that makes the requirements consistent with this design. Rows C-1 to C-3 are the Task 0.10 clean-ups, also approved by the user and applied in `requirements.md` by that task. Row C-4 was approved by the user on 2026-11-19 and applied in `requirements.md` (Req 20.5, Appendix B item 12).
 
 | ID   | Requirement                                   | Previous text (summary)                                                                       | Change                                                                                                                                                                                                             | Reason                                                            | Status  |
 | ---- | --------------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- | ------- |
@@ -2076,3 +2078,4 @@ The user approved these amendments and they are applied to `requirements.md`. Ea
 | C-1  | 38.4                                          | Job-lease rejection of an Examination                                                         | Job-lease rejection of an Examination returns 503                                                                                                                                                                  | Task 0.10 clean-up                                                | Applied |
 | C-2  | 27.3, 36.9                                    | Cut-line items                                                                                | Items below the cut line may be reduced to static or simple versions, not removed                                                                                                                                  | Task 0.10 clean-up                                                | Applied |
 | C-3  | 7.13, 25.8                                    | `clientRequestId` idempotency                                                                 | A repeated `clientRequestId` returns 200 for a terminal Examination or 202 while it is RUNNING, and never creates a second Examination                                                                             | Task 0.10 clean-up                                                | Applied |
+| C-4  | 20.5                                          | Allowed error statuses 400, 401, 404, 409, 413, 429, 503                                      | Add 500 for an unexpected internal error only, with the standard envelope: code `INTERNAL_ERROR`, generic message, `requestId`, no stack, SQL, payload or internals                                                | Error Handling maps an unexpected pipeline exception to 500 (38.10) | Applied |

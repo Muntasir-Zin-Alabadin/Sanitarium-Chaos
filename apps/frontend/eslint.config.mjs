@@ -24,6 +24,13 @@ const noRawHtml = {
   },
 };
 
-const config = [ignores, ...nextVitals, ...nextTs, projectRules, noRawHtml];
+// Jest config and setup files are CommonJS.
+const commonJs = {
+  files: ['**/*.cjs'],
+  languageOptions: { sourceType: 'commonjs' },
+  rules: { '@typescript-eslint/no-require-imports': 'off' },
+};
+
+const config = [ignores, ...nextVitals, ...nextTs, projectRules, noRawHtml, commonJs];
 
 export default config;

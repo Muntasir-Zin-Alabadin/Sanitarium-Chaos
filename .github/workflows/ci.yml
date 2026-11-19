@@ -1,7 +1,7 @@
 # CI for Sanitarium Chaos (design 8.5). Runs on every push and pull request.
 # Jobs:
-#   checks       lint, typecheck, static checks, unit + property tests, build, out/ secret check,
-#                static export gate (with a Postgres service for later integration tests)
+#   checks       lint, typecheck, static checks, unit + property tests, integration tests
+#                (postgres:16 service), build, out/ secret check, static export gate
 #   secret-scan  gitleaks over the full git history (Req 1.5, 23.5)
 # Later tasks add steps at the marked extension points instead of new workflows.
 name: CI
@@ -83,13 +83,16 @@ jobs:
       # --- Extension point: more static check scripts go here. ---
 
       - name: Unit and property tests
-        run: pnpm test
+        run: pnpm test:unit
 
-      # --- Extension point: integration tests against the Postgres service. ---
-      # - name: Integration tests
-      #   run: pnpm test:integration
-      #   env:
-      #     DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
+      # Integration tests against the postgres:16 service (design 8.2). Each test file
+      # creates its own database from TEST_DATABASE_URL and runs `prisma migrate deploy`
+      # with DATABASE_URL_UNPOOLED overridden to that database.
+      - name: Integration tests
+        run: pnpm test:integration
+        env:
+          TEST_DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
+          DATABASE_URL_UNPOOLED: ${{ env.TEST_DATABASE_URL }}
 
       - name: Build
         run: pnpm build

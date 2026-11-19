@@ -2,7 +2,7 @@
 // package: do not add prisma7.config.ts, which Prisma 7.10+ would prefer.
 // The CLI (migrate, introspection) uses the direct, unpooled Neon URL
 // (design 3.3). The runtime client uses the pooled DATABASE_URL through a
-// driver adapter instead (src/prisma/client.ts).
+// driver adapter instead (src/prisma/create-prisma-client.ts).
 import 'dotenv/config';
 import { defineConfig, env } from 'prisma/config';
 

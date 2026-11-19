@@ -10,6 +10,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint .",
     "test": "jest --passWithNoTests",
+    "test:unit": "jest --passWithNoTests",
     "gate:export": "node gate/check-export.mjs"
   },
   "dependencies": {
@@ -32,6 +33,7 @@
     "@types/react-dom": "^19.3.0",
     "eslint": "^9.39.5",
     "eslint-config-next": "16.4.6",
+    "fast-check": "^4.10.3",
     "jest": "^30.5.2",
     "typescript": "~6.0.3"
   }

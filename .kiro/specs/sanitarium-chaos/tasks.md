@@ -86,7 +86,7 @@ Hard rules of the plan: the deployed journey must work end to end with fallbacks
     - _Requirements: 4.4, 11.8, 16.5, 22.3, 37.8_
     - _Design: 3.3, 8.1, 9_
 
-  - [ ] 0.7 Kiro hooks (3 hooks from design 8.6)
+  - [x] 0.7 Kiro hooks (3 hooks from design 8.6)
     - Create, through Kiro, and commit under `.kiro/hooks/`: (1) on save of `apps/backend/src/**/*.ts` run eslint and `jest --findRelatedTests`; (2) on save of `packages/contracts/**` run contracts tests and the frontend typecheck; (3) on change of `prisma/schema.prisma` run `prisma validate` and `prisma format --check`.
     - Keep a short note of each hook trigger and one concrete moment where it caught or confirmed something, for `docs/kiro-development.md` (6.6).
     - _Requirements: 33.3, 33.7_
@@ -115,26 +115,26 @@ Hard rules of the plan: the deployed journey must work end to end with fallbacks
     - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 1. Phase 1: Deployed walking skeleton (D3 to D4)
-  - [ ] 1.1 Test harness
+  - [x] 1.1 Test harness
     - Add `docker-compose.yml` with `postgres:16`, Jest projects for contracts, backend (unit and integration) and frontend, helper to migrate a fresh schema per test file (`prisma migrate deploy`) and to build a Nest testing module with an overridable Gemini gateway (not yet present: placeholder token).
     - Configure fast-check globally: `numRuns: 100`, seed and counterexample printed on failure (a Jest setup file that sets `fc.configureGlobal` with `verbose` and logs the seed).
     - Add `pnpm test`, `pnpm test:unit`, `pnpm test:integration` scripts and include them in CI.
     - _Requirements: 32.1, 32.2, 32.6, 32.7_
     - _Design: 8.1, 8.2_
 
-  - [ ] 1.2 Prisma schema and migration `0001_init`
+  - [x] 1.2 Prisma schema and migration `0001_init`
     - Implement the schema of design 5.2 (all models, enums, `@map`s, `Timestamptz(3)`, cascades) and the raw SQL of design 5.3 (`examination_one_running_per_patient`, patient kind/seed check, token hash check, gemini counts check, `maintenance_state` seed row). Replace the spike migration from 0.4.
     - Run `prisma validate` and `migrate deploy` against the test container.
     - _Requirements: 5.10, 5.11, 20.3, 20.4, 24.2, 38.6_
     - _Design: 5.1 to 5.3_
 
-  - [ ] 1.3 Contracts package
+  - [x] 1.3 Contracts package
     - Implement Zod schemas in `packages/contracts`: enums, `TestCase`, `ExpectedOutcome`, `ExecutionResult`, `Finding`, `AutopsyReport`, `VerificationAttempt`, `ExaminationView` and other view DTOs, error envelope, shared constants, and `labelForExecutionMode` (design 3.5.1).
     - Keep the package free of Node-only code so it is bundled into the browser.
     - _Requirements: 11.1, 11.3, 37.1, 37.3, 37.4_
     - _Design: 2.3, 3.5.2, 4.1_
 
-  - [ ] 1.4 Backend environment schema and config
+  - [x] 1.4 Backend environment schema and config
     - Implement the Zod environment schema with all variables of design 3.2.3 and startup invariants of design 3.9 (renewal interval < TTL/2, `JOB_MAX_MS <= EXAM_MAX_MS`, `EXAM_MAX_MS + FINALIZE_GRACE_MS < LEASE_TTL_MS`, `LEASE_RENEW_TIMEOUT_MS < LEASE_RENEW_INTERVAL_MS`, `GEMINI_TIMEOUT_MS + EXEC_RESERVE_MS < EXAM_MAX_MS`, positive limits, `EXTERNAL_TESTING_ENABLED=false`).
     - Fail startup with a descriptive error that names variables but never prints secret values; mask secrets in any config dump.
     - Update `.env.example` to match.

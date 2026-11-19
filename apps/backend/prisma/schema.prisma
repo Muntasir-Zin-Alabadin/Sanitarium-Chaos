@@ -1,6 +1,14 @@
-// Spike schema for gate V-6 (task 0.3): datasource and generator only, no
-// models. Task 1.2 writes the real schema. The connection URL lives in
-// prisma.config.ts (Prisma 7 has no `url` in the datasource block).
+// Sanitarium Chaos data model (design 5.1 to 5.3). Migration 0001_init.
+//
+// - Prisma 7: the connection URL lives in prisma.config.ts (CLI, direct URL) and in the
+//   runtime driver adapter (src/prisma/create-prisma-client.ts, pooled URL).
+// - Fields are camelCase, columns and tables snake_case.
+// - Every timestamp is timestamptz(3) with a database default of now(). Application code
+//   never sets time columns from the process clock; expiry columns are set in SQL with
+//   now() + interval.
+// - Every Session-owned table has session_id with ON DELETE CASCADE (Req 20.4).
+// - SQL Prisma cannot express (partial unique index, CHECK constraints, seed row) is in
+//   the raw section at the end of migrations/0001_init/migration.sql (design 5.3).
 
 generator client {
   provider     = "prisma-client"
@@ -10,4 +18,411 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+enum SeedKey {
+  AUTH_LOGIN
+  LEDGER_TRANSFER
+  PROFILE_UPDATE
+
+  @@map("seed_key")
+}
+
+enum TreatmentKind {
+  VULNERABLE
+  TREATED
+
+  @@map("treatment_kind")
+}
+
+enum ExaminationStatus {
+  RUNNING
+  COMPLETED
+  BASELINE_FAILED
+  INTERRUPTED
+  ABORTED_TIMEOUT
+
+  @@map("examination_status")
+}
+
+enum GenSource {
+  AI_GENERATED
+  DETERMINISTIC_FALLBACK
+
+  @@map("gen_source")
+}
+
+enum FallbackReason {
+  TIMEOUT
+  INVALID_OUTPUT
+  RATE_LIMIT
+  NOT_CONFIGURED
+  TIME_BUDGET
+  PROVIDER_ERROR
+
+  @@map("fallback_reason")
+}
+
+enum TestCategory {
+  MISSING_REQUIRED
+  NULL_VALUE
+  TYPE_MISMATCH
+  NEGATIVE_VALUE
+  BOUNDARY_VALUE
+  NESTED_OBJECT
+  OVERSIZED_INPUT
+  MASS_ASSIGNMENT
+  SQL_CANARY
+
+  @@map("test_category")
+}
+
+enum FailureClass {
+  VALID_REJECTION
+  UNEXPECTED_CRASH
+  IMPROPER_VALIDATION
+  SUSPICIOUS_ACCEPTANCE
+  POTENTIAL_SECURITY_ISSUE
+
+  @@map("failure_class")
+}
+
+enum ExecKind {
+  BASELINE
+  ADVERSARIAL
+  VERIFY_REPLAY
+  VERIFY_BASELINE
+
+  @@map("exec_kind")
+}
+
+enum ExecMode {
+  DIRECT_SERVICE_INVOCATION
+  IN_PROCESS_HTTP_INJECTION
+  EXTERNAL_HTTP
+
+  @@map("exec_mode")
+}
+
+enum LeaseKind {
+  EXAMINATION
+  JOB
+
+  @@map("lease_kind")
+}
+
+enum VerifyResult {
+  PASS
+  FAIL
+
+  @@map("verify_result")
+}
+
+model Session {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// Lower-case hex SHA-256 of the Session_Token. The raw token is never stored (Req 20.3).
+  tokenHash       String   @unique @map("token_hash") @db.Char(64)
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastActivityAt  DateTime @default(now()) @map("last_activity_at") @db.Timestamptz(3)
+  /// Set in SQL with now() + interval.
+  expiresAt       DateTime @map("expires_at") @db.Timestamptz(3)
+  /// Per-Session execution quota, 24 h window.
+  execWindowStart DateTime @default(now()) @map("exec_window_start") @db.Timestamptz(3)
+  execCount       Int      @default(0) @map("exec_count")
+
+  patients             Patient[]
+  treatmentStates      TreatmentState[]
+  resetEvents          ResetEvent[]
+  examinations         Examination[]
+  testCases            TestCase[]
+  executionResults     ExecutionResult[]
+  findings             Finding[]
+  autopsyReports       AutopsyReport[]
+  verificationAttempts VerificationAttempt[]
+
+  @@index([expiresAt])
+  @@index([createdAt])
+  @@map("session")
+}
+
+model Patient {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sessionId        String   @map("session_id") @db.Uuid
+  /// Null is reserved for P1 external Patients.
+  seedKey          SeedKey? @map("seed_key")
+  seedVersion      Int?     @map("seed_version")
+  /// 'DEMO_LAB' now, 'EXTERNAL' in P1 (CHECK patient_kind_seed_chk).
+  kind             String   @default("DEMO_LAB") @db.VarChar(16)
+  label            String   @db.VarChar(80)
+  method           String   @db.VarChar(8)
+  route            String   @db.VarChar(120)
+  framework        String   @db.VarChar(32)
+  /// Original_Payload: synthetic, unredacted.
+  baselinePayload  Json     @map("baseline_payload")
+  expectedBaseline Json     @map("expected_baseline")
+  /// { fileName, before, after }, synthetic.
+  sourceContext    Json     @map("source_context")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  session              Session               @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  treatment            TreatmentState?
+  resetEvents          ResetEvent[]
+  examinations         Examination[]
+  executionResults     ExecutionResult[]
+  findings             Finding[]
+  verificationAttempts VerificationAttempt[]
+
+  /// Req 5.11. NULL seed keys do not collide, so P1 external rows are allowed.
+  @@unique([sessionId, seedKey])
+  @@map("patient")
+}
+
+model TreatmentState {
+  /// Exactly one per Patient (Req 5.10).
+  patientId   String        @id @map("patient_id") @db.Uuid
+  sessionId   String        @map("session_id") @db.Uuid
+  state       TreatmentKind @default(VULNERABLE)
+  version     Int           @default(0)
+  resetEpoch  Int           @default(0) @map("reset_epoch")
+  treatmentId String?       @map("treatment_id") @db.VarChar(64)
+  updatedAt   DateTime      @default(now()) @map("updated_at") @db.Timestamptz(3)
+
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@map("treatment_state")
+}
+
+model ResetEvent {
+  id                 String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sessionId          String        @map("session_id") @db.Uuid
+  patientId          String        @map("patient_id") @db.Uuid
+  createdAt          DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  previousState      TreatmentKind @map("previous_state")
+  previousVersion    Int           @map("previous_version")
+  previousResetEpoch Int           @map("previous_reset_epoch")
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId, createdAt(sort: Desc)])
+  @@index([sessionId])
+  @@map("reset_event")
+}
+
+model Examination {
+  id                      String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sessionId               String            @map("session_id") @db.Uuid
+  patientId               String            @map("patient_id") @db.Uuid
+  clientRequestId         String            @map("client_request_id") @db.Uuid
+  status                  ExaminationStatus
+  abortReason             String?           @map("abort_reason") @db.VarChar(64)
+  resetEpoch              Int               @map("reset_epoch")
+  treatmentVersionAtStart Int               @map("treatment_version_at_start")
+  /// AI_GENERATED | DETERMINISTIC_FALLBACK | MIXED
+  genSource               String?           @map("gen_source") @db.VarChar(32)
+  fallbackReason          FallbackReason?   @map("fallback_reason")
+  /// [{ ordinal?, reason }], bounded to 20 entries.
+  discardLog              Json?             @map("discard_log")
+  plannedCount            Int               @default(0) @map("planned_count")
+  executedCount           Int               @default(0) @map("executed_count")
+  notExecutedCount        Int               @default(0) @map("not_executed_count")
+  /// Plain uuids, no FK: reclaim deletes a lease while the Examination stays.
+  leaseId                 String?           @map("lease_id") @db.Uuid
+  jobLeaseId              String?           @map("job_lease_id") @db.Uuid
+  startedAt               DateTime          @default(now()) @map("started_at") @db.Timestamptz(3)
+  finishedAt              DateTime?         @map("finished_at") @db.Timestamptz(3)
+
+  session          Session           @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  patient          Patient           @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  testCases        TestCase[]
+  executionResults ExecutionResult[]
+  findings         Finding[]
+
+  /// Idempotency (Req 7.13, 25.8).
+  @@unique([sessionId, clientRequestId])
+  @@index([patientId, startedAt(sort: Desc)])
+  @@map("examination")
+}
+
+model TestCase {
+  id              String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sessionId       String       @map("session_id") @db.Uuid
+  examinationId   String       @map("examination_id") @db.Uuid
+  ordinal         Int
+  name            String       @db.VarChar(80)
+  category        TestCategory
+  /// Original_Payload, replayed exactly by Verify Cure.
+  payload         Json
+  purpose         String       @db.VarChar(240)
+  securityConcern String       @map("security_concern") @db.VarChar(240)
+  /// Outcome_Rules result.
+  expectedOutcome Json         @map("expected_outcome")
+  source          GenSource
+  aiNote          String?      @map("ai_note") @db.VarChar(300)
+  executed        Boolean      @default(false)
+
+  session          Session           @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  examination      Examination       @relation(fields: [examinationId], references: [id], onDelete: Cascade)
+  executionResults ExecutionResult[]
+  finding          Finding?
+
+  @@unique([examinationId, ordinal])
+  @@index([sessionId])
+  @@map("test_case")
+}
+
+model ExecutionResult {
+  id                     String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sessionId              String        @map("session_id") @db.Uuid
+  patientId              String        @map("patient_id") @db.Uuid
+  examinationId          String?       @map("examination_id") @db.Uuid
+  testCaseId             String?       @map("test_case_id") @db.Uuid
+  verificationId         String?       @map("verification_id") @db.Uuid
+  kind                   ExecKind
+  status                 Int
+  body                   String        @db.VarChar(8192)
+  bodyTruncated          Boolean       @map("body_truncated")
+  headers                Json
+  latencyMs              Float         @map("latency_ms")
+  flatline               Boolean
+  /// Synthetic, sanitized.
+  stackTrace             String?       @map("stack_trace") @db.VarChar(4096)
+  executorKind           String        @map("executor_kind") @db.VarChar(64)
+  executionMode          ExecMode      @map("execution_mode")
+  matchedVulnerabilityId String?       @map("matched_vulnerability_id") @db.VarChar(64)
+  treatmentState         TreatmentKind @map("treatment_state")
+  treatmentVersion       Int           @map("treatment_version")
+  resetEpoch             Int           @map("reset_epoch")
+  createdAt              DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  session      Session              @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  patient      Patient              @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  examination  Examination?         @relation(fields: [examinationId], references: [id], onDelete: Cascade)
+  testCase     TestCase?            @relation(fields: [testCaseId], references: [id], onDelete: Cascade)
+  /// Verify Cure evidence goes with its attempt. Insert the attempt first in the same
+  /// transaction (its result ids are plain uuids generated by the application).
+  verification VerificationAttempt? @relation(fields: [verificationId], references: [id], onDelete: Cascade)
+  finding      Finding?
+
+  @@index([examinationId])
+  @@index([verificationId])
+  @@index([testCaseId])
+  @@index([sessionId])
+  @@map("execution_result")
+}
+
+model Finding {
+  id                       String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sessionId                String       @map("session_id") @db.Uuid
+  patientId                String       @map("patient_id") @db.Uuid
+  examinationId            String       @map("examination_id") @db.Uuid
+  testCaseId               String       @unique @map("test_case_id") @db.Uuid
+  resultId                 String       @unique @map("result_id") @db.Uuid
+  failureClass             FailureClass @map("failure_class")
+  ruleId                   String       @map("rule_id") @db.VarChar(64)
+  severity                 String       @db.VarChar(16)
+  confidence               String       @db.VarChar(16)
+  justification            String       @db.VarChar(300)
+  expected                 Json
+  actual                   Json
+  deterministicObservation String       @map("deterministic_observation") @db.VarChar(600)
+  aiInterpretation         String?      @map("ai_interpretation") @db.VarChar(800)
+  isPrimary                Boolean      @map("is_primary")
+  resetEpoch               Int          @map("reset_epoch")
+  createdAt                DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  session              Session               @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  patient              Patient               @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  examination          Examination           @relation(fields: [examinationId], references: [id], onDelete: Cascade)
+  testCase             TestCase              @relation(fields: [testCaseId], references: [id], onDelete: Cascade)
+  result               ExecutionResult       @relation(fields: [resultId], references: [id], onDelete: Cascade)
+  autopsyReport        AutopsyReport?
+  verificationAttempts VerificationAttempt[]
+
+  @@index([examinationId])
+  @@index([sessionId])
+  @@map("finding")
+}
+
+model AutopsyReport {
+  id             String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sessionId      String          @map("session_id") @db.Uuid
+  findingId      String          @unique @map("finding_id") @db.Uuid
+  source         GenSource
+  fallbackReason FallbackReason? @map("fallback_reason")
+  /// AutopsyReport Zod schema, at most 16 KB serialized.
+  report         Json
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  finding Finding @relation(fields: [findingId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@map("autopsy_report")
+}
+
+model VerificationAttempt {
+  id               String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sessionId        String        @map("session_id") @db.Uuid
+  patientId        String        @map("patient_id") @db.Uuid
+  findingId        String        @map("finding_id") @db.Uuid
+  result           VerifyResult
+  assertions       Json
+  /// Plain uuids, no FK (ExecutionResult.verificationId points back here).
+  beforeResultId   String        @map("before_result_id") @db.Uuid
+  replayResultId   String        @map("replay_result_id") @db.Uuid
+  baselineResultId String        @map("baseline_result_id") @db.Uuid
+  /// { before, replay, baseline }
+  executionModes   Json          @map("execution_modes")
+  treatmentState   TreatmentKind @map("treatment_state")
+  treatmentVersion Int           @map("treatment_version")
+  resetEpoch       Int           @map("reset_epoch")
+  createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  session          Session           @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  patient          Patient           @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  finding          Finding           @relation(fields: [findingId], references: [id], onDelete: Cascade)
+  executionResults ExecutionResult[]
+
+  @@index([patientId, createdAt(sort: Desc)])
+  @@index([findingId])
+  @@index([sessionId])
+  @@map("verification_attempt")
+}
+
+/// Global table (no Session owner): Examination and job slot leases.
+model Lease {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  kind       LeaseKind
+  /// Random owner token, at least 128 bits.
+  ownerToken String    @map("owner_token") @db.VarChar(64)
+  refId      String?   @map("ref_id") @db.Uuid
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([kind, expiresAt])
+  @@map("lease")
+}
+
+/// Global table: Gemini per-day and per-minute counters (CHECK gemini_counts_chk).
+model GeminiQuota {
+  /// 'YYYY-MM-DD' in America/Los_Angeles.
+  dayKey      String   @id @map("day_key") @db.VarChar(10)
+  dayCount    Int      @map("day_count")
+  minuteKey   String   @map("minute_key") @db.VarChar(32)
+  minuteCount Int      @map("minute_count")
+  updatedAt   DateTime @default(now()) @map("updated_at") @db.Timestamptz(3)
+
+  @@map("gemini_quota")
+}
+
+/// Global table: cleanup scheduling. Seeded with key 'cleanup' by 0001_init.
+model MaintenanceState {
+  key        String   @id @db.VarChar(32)
+  nextRunAt  DateTime @default(now()) @map("next_run_at") @db.Timestamptz(3)
+  leaseUntil DateTime @default(now()) @map("lease_until") @db.Timestamptz(3)
+
+  @@map("maintenance_state")
 }

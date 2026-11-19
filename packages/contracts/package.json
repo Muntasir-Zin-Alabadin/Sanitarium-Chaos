@@ -22,12 +22,17 @@
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint .",
-    "test": "jest --passWithNoTests"
+    "test": "jest --passWithNoTests",
+    "test:unit": "jest --passWithNoTests"
   },
   "devDependencies": {
     "@types/jest": "^30.0.0",
+    "fast-check": "^4.10.3",
     "jest": "^30.5.2",
     "ts-jest": "^29.4.15",
     "typescript": "~6.0.3"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
   }
 }

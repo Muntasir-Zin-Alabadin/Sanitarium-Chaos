@@ -79,7 +79,7 @@ inclusion: always
 - [ ] No `dangerouslySetInnerHTML`. Untrusted text rendered as text.
 - [ ] CORS exact match, `Retry-After` exposed. Error envelope has no internals.
 - [ ] No session-level advisory lock. Every persisted expiry, lease and window decision uses database `now()`; process timers only bound in-flight work.
-- [ ] Error responses use only 400, 401, 404, 409, 413, 429, 503 (design 7's 500 for an unexpected pipeline exception is an open item, see tech.md).
+- [ ] Error responses use only 400, 401, 404, 409, 413, 429, 500, 503 (Req 20.5, C-4). 500 only for an unexpected internal error, as code `INTERNAL_ERROR` with a generic message and `requestId`, no internals.
 - [ ] Lease and counter statements are conditional and owner-checked.
 - [ ] No outbound call other than Gemini. No axios. External flag false.
 - [ ] gitleaks passes.

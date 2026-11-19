@@ -161,3 +161,22 @@ Notes:
 
 - `sanitarium-api`: `apps/backend/**`, `packages/contracts/**`, `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `render.yaml`
 - `sanitarium-web`: `apps/frontend/**`, `packages/contracts/**`, `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `render.yaml`
+
+## Render first deploy (task 0.4, 2026-11-19)
+
+This section supersedes the "not created yet" note in "Render setup (task 0.4)" above.
+
+### Result
+
+- `sanitarium-api` (Web Service, free, Ohio) and `sanitarium-web` (Static Site) were created from `render.yaml` through a Render Blueprint.
+- `https://sanitarium-api.onrender.com/health/live` returned `{"status":"ok"}` (checked 2026-11-19).
+- `https://sanitarium-web.onrender.com/help/` served the help page (checked 2026-11-19).
+- The build log showed `No pending migrations to apply.` and `[migrate-retry] succeeded on attempt 1`. Running `prisma migrate deploy` at the end of the build command works on Render Free (D-7).
+- Gate V-7 is partly verified. Still open: the failure drill (a deliberately failing migration on a throwaway branch must fail the deploy while the live service keeps serving).
+- Render runtime facts from the build and runtime logs: Node 22.23.5 (from `NODE_VERSION`), corepack downloaded pnpm 10.34.9, `WEB_CONCURRENCY=1`, port 10000.
+
+### Lessons
+
+- The first two deploys failed with `P1001`. Cause: `DATABASE_URL_UNPOOLED` on Render still held the password from before a Neon password reset. The symptom was `P1001` (cannot reach the database server), not an authentication error. After any Neon password reset, update both `DATABASE_URL` and `DATABASE_URL_UNPOOLED` on Render and locally.
+- Both URLs now carry `connect_timeout=15` (`.env.example` and design 3.2.3, 3.3).
+- From the development machine, Postgres port 5432 accepts the TCP connection but gets no reply (VPN or firewall). Migrations therefore cannot run locally against Neon; they run in the Render build. The runtime adapter (`@prisma/adapter-neon`) uses WebSocket on port 443 and works locally.
