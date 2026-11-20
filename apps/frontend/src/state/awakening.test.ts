@@ -73,7 +73,9 @@ describe('classifyProbe', () => {
   });
 
   it('carries Retry-After only for 429', () => {
-    expect(classifyProbe(http(429, { retryAfterSeconds: 7 }))).toMatchObject({ retryAfterMs: 7000 });
+    expect(classifyProbe(http(429, { retryAfterSeconds: 7 }))).toMatchObject({
+      retryAfterMs: 7000,
+    });
     expect(classifyProbe(http(503, { retryAfterSeconds: 3 }))).not.toHaveProperty('retryAfterMs');
   });
 });
@@ -189,7 +191,11 @@ describe('gateReducer', () => {
   });
 
   it('treats Session creation 502, 503 NOT_READY and network errors as waking', () => {
-    for (const outcome of [http(502), http(503, { code: 'NOT_READY' }), { kind: 'network' } as const]) {
+    for (const outcome of [
+      http(502),
+      http(503, { code: 'NOT_READY' }),
+      { kind: 'network' } as const,
+    ]) {
       expect(session(toSessionInit(), outcome, 200).status).toBe('WAKING');
     }
   });

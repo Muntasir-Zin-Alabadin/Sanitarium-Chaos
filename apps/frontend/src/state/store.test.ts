@@ -35,10 +35,12 @@ describe('app store skeleton', () => {
 
   it('records the token state and the expired notice flag', () => {
     const store = createAppStore();
-    store.getState().setToken(
-      { token: 'x'.repeat(10), persistence: 'memory', created: true },
-      { previousExpired: true },
-    );
+    store
+      .getState()
+      .setToken(
+        { token: 'x'.repeat(10), persistence: 'memory', created: true },
+        { previousExpired: true },
+      );
     expect(store.getState().session.persistence).toBe('memory');
     expect(store.getState().session.previousExpired).toBe(true);
   });

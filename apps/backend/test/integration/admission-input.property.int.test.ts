@@ -55,15 +55,23 @@ const badIdArb = fc.oneof(
     .map(([u, i, c]) => u.slice(0, i) + c + u.slice(i + 1))
     .filter((s) => !UUID_SHAPE.test(s)),
   // A UUID with one character removed.
-  fc
-    .tuple(uuidArb, fc.nat({ max: 35 }))
-    .map(([u, i]) => u.slice(0, i) + u.slice(i + 1)),
+  fc.tuple(uuidArb, fc.nat({ max: 35 })).map(([u, i]) => u.slice(0, i) + u.slice(i + 1)),
 );
 
 type Case =
-  | { readonly kind: 'fields'; readonly keys: string[]; readonly text: string; readonly patient: number }
+  | {
+      readonly kind: 'fields';
+      readonly keys: string[];
+      readonly text: string;
+      readonly patient: number;
+    }
   | { readonly kind: 'badId'; readonly id: string; readonly route: 'detail' | 'admit' }
-  | { readonly kind: 'oversized'; readonly bytes: number; readonly patient: number; readonly multibyte: boolean };
+  | {
+      readonly kind: 'oversized';
+      readonly bytes: number;
+      readonly patient: number;
+      readonly multibyte: boolean;
+    };
 
 const caseArb: fc.Arbitrary<Case> = fc.oneof(
   fc

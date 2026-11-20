@@ -49,15 +49,13 @@ export function AwakeningGate({ children }: { children: ReactNode }) {
     let cancelled = false;
     void probe().then((outcome) => {
       if (cancelled) return;
-      appStore
-        .getState()
-        .dispatchGate({
-          type: 'PROBE_RESULT',
-          seq,
-          outcome,
-          now: Date.now(),
-          random: Math.random(),
-        });
+      appStore.getState().dispatchGate({
+        type: 'PROBE_RESULT',
+        seq,
+        outcome,
+        now: Date.now(),
+        random: Math.random(),
+      });
     });
     return () => {
       cancelled = true;

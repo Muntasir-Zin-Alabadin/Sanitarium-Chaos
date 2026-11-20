@@ -107,7 +107,11 @@ export function FacilityShell() {
         ) : null}
       </Paper>
 
-      <Box component="section" aria-labelledby="admissions-heading" sx={{ display: 'grid', gap: 1.5 }}>
+      <Box
+        component="section"
+        aria-labelledby="admissions-heading"
+        sx={{ display: 'grid', gap: 1.5 }}
+      >
         <Typography variant="h5" component="h2" id="admissions-heading">
           Admissions
         </Typography>

@@ -32,14 +32,15 @@ export function reportApiFailure(
  * "Your previous session expired" (Req 2.7) also applies when a token loaded from
  * browser storage no longer has a Session and POST /sessions had to create one.
  */
-export function previousSessionWasLost(tokenFromStorage: boolean, sessionCreated: boolean): boolean {
+export function previousSessionWasLost(
+  tokenFromStorage: boolean,
+  sessionCreated: boolean,
+): boolean {
   return tokenFromStorage && sessionCreated;
 }
 
 export type SelectionRestore =
-  | { kind: 'select'; patientId: string }
-  | { kind: 'clear' }
-  | { kind: 'none' };
+  { kind: 'select'; patientId: string } | { kind: 'clear' } | { kind: 'none' };
 
 /**
  * Selection restored from `?patient=` after the Session is ACTIVE: kept only when the id

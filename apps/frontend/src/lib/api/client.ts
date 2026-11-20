@@ -101,7 +101,8 @@ export function createApiClient(options: ApiClientOptions) {
     const headers: Record<string, string> = { Accept: 'application/json' };
     if (call.auth) {
       const token = options.getToken();
-      if (!isValidSessionToken(token)) throw new ApiError({ kind: 'no_session_token', method, path });
+      if (!isValidSessionToken(token))
+        throw new ApiError({ kind: 'no_session_token', method, path });
       headers[SESSION_TOKEN_HEADER] = token;
     }
     if (call.body !== undefined) headers['Content-Type'] = 'application/json';
@@ -197,7 +198,11 @@ export function createApiClient(options: ApiClientOptions) {
     /** `POST /examinations/:id/continue`, same limits as an Examination (105 s). */
     continueExamination: (examinationId: string) =>
       data(
-        post(`/examinations/${seg(examinationId)}/continue`, ExaminationView, timeouts.examinationMs),
+        post(
+          `/examinations/${seg(examinationId)}/continue`,
+          ExaminationView,
+          timeouts.examinationMs,
+        ),
       ),
     listExaminations: (patientId: string, limit?: number) =>
       data(
@@ -216,7 +221,9 @@ export function createApiClient(options: ApiClientOptions) {
       data(post(`/patients/${seg(patientId)}/reset`, ResetPatientResponse)),
     /** `POST /findings/:id/verify-cure`, 20 s. Each call is a new attempt. */
     verifyCure: (findingId: string) =>
-      data(post(`/findings/${seg(findingId)}/verify-cure`, VerifyCureResponse, timeouts.verifyCureMs)),
+      data(
+        post(`/findings/${seg(findingId)}/verify-cure`, VerifyCureResponse, timeouts.verifyCureMs),
+      ),
   };
 }
 

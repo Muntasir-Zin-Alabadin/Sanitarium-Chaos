@@ -70,7 +70,8 @@ export function createTokenStore(deps: TokenStoreDeps): TokenStore {
       for (const [persistence, storage] of backends) {
         try {
           const existing = storage().getItem(SESSION_STORAGE_KEY);
-          if (isValidSessionToken(existing)) return { token: existing, persistence, created: false };
+          if (isValidSessionToken(existing))
+            return { token: existing, persistence, created: false };
           const token = generate();
           if (tryWrite(storage, token)) return { token, persistence, created: true };
         } catch {

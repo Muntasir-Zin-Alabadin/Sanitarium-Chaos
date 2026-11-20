@@ -19,7 +19,10 @@ describe('createTokenStore', () => {
   it('generates a 43-character token and stores it in localStorage first', () => {
     const local = mapStorage();
     const session = mapStorage();
-    const state = createTokenStore({ localStorage: () => local, sessionStorage: () => session }).load();
+    const state = createTokenStore({
+      localStorage: () => local,
+      sessionStorage: () => session,
+    }).load();
     expect(state.persistence).toBe('localStorage');
     expect(state.created).toBe(true);
     expect(isValidSessionToken(state.token)).toBe(true);
@@ -29,22 +32,34 @@ describe('createTokenStore', () => {
 
   it('resumes the stored token on the next load (reload)', () => {
     const local = mapStorage();
-    const first = createTokenStore({ localStorage: () => local, sessionStorage: mapStorage }).load();
-    const second = createTokenStore({ localStorage: () => local, sessionStorage: mapStorage }).load();
+    const first = createTokenStore({
+      localStorage: () => local,
+      sessionStorage: mapStorage,
+    }).load();
+    const second = createTokenStore({
+      localStorage: () => local,
+      sessionStorage: mapStorage,
+    }).load();
     expect(second).toEqual({ token: first.token, persistence: 'localStorage', created: false });
   });
 
   it('replaces a malformed stored value', () => {
     const local = mapStorage();
     local.setItem(SESSION_STORAGE_KEY, 'too-short');
-    const state = createTokenStore({ localStorage: () => local, sessionStorage: mapStorage }).load();
+    const state = createTokenStore({
+      localStorage: () => local,
+      sessionStorage: mapStorage,
+    }).load();
     expect(state.created).toBe(true);
     expect(local.map.get(SESSION_STORAGE_KEY)).toBe(state.token);
   });
 
   it('falls back to sessionStorage when localStorage throws', () => {
     const session = mapStorage();
-    const state = createTokenStore({ localStorage: throwing, sessionStorage: () => session }).load();
+    const state = createTokenStore({
+      localStorage: throwing,
+      sessionStorage: () => session,
+    }).load();
     expect(state.persistence).toBe('sessionStorage');
     expect(session.map.get(SESSION_STORAGE_KEY)).toBe(state.token);
   });
@@ -57,7 +72,10 @@ describe('createTokenStore', () => {
         throw new Error('QuotaExceededError');
       },
     };
-    const state = createTokenStore({ localStorage: () => full, sessionStorage: () => session }).load();
+    const state = createTokenStore({
+      localStorage: () => full,
+      sessionStorage: () => session,
+    }).load();
     expect(state.persistence).toBe('sessionStorage');
   });
 
