@@ -166,3 +166,14 @@ Concepts learned while building Sanitarium Chaos. Newest at the bottom. Add an e
 ## 2026-11-21: task 2.33
 
 **An end-to-end test runs the whole stack, not a stand-in.** `pnpm e2e:local` creates a fresh database on the Docker PostgreSQL, migrates it, starts the built backend with no Gemini key, builds the static frontend pointed at that backend, serves `out/` and drives Chromium through Admission to Recovery for all three Patients. The Neon driver talks WebSocket to Neon's proxy and cannot reach a plain PostgreSQL, so the backend got an explicit `DATABASE_DRIVER=pg` switch that the env schema refuses in production. The first run caught a wrong test assumption: the Ledger baseline answers 201, not 200, so the test now checks "2xx and the Examination is COMPLETED" (the backend already compared the baseline with the Patient's expected baseline).
+
+## 2026-11-21: deployed checks (CORS and headers)
+
+**CORS preflight.** Before a cross-site request with custom headers, the browser sends an OPTIONS request asking permission. Our API answered with `access-control-allow-origin: https://sanitarium-web.onrender.com`, the allowed methods (GET, POST, OPTIONS) and headers (Content-Type, X-Session-Token), so our site may call it.
+**Exposed headers and max-age.** `access-control-expose-headers: Retry-After, X-Request-Id` lets the frontend read those two headers. `access-control-max-age: 600` lets the browser reuse the answer for 10 minutes.
+**No credentials.** There is no `allow-credentials` line, which is correct because the Session_Token travels in a header, not a cookie.
+**Wrong origin test.** A preflight from `https://evil.example` got no `allow-origin` line, so a browser on that site cannot read our responses. The 204 status alone does not grant access; the missing header blocks it.
+**Site headers.** `x-content-type-options: nosniff` (from render.yaml) stops browsers guessing file types. `strict-transport-security` (added by Render) forces HTTPS. `s-maxage=300` means Cloudflare can serve a cached page for up to 5 minutes after a deploy.
+**Missing Content-Security-Policy.** The site does not yet send a CSP header, which limits what scripts a page may load. Task 1.20 adds it (or a meta-tag fallback, gate V-8).
+**Reset keeps history.** Reset only returns the Treatment_State to VULNERABLE. Earlier Examinations, findings and Verify Cure attempts are kept on purpose (Req 19.2) and are marked BEFORE RESET once the reset epoch increases. Resetting a Patient that is already VULNERABLE changes nothing.
+**Fallback is a feature.** The deterministic fallback keeps the app working when Gemini is missing, rate limited or wrong. Every result says which source produced it.

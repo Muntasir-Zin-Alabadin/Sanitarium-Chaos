@@ -2,7 +2,7 @@
 
 Dated 2026-11-21. Read this first in a new session. Never print or copy values from `apps/backend/.env`.
 
-Also know about `docs/learning-log.md`: the running log of concepts the user has learned (newest at the bottom).
+Also know about `docs/learning-log.md`: the running log of concepts the user has learned (newest at the bottom). Also `docs/ideas-backlog.md`: ideas to revisit that are not in the spec yet (each needs user approval first).
 
 ## Spec
 
@@ -68,6 +68,13 @@ Also know about `docs/learning-log.md`: the running log of concepts the user has
   - Removed gate-era scaffolds `ClientStateBootstrap`, `PatientQueryEcho`, `StoredVisitNotice`. The export gate (`gate/check-export.mjs`, 48 checks) now routes the API origin in Playwright: aborted (Awakening screen, reduced motion static) and a synthetic awake Backend (facility UI, token stored and resumed, Admit mirrors `?patient=`).
   - Local runs without env syntax: `pnpm --filter frontend build:local` and `pnpm --filter frontend gate:export:local` (`scripts/with-local-env.mjs` sets `NEXT_PUBLIC_API_BASE_URL=https://example.invalid` and `PLAYWRIGHT_BROWSERS_PATH=0` only when unset).
   - Focus ring (2 px healthy, 2 px offset) added to the theme (CssBaseline and ButtonBase).
+
+- Deployed checks (2026-11-20/21):
+  - CORS preflight from the allowed origin: pass. Preflight from a wrong origin (no `allow-origin` line): pass.
+  - Site headers: `nosniff` and HSTS present; CSP missing (task 1.20 to add).
+  - Deployed journey: Ledger/Transfer and Authentication/Login PASS end to end, with telemetry "CURE VERIFIED FOR THE TESTED PAYLOAD".
+  - Profile/Update run incomplete: the Autopsy was requested on a non-primary finding, so Apply Treatment never appeared; Verify Cure correctly FAILED under VULNERABLE. To redo.
+  - Cold-start timing: pending.
 
 ## Phase 2 status
 
@@ -293,6 +300,7 @@ Still open in Phase 1: 1.20 to 1.22 (Render deployment of both services, cold st
 - The design should state that Gemini limits apply per project.
 - Social Blitz and Blog bonus prizes are optional; posts must go out before Dec 4.
 - Phase 4 needs the V-4 fetch check of Gemini docs before task 4.1.
+- UX: make it clearer that Apply Treatment appears after the primary finding's Autopsy, and that Reset keeps history.
 
 ## User preferences
 
