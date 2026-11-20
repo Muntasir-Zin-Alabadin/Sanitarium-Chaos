@@ -164,6 +164,8 @@ Also know about `docs/learning-log.md`: the running log of concepts the user has
   - Tests: unit `src/examination/examination-run.test.ts` (deadlines, renewal success, zero rows, failure, timeout, race, grace, dispose); integration `test/integration/examination-run.int.test.ts` (Examination deadline during generation, job deadline after 2 of 9 cases with 2 results and 7 not executed, renewal extends both leases in the DB then a deleted lease gives `lease_lost`, no Examination slot, job-slot rejection on start and on continue, orphan with a 400 ms TTL lease blocks treatment until it expires then becomes INTERRUPTED, start and startup interrupt orphans; leases always 0 and no timers left). `examination.int.test.ts` now asserts 0 leases after each full run, gives its RUNNING fixtures a live lease and uses 4 slots for the concurrent idempotency race. `treatment.int.test.ts` gives its RUNNING row a live lease and checks an orphan does not block.
   - Property 24 note: the clause "after any Examination outcome the lease is released by its owner" is covered by these drills; add it to Property 31 (3.5) if wanted.
 
+- 3.5 done (2026-11-21). Property 31 passes (100 runs, about 12 s) in `test/integration/examination-pipeline.property.int.test.ts`; no code bug found. One app with RUN_TIMERS delegating to a fresh `ManualTimers` per run (new getter `time`); wrappers with call-through on `DemoLabExecutor.execute`, `TestGenerator.generate` and `LeaseService.renew`. Timings EXAM 90 s, JOB 60 s, renewal 25 s, renewal timeout 9 s; slow-step delays are `k*1000+1` ms so no two timer events tie. The driver advances the clock timer by timer, waits for real renewals to return, and stops as soon as the run's signal is aborted. Oracle predicts status, abort reason, planned/executed counts, baseline presence and the exact end clock. Also checked: a duplicate `clientRequestId` while parked gives 202 with the same id and afterwards 200 with an equal view and one row; findings only on executed cases; leases 0, timers 0, no RUNNING row. Every run creates a new Session (one Examination each, so the 3.6 per-Session quota is not reached), but 3.7 (10 Session creations per minute) will reject most of the 100 creations: raise that limit through a `createTestConfig` override in this test when 3.7 lands.
+
 ## Decisions to review (task 3.4)
 
 1. The JOB lease is acquired after generation and before the TestCases are persisted (design 3.11 order). A job-slot rejection on START deletes the new Examination row and its baseline result, so a retry with the same clientRequestId starts fresh; on CONTINUE the row goes back to BASELINE_FAILED. Alternative: mark it INTERRUPTED, but then a same-clientRequestId retry would return that row instead of running.
@@ -312,7 +314,7 @@ Chosen as the most conservative spec-consistent option; change if you disagree.
 
 ## Next
 
-Next task: 3.5 (Property 31: the Examination pipeline keeps its invariants under faults and slow clocks; use `ManualTimers` through `RUN_TIMERS` and gate the executor or generator as in `test/integration/examination-run.int.test.ts`).
+Next task: 3.6 (per-Session execution quota: DB-backed `exec_window_start`/`exec_count`, 300 per 24 h, Examination reserves `1 + MAX_CASES`, Verify Cure 2 via the `VerificationService.reserveExecutions()` seam, 429 `session_execution_quota`; 3.7 must raise the Session creation limit in the Property 31 test, see 3.5 note).
 
 - 3.3 done (2026-11-21): Property 24 passes in `test/integration/lease-ownership.property.int.test.ts` (50 runs, about 25 s with setup; no bug found). Three LeaseService instances, each on its own Prisma client and pool, race rounds of acquire, renew, release (owner, forged token, another lease's token, former owner), reclaim and live counts via Promise.all; seeded expired rows use `now() - 5 s`. The oracle: grants per kind lie between min(acquires, free slots) and min(acquires, free slots + owner releases in the round), and the table equals the model after each round. Not covered yet: the clause "after any Examination outcome the lease is released by its owner" needs the orchestrator from 3.4; add it to this property (or the 3.4 drills) then.
 
@@ -350,6 +352,8 @@ Still open in Phase 1: 1.20 to 1.22 (Render deployment of both services, cold st
 - Evidence notes live in `docs/kiro-evidence/`.
 
 ## Open follow-ups
+
+- Property 23 (`test/integration/lease-reclaim.property.int.test.ts`) is timing-flaky under full-suite load (2026-11-21): 1 counterexample in 4 full `pnpm test:integration:local` runs (seed -1381118329, path 34:2:10:14; it passes when replayed, alone or in the full suite), plus 1 P1001 during its migrate setup. The lease code is not suspected. Likely cause: the `keepAlive` step's real-time margin (80 ms sleep against a 200 ms TTL, about 60 ms of slack before the first renewal) is exceeded when 15 Jest workers share the Docker DB. Suggested fix: a wider keepAlive guard or a larger TTL for that step. Not changed yet; the failing assertion line was not captured.
 
 - Read the Gemini free-tier RPM and RPD for `gemini-2.5-flash` in Google AI Studio (gate V-4).
 - Check whether `gemini-2.5-flash` is still a current model.

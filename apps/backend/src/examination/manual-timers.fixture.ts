@@ -23,6 +23,11 @@ export class ManualTimers implements RunTimers {
     this.pending.delete(handle as number);
   }
 
+  /** Current manual clock time in ms (starts at 0). */
+  get time(): number {
+    return this.now;
+  }
+
   /** Number of armed timers. */
   get size(): number {
     return this.pending.size;

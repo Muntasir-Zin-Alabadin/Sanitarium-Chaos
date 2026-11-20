@@ -433,7 +433,7 @@ Hard rules of the plan: the deployed journey must work end to end with fallbacks
     - _Requirements: 7.7, 7.12, 11.9, 11.10, 17.14, 19.8, 38.2, 38.4, 38.7, 38.10, 38.12, 38.14, 38.15, 38.18_
     - _Design: 3.11, 3.13_
 
-  - [ ] 3.5 Write property test for Property 31: The Examination pipeline keeps its invariants under faults and slow clocks
+  - [x] 3.5 Write property test for Property 31: The Examination pipeline keeps its invariants under faults and slow clocks
     - **Property 31: The Examination pipeline keeps its invariants under faults and slow clocks**
     - Fake clock, injected delays, faults and renewal failures.
     - **Validates: Requirements 7.1, 7.3, 7.7, 7.11, 11.9, 38.12, 38.18**
