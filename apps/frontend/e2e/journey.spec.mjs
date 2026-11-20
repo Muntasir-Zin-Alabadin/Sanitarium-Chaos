@@ -33,12 +33,21 @@ for (const label of patients) {
   test(`journey: ${label}`, async ({ page }) => {
     const pageErrors = [];
     page.on('pageerror', (error) => pageErrors.push(error.message));
+    // The export ships a hash-based CSP meta (task 1.20); the journey must run without
+    // a single violation. Init scripts are not subject to the page CSP.
+    await page.addInitScript(() => {
+      window.__cspViolations = [];
+      document.addEventListener('securitypolicyviolation', (event) => {
+        window.__cspViolations.push(`${event.effectiveDirective} blocked ${event.blockedURI}`);
+      });
+    });
     const telemetry = page.getByTestId('telemetry-status');
     const baselineRow = page.locator('[data-testid="result-row"][data-kind="BASELINE"]');
     const testRows = page.locator('[data-testid="result-row"][data-kind="ADVERSARIAL"]');
 
     await test.step('Admission', async () => {
       await page.goto('/');
+      await expect(page.locator('meta[http-equiv="Content-Security-Policy"]')).toHaveCount(1);
       await expect(page.getByTestId('facility-shell')).toBeVisible({ timeout: 60_000 });
       await expect(page.getByTestId('patient-card')).toHaveCount(3);
       const card = page
@@ -150,5 +159,6 @@ for (const label of patients) {
     });
 
     expect(pageErrors).toEqual([]);
+    expect(await page.evaluate(() => window.__cspViolations)).toEqual([]);
   });
 }

@@ -76,6 +76,13 @@ Also know about `docs/learning-log.md`: the running log of concepts the user has
   - Profile/Update run incomplete: the Autopsy was requested on a non-primary finding, so Apply Treatment never appeared; Verify Cure correctly FAILED under VULNERABLE. To redo.
   - Cold-start timing: pending.
 
+- 1.20 code done (2026-11-21), task not marked done: it needs the deployed check below (gate V-8).
+  - Delivery: both. A `<meta http-equiv="Content-Security-Policy">` in every exported HTML file (written by `apps/frontend/scripts/apply-csp.cjs`, logic in `scripts/csp.cjs`) carries `default-src 'self'; script-src 'self' <sha256 of each inline script>; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' <NEXT_PUBLIC_API_BASE_URL>; base-uri 'self'; form-action 'self'; object-src 'none'`. A render.yaml Static Site header `Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'` adds `frame-ancestors` (a meta policy cannot set it). The browser enforces both policies.
+  - The step runs in `pnpm build` (`next build && node scripts/apply-csp.cjs`), which is what the Render build command runs (`pnpm --filter "frontend..." run build`), and in `build:local`, the export gate and `pnpm e2e:local`. It fails the build if `NEXT_PUBLIC_API_BASE_URL` is not an https origin (http only for loopback).
+  - Eval: Zod 4 probes `new Function("")` when each `z.object` is built (module load of contracts), which the CSP reports as `script-src blocked eval`. `packages/contracts/src/zod-config.ts` sets `z.config({ jitless: true })` as a side effect and is the first import of `index.ts`; `sideEffects` in contracts' package.json lists `./dist/zod-config.js` so the bundler keeps it.
+  - Gate: `gate:export:local` 142/142, zero CSP violations on every page, and an injected inline script is blocked. `pnpm e2e:local` passes for all three Patients with the CSP meta present and zero violations.
+  - After the next push, the user checks: (1) `curl.exe -I https://sanitarium-web.onrender.com/` shows `content-security-policy: frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'` next to `x-content-type-options: nosniff` (if missing, Render does not apply the header, gate V-8; the meta still protects everything except framing). (2) View source of the page: one CSP meta tag with `connect-src 'self' https://sanitarium-api.onrender.com`. (3) Open the site, browser DevTools Console: no "Refused to ..." CSP messages during the Awakening screen and a full journey (Admission to Recovery). Then mark 1.20 done.
+
 ## Phase 2 status
 
 - Done: 2.1 to 2.31 and 2.33 (2.16 to 2.33 on 2026-11-21; 2.32 still open). 2.1 to 2.5: Unit tests, Property 13 (unit, 100 runs) and Property 14 (integration against PostgreSQL 16, 100 runs) pass. No seed/design mismatch was found: all 27 rows of design 3.5.6 match the seeds in both states.
@@ -138,6 +145,13 @@ Also know about `docs/learning-log.md`: the running log of concepts the user has
   - Steps per Patient: Admission, Baseline (2xx, Examination COMPLETED), tests labeled DETERMINISTIC FALLBACK (badge, reason "not configured", all 9 rows), Execute (10 rows in CONTROLLED IN-PROCESS SIMULATION, none NOT EXECUTED), Flatline as text, Autopsy (DETERMINISTIC FALLBACK, exact patch), Apply Treatment, Verify Cure PASS with before (500 flatline) and after (4xx replay, 2xx baseline), Recovery text, and a separate step: valid baseline after treatment (Verify Cure baseline assertion plus a new Examination whose baseline is 2xx under TREATED). No page errors.
   - Backend: new env `DATABASE_DRIVER` (`neon` default, `pg` refused when NODE_ENV=production), `createRuntimeAdapter` in `src/prisma/create-prisma-client.ts` loads `@prisma/adapter-pg` by dynamic import only on the `pg` path (it stays a devDependency). `.env.example` documents it.
   - CI: new job `e2e` (postgres:16 service on 5432, `E2E_DATABASE_ADMIN_URL`, `PLAYWRIGHT_BROWSERS_PATH=0`, installs Chromium, runs `pnpm e2e:local`, uploads traces on failure). Not yet observed running on GitHub (no push in this task).
+
+## Decisions to review (task 1.20 code)
+
+1. Zod `jitless` is set for every consumer of `@sanitarium/contracts`, the Backend too (no environment detection). Parse results are the same; the Backend loses only Zod's compiled fast path, which is not measurable at our payload sizes.
+2. Delivery is meta plus header: the meta holds the per-page script hashes and the API origin, the header only adds `frame-ancestors` and repeats the restrictive directives. Moving everything into the header would need the hashes in render.yaml after every build.
+3. `style-src 'unsafe-inline'` stays (steering security.md): Emotion and MUI inject style tags at runtime.
+4. The e2e static server does not send the render.yaml header (only the meta applies there); the export gate server does send it.
 
 ## Decisions to review (task 2.33)
 
@@ -266,7 +280,7 @@ Chosen as the most conservative spec-consistent option; change if you disagree.
 Remaining in Phase 2:
 
 - 2.32 Kiro custom agents (`security-review`, `qa-journey`). Writing Kiro agent files always prompts the user for approval, so run it with the user present.
-- After the next push: confirm the new CI `e2e` job is green on GitHub.
+- After the next push: confirm the new CI `e2e` job is green on GitHub, and run the 1.20 CSP checks (Phase 1 status, "1.20 code done").
 - 2.34 Deploy and run the deployed journey; needs the user (Render dashboard, env vars, deployed URLs).
 - 2.35 Checkpoint, Phase 2 gate.
 

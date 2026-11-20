@@ -8,11 +8,16 @@
 //    The API origin is never contacted: Playwright either aborts its requests (a
 //    sleeping Backend, so the Awakening screen stays) or answers them with fixed,
 //    synthetic responses (an awake Backend, so the facility UI mounts).
+// 4. Task 1.20 (gate V-8): runs the CSP post-build step after the build, checks every page
+//    has the hash-based CSP meta (all inline scripts allowed by hash, no 'unsafe-inline'
+//    for scripts), serves the render.yaml Static Site headers (frame-ancestors), requires
+//    zero CSP violations on every page and proves the policy blocks an injected script.
 //
 // Usage: pnpm --filter frontend gate:export (locally: gate:export:local)
 // Set GATE_SKIP_BUILD=1 to check an existing out/ without rebuilding.
 
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import http from 'node:http';
@@ -69,14 +74,113 @@ function runBuild() {
   const warnings = output.split(/\r?\n/).filter((line) => BUILD_WARNING.test(line));
   for (const line of warnings) console.log(`      build warning: ${line.trim()}`);
   check(warnings.length === 0, 'next build prints no warnings');
-  return result.status === 0;
+  if (result.status !== 0) return false;
+  // Same post-build step as `pnpm build` (task 1.20): hash-based CSP meta in every page.
+  const csp = spawnSync(process.execPath, [path.join(appDir, 'scripts', 'apply-csp.cjs')], {
+    cwd: appDir,
+    env,
+    encoding: 'utf8',
+  });
+  process.stdout.write(`${csp.stdout ?? ''}${csp.stderr ?? ''}`);
+  check(csp.status === 0, 'CSP post-build step exits 0');
+  return csp.status === 0;
 }
+
+// ---------------------------------------------------------------- CSP (task 1.20, V-8)
+const CSP_META = /<meta http-equiv="Content-Security-Policy" content="([^"]*)"\s*\/?>/gi;
+const SCRIPT_TAG = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
+// The static server sends the Static Site headers declared in render.yaml, as Render does.
+const RENDER_HEADERS = staticSiteHeaders();
+
+/** `headers` of the `sanitarium-web` service in render.yaml (paths are all `/*`). */
+function staticSiteHeaders() {
+  const yaml = readFileSync(path.join(appDir, '..', '..', 'render.yaml'), 'utf8');
+  const section = yaml.slice(yaml.indexOf('name: sanitarium-web'));
+  const headers = {};
+  const entry = /- path: (\S+)\s+name: (\S+)\s+value: (.+)/g;
+  for (const m of section.matchAll(entry)) {
+    headers[m[2].toLowerCase()] = m[3].trim().replace(/^"(.*)"$/, '$1');
+  }
+  return headers;
+}
+
+/** Directive name to its source list, from a serialized policy. */
+function parsePolicy(policy) {
+  const directives = new Map();
+  for (const part of policy.split(';')) {
+    const [name, ...sources] = part.trim().split(/\s+/);
+    if (name) directives.set(name.toLowerCase(), sources);
+  }
+  return directives;
+}
+
+/** Independent recomputation of the hash the browser checks (text with LF line ends). */
+function sha256Source(text) {
+  const normalized = text.replace(/\r\n?/g, '\n');
+  return `'sha256-${createHash('sha256').update(normalized, 'utf8').digest('base64')}'`;
+}
+
+function checkCspMeta(rel) {
+  const html = readFileSync(path.join(outDir, rel), 'utf8');
+  const metas = [...html.matchAll(CSP_META)];
+  check(metas.length === 1, `out/${rel} has exactly one CSP meta tag (found ${metas.length})`);
+  if (metas.length !== 1) return;
+  const firstScript = html.search(/<script\b/i);
+  check(
+    firstScript === -1 || metas[0].index < firstScript,
+    `out/${rel}: the CSP meta comes before every script`,
+  );
+  const policy = parsePolicy(metas[0][1].replaceAll('&quot;', '"').replaceAll('&amp;', '&'));
+  const sources = (name) => policy.get(name) ?? [];
+  const same = (name, expected) =>
+    sources(name).length === expected.length && expected.every((s) => sources(name).includes(s));
+  check(same('default-src', ["'self'"]), `out/${rel}: default-src 'self'`);
+  check(
+    same('connect-src', ["'self'", API_ORIGIN]),
+    `out/${rel}: connect-src 'self' ${API_ORIGIN} (got ${sources('connect-src').join(' ')})`,
+  );
+  check(same('img-src', ["'self'", 'data:']), `out/${rel}: img-src 'self' data:`);
+  check(same('style-src', ["'self'", "'unsafe-inline'"]), `out/${rel}: style-src as specified`);
+  check(same('base-uri', ["'self'"]), `out/${rel}: base-uri 'self'`);
+  check(same('form-action', ["'self'"]), `out/${rel}: form-action 'self'`);
+  check(same('object-src', ["'none'"]), `out/${rel}: object-src 'none'`);
+  const script = sources('script-src');
+  check(
+    script[0] === "'self'" &&
+      script.slice(1).every((s) => /^'sha256-[A-Za-z0-9+/]+={0,2}'$/.test(s)),
+    `out/${rel}: script-src is 'self' plus hashes only (no 'unsafe-inline' or 'unsafe-eval')`,
+  );
+  const inline = [...html.matchAll(SCRIPT_TAG)].filter((m) => !/\bsrc\s*=/i.test(m[1]));
+  const missing = inline.filter((m) => !script.includes(sha256Source(m[2])));
+  check(
+    inline.length > 0 && missing.length === 0,
+    `out/${rel}: all ${inline.length} inline scripts are allowed by hash (${missing.length} missing)`,
+  );
+}
+
+/** Collects securitypolicyviolation events; init scripts are not subject to the page CSP. */
+async function recordCspViolations(context) {
+  await context.addInitScript(() => {
+    window.__cspViolations = [];
+    document.addEventListener('securitypolicyviolation', (event) => {
+      window.__cspViolations.push(`${event.effectiveDirective} blocked ${event.blockedURI}`);
+    });
+  });
+}
+
+const cspViolations = (page) => page.evaluate(() => window.__cspViolations ?? []);
 
 // ---------------------------------------------------------------- files
 function checkFiles() {
   for (const rel of ['index.html', 'help/index.html', '404.html']) {
     check(existsSync(path.join(outDir, rel)), `out/${rel} exists`);
+    if (existsSync(path.join(outDir, rel))) checkCspMeta(rel);
   }
+  check(
+    (RENDER_HEADERS['content-security-policy'] ?? '').includes("frame-ancestors 'none'"),
+    "render.yaml sends a CSP header with frame-ancestors 'none'",
+  );
+  check(RENDER_HEADERS['x-content-type-options'] === 'nosniff', 'render.yaml keeps nosniff');
   const indexPath = path.join(outDir, 'index.html');
   if (!existsSync(indexPath)) return;
   const html = readFileSync(indexPath, 'utf8');
@@ -121,12 +225,12 @@ function startServer() {
       const { pathname } = new URL(req.url ?? '/', 'http://localhost');
       const file = await resolveFile(pathname);
       if (file === null) {
-        res.writeHead(404, { 'content-type': CONTENT_TYPES['.html'] });
+        res.writeHead(404, { ...RENDER_HEADERS, 'content-type': CONTENT_TYPES['.html'] });
         res.end(await readFile(path.join(outDir, '404.html')));
         return;
       }
       const type = CONTENT_TYPES[path.extname(file)] ?? 'application/octet-stream';
-      res.writeHead(200, { 'content-type': type });
+      res.writeHead(200, { ...RENDER_HEADERS, 'content-type': type });
       res.end(await readFile(file));
     } catch {
       res.writeHead(500);
@@ -518,6 +622,8 @@ async function checkPage(context, baseUrl, route, extra) {
 
   const response = await page.goto(`${baseUrl}${route}`, { waitUntil: 'load' });
   check(response?.status() === 200, `${route} responds 200`);
+  const header = (await response?.headerValue('content-security-policy')) ?? '';
+  check(header.includes("frame-ancestors 'none'"), `${route} CSP header has frame-ancestors`);
 
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   check(bg === EXPECTED_BG, `${route} body background is ${EXPECTED_BG} (got ${bg})`);
@@ -528,6 +634,9 @@ async function checkPage(context, baseUrl, route, extra) {
   await page.waitForTimeout(500);
   for (const p of problems) console.log(`      ${p}`);
   check(problems.length === 0, `${route} has no hydration warnings, console errors or page errors`);
+  const violations = await cspViolations(page);
+  for (const v of violations) console.log(`      CSP violation: ${v}`);
+  check(violations.length === 0, `${route} runs with zero CSP violations`);
   await page.close();
 }
 
@@ -868,6 +977,7 @@ async function run() {
   const browser = await chromium.launch();
   try {
     const asleep = await browser.newContext({ javaScriptEnabled: true });
+    await recordCspViolations(asleep);
     await routeApi(asleep, { awake: false });
     await checkPage(asleep, baseUrl, '/', checkAwakening);
     await checkPage(asleep, baseUrl, '/help/', async (page) => {
@@ -880,6 +990,7 @@ async function run() {
 
     const awake = await browser.newContext({ javaScriptEnabled: true });
     await awake.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: baseUrl });
+    await recordCspViolations(awake);
     const tokens = await routeApi(awake, { awake: true });
     await checkPage(awake, baseUrl, `/?patient=${PATIENT_IDS[1]}`, (page) =>
       checkFacility(page, tokens),
@@ -887,6 +998,7 @@ async function run() {
     await awake.close();
 
     const reduced = await browser.newContext({ reducedMotion: 'reduce' });
+    await recordCspViolations(reduced);
     await routeApi(reduced, { awake: false });
     await checkPage(reduced, baseUrl, '/', async (page) => {
       const trace = page.locator('[data-testid="heartbeat-trace"] path');
@@ -908,6 +1020,26 @@ async function run() {
       );
     });
     await reduced.close();
+
+    // Control: the policy is enforced, so an injected inline script does not run.
+    const control = await browser.newContext();
+    await recordCspViolations(control);
+    await routeApi(control, { awake: false });
+    const probe = await control.newPage();
+    await probe.goto(`${baseUrl}/help/`, { waitUntil: 'load' });
+    const ran = await probe.evaluate(() => {
+      const s = document.createElement('script');
+      s.textContent = 'window.__cspInlineRan = true;';
+      document.head.appendChild(s);
+      return window.__cspInlineRan === true;
+    });
+    await probe.waitForTimeout(200);
+    const blocked = await cspViolations(probe);
+    check(
+      !ran && blocked.some((v) => v.startsWith('script-src')),
+      `CSP is enforced: an injected inline script is blocked (${blocked.join(' | ')})`,
+    );
+    await control.close();
 
     const unknown = await browser.newPage();
     const res = await unknown.goto(`${baseUrl}/does-not-exist/`);

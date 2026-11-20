@@ -55,10 +55,17 @@ services:
         value: '22'
       - key: NEXT_PUBLIC_API_BASE_URL
         value: https://sanitarium-api.onrender.com
+    # The page CSP (script hashes, connect-src) is a <meta> tag written into each HTML file
+    # by apps/frontend/scripts/apply-csp.cjs. A meta policy cannot set frame-ancestors, so
+    # this header carries it; the other directives repeat the meta ones and add no script
+    # or connect restriction of their own (gate V-8).
     headers:
       - path: /*
         name: X-Content-Type-Options
         value: nosniff
+      - path: /*
+        name: Content-Security-Policy
+        value: "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
     buildFilter:
       paths:
         - apps/frontend/**

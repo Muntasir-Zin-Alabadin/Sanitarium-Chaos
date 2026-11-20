@@ -17,14 +17,17 @@ env.PLAYWRIGHT_BROWSERS_PATH ??= '0';
 
 const task = process.argv[2];
 const nextBin = createRequire(path.join(appDir, 'package.json')).resolve('next/dist/bin/next');
+// `build` matches `pnpm build`: next build, then the CSP post-build step.
 const commands = {
-  build: [nextBin, 'build'],
-  gate: [path.join(appDir, 'gate', 'check-export.mjs')],
+  build: [[nextBin, 'build'], [path.join(appDir, 'scripts', 'apply-csp.cjs')]],
+  gate: [[path.join(appDir, 'gate', 'check-export.mjs')]],
 };
-const args = commands[task];
-if (args === undefined) {
+const steps = commands[task];
+if (steps === undefined) {
   console.error(`unknown task "${task}"; use one of: ${Object.keys(commands).join(', ')}`);
   process.exit(2);
 }
-const result = spawnSync(process.execPath, args, { cwd: appDir, env, stdio: 'inherit' });
-process.exit(result.status ?? 1);
+for (const args of steps) {
+  const result = spawnSync(process.execPath, args, { cwd: appDir, env, stdio: 'inherit' });
+  if (result.status !== 0) process.exit(result.status ?? 1);
+}

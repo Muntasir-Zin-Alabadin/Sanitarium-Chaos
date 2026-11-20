@@ -249,14 +249,22 @@ async function main() {
   }
 
   const nextBin = frontendRequire.resolve('next/dist/bin/next');
+  const frontendEnv = childEnv({
+    NEXT_PUBLIC_API_BASE_URL: apiOrigin,
+    NEXT_TELEMETRY_DISABLED: '1',
+  });
   run(
     `build frontend (NEXT_PUBLIC_API_BASE_URL=${apiOrigin})`,
     process.execPath,
     [nextBin, 'build'],
-    {
-      cwd: frontendDir,
-      env: childEnv({ NEXT_PUBLIC_API_BASE_URL: apiOrigin, NEXT_TELEMETRY_DISABLED: '1' }),
-    },
+    { cwd: frontendDir, env: frontendEnv },
+  );
+  // Same post-build step as `pnpm build`: the journey runs under the shipped CSP.
+  run(
+    'write the CSP meta tags',
+    process.execPath,
+    [path.join(frontendDir, 'scripts', 'apply-csp.cjs')],
+    { cwd: frontendDir, env: frontendEnv },
   );
 
   log(`starting backend on port ${apiPort}`);
