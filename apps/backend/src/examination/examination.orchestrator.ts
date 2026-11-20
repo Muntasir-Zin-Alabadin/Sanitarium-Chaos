@@ -32,10 +32,16 @@
 //   The per-TestCase transaction only commits while the Examination is still RUNNING.
 // - The handler never listens to the client socket `close` event: a disconnect does not
 //   cancel the work (Req 7.12). Every persisted time is database `now()`.
-// - Phase 3 seam still open: the per-Session execution quota (task 3.6), before the lease.
+// - Per-Session execution quota (task 3.6, Req 11.4 to 11.6): after the orphan interruption
+//   and before the EXAMINATION lease, a start reserves 1 + the maximum TestCase count and a
+//   continue the maximum TestCase count (it runs no baseline); 429 RATE_LIMITED when spent.
+//   Each executor call is recorded on the reservation, and the unused part is refunded in
+//   `finally` (aborted and fallback runs use fewer). A 503 (no Examination or job slot)
+//   refunds everything: the withdrawn START also deletes its baseline result.
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  DEFAULT_LIMITS,
   ExpectedBaseline,
   type ExaminationStatus,
   type ExaminationView,
@@ -60,6 +66,10 @@ import { TX_OPTIONS } from '../prisma/create-prisma-client';
 import { withDbRetry } from '../prisma/db-retry';
 import { isUniqueViolation } from '../prisma/prisma-errors';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  ExecutionQuotaService,
+  type ExecutionReservation,
+} from '../session/execution-quota.service';
 import { matchesExpectedBaseline } from './baseline-match';
 import {
   DeadlineError,
@@ -86,6 +96,12 @@ interface PatientForRun {
 }
 
 type Phase = 'START' | 'CONTINUE';
+
+/** Executions reserved per phase: baseline plus the TestCase cap, or the TestCase cap. */
+export const EXECUTION_RESERVATION: Readonly<Record<Phase, number>> = {
+  START: 1 + DEFAULT_LIMITS.testCasesMax,
+  CONTINUE: DEFAULT_LIMITS.testCasesMax,
+};
 
 /** Recorded abort reasons (`examination.abort_reason`). */
 export const ABORT_REASONS = {
@@ -141,6 +157,7 @@ export class ExaminationOrchestrator {
     private readonly views: ExaminationViewService,
     private readonly leases: LeaseService,
     private readonly orphans: OrphanInterruptionService,
+    private readonly quota: ExecutionQuotaService,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
     @Inject(RUN_TIMERS) private readonly timers: RunTimers,
     @Inject(ROOT_LOGGER) private readonly logger: Logger,
@@ -159,20 +176,25 @@ export class ExaminationOrchestrator {
     await this.orphans.forPatient(sessionId, patient.id);
 
     const examinationId = randomUUID();
-    const run = await this.newRun(examinationId);
+    const reservation = await this.quota.reserve(sessionId, EXECUTION_RESERVATION.START);
     try {
+      const run = await this.newRun(examinationId);
       try {
-        await this.insertRunning(sessionId, patient.id, clientRequestId, examinationId, run);
-      } catch (error) {
-        if (!isUniqueViolation(error)) throw error;
-        // A concurrent request with the same clientRequestId won the insert: return its row.
-        const raced = await this.views.findByClientRequestId(sessionId, clientRequestId);
-        if (raced !== null) return await this.existingOutcome(sessionId, raced.id);
-        throw ApiException.of('EXAMINATION_IN_PROGRESS', M.EXAMINATION_IN_PROGRESS);
+        try {
+          await this.insertRunning(sessionId, patient.id, clientRequestId, examinationId, run);
+        } catch (error) {
+          if (!isUniqueViolation(error)) throw error;
+          // A concurrent request with the same clientRequestId won the insert: return its row.
+          const raced = await this.views.findByClientRequestId(sessionId, clientRequestId);
+          if (raced !== null) return await this.existingOutcome(sessionId, raced.id);
+          throw ApiException.of('EXAMINATION_IN_PROGRESS', M.EXAMINATION_IN_PROGRESS);
+        }
+        await this.runPipeline(sessionId, examinationId, patient, 'START', run, reservation);
+      } finally {
+        await run.dispose();
       }
-      await this.runPipeline(sessionId, examinationId, patient, 'START', run);
     } finally {
-      await run.dispose();
+      await this.quota.settle(reservation);
     }
     return { httpStatus: 200, view: await this.views.view(sessionId, examinationId) };
   }
@@ -191,6 +213,22 @@ export class ExaminationOrchestrator {
     const patient = await this.loadPatient(sessionId, exam.patientId);
     await this.orphans.forPatient(sessionId, patient.id);
 
+    const reservation = await this.quota.reserve(sessionId, EXECUTION_RESERVATION.CONTINUE);
+    try {
+      await this.continueReserved(sessionId, examinationId, exam.patientId, patient, reservation);
+    } finally {
+      await this.quota.settle(reservation);
+    }
+    return this.views.view(sessionId, examinationId);
+  }
+
+  private async continueReserved(
+    sessionId: string,
+    examinationId: string,
+    patientId: string,
+    patient: PatientForRun,
+    reservation: ExecutionReservation,
+  ): Promise<void> {
     const run = await this.newRun(examinationId);
     try {
       const leaseId = run.leases[0]?.id ?? null;
@@ -198,7 +236,7 @@ export class ExaminationOrchestrator {
       try {
         moved = await withDbRetry((attempt) =>
           this.prisma.$transaction(async (tx) => {
-            await this.lockTreatment(tx, sessionId, exam.patientId);
+            await this.lockTreatment(tx, sessionId, patientId);
             attempt.markWrite();
             const updated = await tx.examination.updateMany({
               where: { id: examinationId, sessionId, status: 'BASELINE_FAILED' },
@@ -223,11 +261,10 @@ export class ExaminationOrchestrator {
         this.assertContinuable(current?.status ?? 'COMPLETED');
         throw ApiException.of('EXAMINATION_IN_PROGRESS', M.EXAMINATION_IN_PROGRESS);
       }
-      await this.runPipeline(sessionId, examinationId, patient, 'CONTINUE', run);
+      await this.runPipeline(sessionId, examinationId, patient, 'CONTINUE', run, reservation);
     } finally {
       await run.dispose();
     }
-    return this.views.view(sessionId, examinationId);
   }
 
   private assertContinuable(status: ExaminationStatus): void {
@@ -362,12 +399,14 @@ export class ExaminationOrchestrator {
     patient: PatientForRun,
     phase: Phase,
     run: ExaminationRun,
+    reservation: ExecutionReservation,
   ): Promise<void> {
     const seed = this.seeds.get(patient.seedKey);
     const context = { signal: run.signal };
     const ref = { id: patient.id, seedKey: patient.seedKey };
     try {
       if (phase === 'START') {
+        reservation.recordExecution();
         const baseline = await run.race(
           this.executor.execute(
             { sessionId, patient: ref, kind: 'BASELINE', payload: patient.baselinePayload },
@@ -416,12 +455,15 @@ export class ExaminationOrchestrator {
 
       for (const testCase of generation.testCases) {
         run.signal.throwIfAborted();
+        reservation.recordExecution();
         await this.executeCase(sessionId, examinationId, patient, seed, testCase, run);
       }
       await this.finish(examinationId, 'COMPLETED', null);
     } catch (error) {
       if (error instanceof JobSlotUnavailable) {
         await this.withdraw(examinationId, phase);
+        // Withdrawn without a trace (Req 38.4): the whole reservation is refunded.
+        reservation.discardUsage();
         throw this.capacity('JOB');
       }
       await this.abortRun(examinationId, run, error);

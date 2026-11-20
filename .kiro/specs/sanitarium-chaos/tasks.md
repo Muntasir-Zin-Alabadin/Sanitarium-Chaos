@@ -438,7 +438,7 @@ Hard rules of the plan: the deployed journey must work end to end with fallbacks
     - Fake clock, injected delays, faults and renewal failures.
     - **Validates: Requirements 7.1, 7.3, 7.7, 7.11, 11.9, 38.12, 38.18**
 
-  - [ ] 3.6 Per-Session execution quota
+  - [x] 3.6 Per-Session execution quota
     - Implement the DB-backed per-Session counter (`exec_window_start`, `exec_count`, 300 per 24 h) with atomic reserve and refund of unused executions; Examination reserves `1 + MAX_CASES`, Verify Cure reserves 2; 429 `session_execution_quota` with remaining count and reset time in `limit` metadata.
     - Return `quota` in `SessionView`.
     - _Requirements: 11.4, 11.5, 11.6, 25.1, 38.11_

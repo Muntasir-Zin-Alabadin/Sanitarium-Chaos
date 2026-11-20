@@ -57,7 +57,7 @@ Also know about `docs/learning-log.md`: the running log of concepts the user has
   - `touch()` is the throttled UPDATE of design 3.4, not retried. Only Admission calls it so far.
   - `POST /sessions` 201 `created: true` / 200 `created: false`; `GET /session`; `GET /patients` (exactly 3, seed order); `GET /patients/:patientId` (`PatientDetail` with `sourceContext`); `POST /patients/:patientId/admit` (200 `PatientView`). Every view is parsed with its strict contracts schema before it is returned (a mismatch becomes 500).
   - `EmptyBodyDto` (`src/http/dto/empty-body.dto.ts`) is the body for every "empty object only" POST: unknown fields 400 `UNKNOWN_FIELD`, `url` 400 `EXTERNAL_NOT_AVAILABLE`. Reuse it for continue, autopsy, treatment, reset and verify-cure. `PatientIdParams` validates UUID and max 64 chars.
-  - `SessionView.quota` is read-only for now: `EXECUTIONS_PER_SESSION_DAY - exec_count` while `exec_window_start + 24 h > now()`, else full; `windowResetsAt` is the window end (or `now() + 24 h` once it lapsed). The quota task may refine this.
+  - `SessionView.quota`: `EXECUTIONS_PER_SESSION_DAY - exec_count` while `exec_window_start + 24 h > now()`, else full; `windowResetsAt` is the window end (or `now() + 24 h` once it lapsed). Writes are in `ExecutionQuotaService` (task 3.6).
   - `PatientsModule` hosts `SessionController` too (SessionView embeds PatientViews; avoids a module cycle).
 - Docker Desktop must be running before `pnpm db:test:up` (it was stopped on 2026-11-20 and had to be started).
 
@@ -165,6 +165,22 @@ Also know about `docs/learning-log.md`: the running log of concepts the user has
   - Property 24 note: the clause "after any Examination outcome the lease is released by its owner" is covered by these drills; add it to Property 31 (3.5) if wanted.
 
 - 3.5 done (2026-11-21). Property 31 passes (100 runs, about 12 s) in `test/integration/examination-pipeline.property.int.test.ts`; no code bug found. One app with RUN_TIMERS delegating to a fresh `ManualTimers` per run (new getter `time`); wrappers with call-through on `DemoLabExecutor.execute`, `TestGenerator.generate` and `LeaseService.renew`. Timings EXAM 90 s, JOB 60 s, renewal 25 s, renewal timeout 9 s; slow-step delays are `k*1000+1` ms so no two timer events tie. The driver advances the clock timer by timer, waits for real renewals to return, and stops as soon as the run's signal is aborted. Oracle predicts status, abort reason, planned/executed counts, baseline presence and the exact end clock. Also checked: a duplicate `clientRequestId` while parked gives 202 with the same id and afterwards 200 with an equal view and one row; findings only on executed cases; leases 0, timers 0, no RUNNING row. Every run creates a new Session (one Examination each, so the 3.6 per-Session quota is not reached), but 3.7 (10 Session creations per minute) will reject most of the 100 creations: raise that limit through a `createTestConfig` override in this test when 3.7 lands.
+
+- 3.6 done (2026-11-21). `ExecutionQuotaService` (`src/session/execution-quota.service.ts`, provided and exported by SessionModule; VerificationModule now imports SessionModule).
+  - `reserve(sessionId, amount)`: one conditional `UPDATE session` that adds `amount` to `exec_count` (or restarts the window at `now()` with `exec_count = amount` once `exec_window_start + 24 h <= now()`) only while the window total stays `<= EXECUTIONS_PER_SESSION_DAY`; returns an `ExecutionReservation` holding the window start. Zero rows: 429 `RATE_LIMITED`, `limit = { scope: 'session', name: 'session_execution_quota', store: 'database', limit, windowSeconds: 86400, remaining, resetsAt }`, `retryAfterSeconds` = ceil(seconds until the window end by `now()`, minimum 1), which the filter sends as `Retry-After`. If the Session expired meanwhile: 401 `SESSION_EXPIRED`.
+  - `ExecutionReservation.recordExecution()` before every executor call (throws `QuotaOverrunError` past the reserved amount); `settle(reservation)` in `finally` refunds `amount - used` with `exec_count = GREATEST(0, exec_count - n)` only while `exec_window_start` is still the reserved window; it never throws (a failed refund is logged and over-counts). Reserve and refund are writes and are not retried.
+  - Seams: orchestrator START reserves `EXECUTION_RESERVATION.START` (1 + `DEFAULT_LIMITS.testCasesMax` = 11) after the orphan interruption and before the EXAMINATION lease; CONTINUE reserves 10 (no baseline). A job-slot 503 calls `discardUsage()` (the withdrawn START row and its baseline result are deleted), so all of it is refunded; an Examination-slot 503 used nothing. Verify Cure reserves 2 after the NOT_COVERED and 404 checks (they reserve nothing).
+  - `SessionService.readActive` (SessionView.quota) uses the same window rule and constant `QUOTA_WINDOW_SECONDS`.
+  - Tests: unit `src/session/execution-quota.service.test.ts`; integration `test/integration/execution-quota.int.test.ts` (429 metadata, Retry-After against the database clock, nothing written; fallback run counts 10 and SessionView agrees; Verify Cure counts 2 and gives 429 with 1 left; job-slot 503 refunds all; open window near its end gives 429 with Retry-After about 60 s, a window ended by database time admits and restarts; three concurrent Examinations with room for two give 200, 200, 429 and the counter peaks at exactly 22; ten concurrent service reservations of 11 against 50 admit exactly 4). Property 25 (task 3.9) is not written yet.
+
+## Decisions to review (task 3.6)
+
+1. CONTINUE reserves 10, not 11, because it runs no baseline. The task text names only the Examination start (`1 + MAX_CASES`).
+2. A job-slot 503 refunds the baseline execution too, since the withdrawn Examination leaves no row and no result (user instruction "a 503 job-slot rejection refunds everything").
+3. An execution counts when the executor call starts (also when an abort later discards its result), so an aborted run never under-counts.
+4. The refund applies only to the window it was reserved from. A reservation that straddles a window reset gives nothing back to the new window.
+5. The 429 message is "The execution quota of this session is used up. Try again after the quota window resets." `windowSeconds` is the fixed 24 h (no env variable; design 3.2.3 lists none).
+6. Autopsy reserves nothing (design 3.11: no request is executed).
 
 ## Decisions to review (task 3.4)
 
@@ -314,7 +330,7 @@ Chosen as the most conservative spec-consistent option; change if you disagree.
 
 ## Next
 
-Next task: 3.6 (per-Session execution quota: DB-backed `exec_window_start`/`exec_count`, 300 per 24 h, Examination reserves `1 + MAX_CASES`, Verify Cure 2 via the `VerificationService.reserveExecutions()` seam, 429 `session_execution_quota`; 3.7 must raise the Session creation limit in the Property 31 test, see 3.5 note).
+Next task: 3.7 (Session creation budget, active cap, storage guard inside the create-Session transaction via the `SESSION_CREATION_LIMITS` seam, plus the in-memory request window). 3.7 must raise the Session creation limit in the Property 31 test (see 3.5 note) and in any other test that creates many Sessions per minute.
 
 - 3.3 done (2026-11-21): Property 24 passes in `test/integration/lease-ownership.property.int.test.ts` (50 runs, about 25 s with setup; no bug found). Three LeaseService instances, each on its own Prisma client and pool, race rounds of acquire, renew, release (owner, forged token, another lease's token, former owner), reclaim and live counts via Promise.all; seeded expired rows use `now() - 5 s`. The oracle: grants per kind lie between min(acquires, free slots) and min(acquires, free slots + owner releases in the round), and the table equals the model after each round. Not covered yet: the clause "after any Examination outcome the lease is released by its owner" needs the orchestrator from 3.4; add it to this property (or the 3.4 drills) then.
 

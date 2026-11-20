@@ -12,6 +12,7 @@ import type { Prisma } from '../generated/prisma/client';
 import { TX_OPTIONS } from '../prisma/create-prisma-client';
 import { withDbRetry } from '../prisma/db-retry';
 import { PrismaService } from '../prisma/prisma.service';
+import { QUOTA_WINDOW_SECONDS } from './execution-quota.service';
 import { SESSION_CREATION_LIMITS, type SessionCreationLimits } from './session-creation-limits';
 
 /** Key of the global create-Session lock (pg_advisory_xact_lock(hashtext(key))). */
@@ -130,7 +131,8 @@ export class SessionService {
 
   /**
    * The active Session with its execution quota window (24 h, Appendix D), read with
-   * database time; null if expired. Task 3.x owns the quota writes; this only reads.
+   * database time; null if expired. ExecutionQuotaService owns the quota writes and uses
+   * the same window rule, so `SessionView.quota` shows the same counter.
    */
   async readActive(sessionId: string): Promise<SessionRecord | null> {
     const rows = await withDbRetry(
@@ -144,11 +146,11 @@ export class SessionService {
         }[]
       >`
         SELECT id::text AS id, created_at, expires_at,
-          CASE WHEN exec_window_start + interval '24 hours' > now()
+          CASE WHEN exec_window_start + make_interval(secs => ${QUOTA_WINDOW_SECONDS}::double precision) > now()
                THEN exec_count ELSE 0 END AS executions_used,
-          CASE WHEN exec_window_start + interval '24 hours' > now()
-               THEN exec_window_start + interval '24 hours'
-               ELSE now() + interval '24 hours' END AS window_resets_at
+          CASE WHEN exec_window_start + make_interval(secs => ${QUOTA_WINDOW_SECONDS}::double precision) > now()
+               THEN exec_window_start + make_interval(secs => ${QUOTA_WINDOW_SECONDS}::double precision)
+               ELSE now() + make_interval(secs => ${QUOTA_WINDOW_SECONDS}::double precision) END AS window_resets_at
         FROM session
         WHERE id = ${sessionId}::uuid AND expires_at > now()`,
     );

@@ -37,6 +37,8 @@ export const GENERIC_MESSAGES = {
   TREATMENT_NOT_APPLICABLE: 'Only the AI code suggestion is available for this Patient.',
   AUTOPSY_NOT_APPLICABLE: 'A valid rejection has no Autopsy.',
   RATE_LIMITED: 'Too many requests. Try again later.',
+  SESSION_EXECUTION_QUOTA:
+    'The execution quota of this session is used up. Try again after the quota window resets.',
   CAPACITY_EXAMINATION: 'All Examination slots are in use. Try again later.',
   CAPACITY_JOB: 'All execution job slots are in use. Try again later.',
   NOT_READY: 'The service is not ready. Try again later.',

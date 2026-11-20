@@ -9,13 +9,25 @@
 //   and the pure `overallVerdict`. The attempt row is inserted before its two
 //   ExecutionResults in one transaction (FK execution_result.verification_id).
 // - The payload is never logged. Other findings are not changed (18.10).
-// - Task 3.6 adds the per-Session execution quota (2 executions, 429) in `reserveExecutions`.
+// - A primary finding reserves 2 executions from the per-Session quota (task 3.6; 429
+//   RATE_LIMITED when spent) and refunds the unused part in `finally`. NOT_COVERED and
+//   404 reserve nothing.
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
-import { ExpectedBaseline, NotCoveredView, type VerifyCureResponse } from '@sanitarium/contracts';
+import {
+  DEFAULT_LIMITS,
+  ExpectedBaseline,
+  NotCoveredView,
+  type SeedKey,
+  type VerifyCureResponse,
+} from '@sanitarium/contracts';
 
 import { DemoLabExecutor } from '../demo-lab/demo-lab.executor';
-import { SeedRegistry } from '../demo-lab/seed-registry';
+import { SeedRegistry, type Seed } from '../demo-lab/seed-registry';
+import {
+  ExecutionQuotaService,
+  type ExecutionReservation,
+} from '../session/execution-quota.service';
 import { executionResultData } from '../execution/execution-result.mapper';
 import type { ReadonlyJsonValue } from '../execution/executor.port';
 import type { Prisma } from '../generated/prisma/client';
@@ -29,6 +41,25 @@ import { overallVerdict, verificationAssertions } from './verify-assertions';
 export const NOT_COVERED_EXPLANATION =
   'This finding is not the single weakness the treatment resolves. Verify Cure does not replay its payload as a cure check: NOT COVERED BY THIS TREATMENT.';
 
+const FINDING_SELECT = {
+  id: true,
+  isPrimary: true,
+  resultId: true,
+  testCaseId: true,
+  testCase: { select: { payload: true } },
+  result: { select: { executionMode: true } },
+  patient: {
+    select: { id: true, seedKey: true, baselinePayload: true, expectedBaseline: true },
+  },
+} as const satisfies Prisma.FindingSelect;
+
+type LoadedFinding = Prisma.FindingGetPayload<{ select: typeof FINDING_SELECT }>;
+
+/** A primary finding of a Demo_Lab Patient (seed key present). */
+type PrimaryFinding = Omit<LoadedFinding, 'patient'> & {
+  readonly patient: Omit<LoadedFinding['patient'], 'seedKey'> & { readonly seedKey: SeedKey };
+};
+
 @Injectable()
 export class VerificationService {
   constructor(
@@ -36,23 +67,14 @@ export class VerificationService {
     private readonly seeds: SeedRegistry,
     private readonly executor: DemoLabExecutor,
     private readonly views: VerificationViewService,
+    private readonly quota: ExecutionQuotaService,
   ) {}
 
   async verify(sessionId: string, findingId: string): Promise<VerifyCureResponse> {
     const finding = await withDbRetry(() =>
       this.prisma.finding.findFirst({
         where: { id: findingId, sessionId },
-        select: {
-          id: true,
-          isPrimary: true,
-          resultId: true,
-          testCaseId: true,
-          testCase: { select: { payload: true } },
-          result: { select: { executionMode: true } },
-          patient: {
-            select: { id: true, seedKey: true, baselinePayload: true, expectedBaseline: true },
-          },
-        },
+        select: FINDING_SELECT,
       }),
     );
     if (finding === null) throw ApiException.of('NOT_FOUND', M.NOT_FOUND);
@@ -60,22 +82,40 @@ export class VerificationService {
       return NotCoveredView.parse({ result: 'NOT_COVERED', explanation: NOT_COVERED_EXPLANATION });
     }
     const { patient } = finding;
+    const seedKey = patient.seedKey;
     // P1 external Patients have no seed; they are not reachable in P0.
-    if (patient.seedKey === null) {
+    if (seedKey === null) {
       throw ApiException.of('NOT_APPLICABLE', M.TREATMENT_NOT_APPLICABLE);
     }
-    const seed = this.seeds.get(patient.seedKey);
-    await this.reserveExecutions();
+    const seed = this.seeds.get(seedKey);
+    // Design 3.8: 2 executions (replay plus valid baseline), 429 when the quota is spent.
+    const reservation = await this.quota.reserve(sessionId, DEFAULT_LIMITS.verifyCureExecutions);
+    try {
+      const primary: PrimaryFinding = { ...finding, patient: { ...patient, seedKey } };
+      return await this.verifyReserved(sessionId, primary, seed, reservation);
+    } finally {
+      await this.quota.settle(reservation);
+    }
+  }
 
+  private async verifyReserved(
+    sessionId: string,
+    finding: PrimaryFinding,
+    seed: Seed,
+    reservation: ExecutionReservation,
+  ): Promise<VerifyCureResponse> {
+    const { patient } = finding;
     // The stored Original_Payload as read from the row: exact replay (Req 18.1, 6.7, 16.7).
     const payload = finding.testCase.payload as ReadonlyJsonValue;
     const baselinePayload = patient.baselinePayload as ReadonlyJsonValue;
     const ref = { id: patient.id, seedKey: patient.seedKey };
     const context = { signal: new AbortController().signal };
+    reservation.recordExecution();
     const replay = await this.executor.execute(
       { sessionId, patient: ref, kind: 'VERIFY_REPLAY', testCaseId: finding.testCaseId, payload },
       context,
     );
+    reservation.recordExecution();
     const baseline = await this.executor.execute(
       { sessionId, patient: ref, kind: 'VERIFY_BASELINE', payload: baselinePayload },
       context,
@@ -133,11 +173,5 @@ export class VerificationService {
       }, TX_OPTIONS),
     );
     return this.views.byId(sessionId, attemptId);
-  }
-
-  /** Seam for task 3.6: reserve 2 executions from the per-Session quota (429 when spent). */
-  private reserveExecutions(): Promise<void> {
-    // P0 before Phase 3: no quota is enforced yet. Task 3.6 adds the Session id parameter.
-    return Promise.resolve();
   }
 }
