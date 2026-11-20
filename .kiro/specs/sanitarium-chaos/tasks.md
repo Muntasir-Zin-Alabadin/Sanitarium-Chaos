@@ -427,7 +427,7 @@ Hard rules of the plan: the deployed journey must work end to end with fallbacks
     - Real PostgreSQL, small `numRuns`.
     - **Validates: Requirements 38.10, 38.16, 38.17**
 
-  - [ ] 3.4 Examination run controller (deadline, renewal, abort, finalize)
+  - [x] 3.4 Examination run controller (deadline, renewal, abort, finalize)
     - On the orchestrator add: EXAMINATION lease at start and JOB lease for the TestRun, one `AbortController` per run, deadline timer `EXAM_MAX_MS`, self-rescheduling renewal ticker (30 s, 10 s renewal timeout, abort with `LeaseLostError`), `signal.throwIfAborted()` between TestCases, `ABORTED_TIMEOUT` and `INTERRUPTED` finalization within `FINALIZE_GRACE_MS`, `NOT_EXECUTED` marking, owner-token release in `finally`, timers cleared.
     - Add orphan interruption (`RUNNING` without unexpired lease becomes `INTERRUPTED`) and lazy reclaim on `GET /examinations/:id` and at startup; make apply/reset 409 also check unexpired leases. Return 503 `CAPACITY` with `Retry-After` when no Examination or job slot is free.
     - _Requirements: 7.7, 7.12, 11.9, 11.10, 17.14, 19.8, 38.2, 38.4, 38.7, 38.10, 38.12, 38.14, 38.15, 38.18_

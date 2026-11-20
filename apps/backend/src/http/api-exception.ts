@@ -37,6 +37,8 @@ export const GENERIC_MESSAGES = {
   TREATMENT_NOT_APPLICABLE: 'Only the AI code suggestion is available for this Patient.',
   AUTOPSY_NOT_APPLICABLE: 'A valid rejection has no Autopsy.',
   RATE_LIMITED: 'Too many requests. Try again later.',
+  CAPACITY_EXAMINATION: 'All Examination slots are in use. Try again later.',
+  CAPACITY_JOB: 'All execution job slots are in use. Try again later.',
   NOT_READY: 'The service is not ready. Try again later.',
   INTERNAL_ERROR: 'An unexpected internal error occurred.',
 } as const;

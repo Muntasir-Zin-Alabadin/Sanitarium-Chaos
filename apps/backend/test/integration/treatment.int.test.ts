@@ -81,6 +81,11 @@ describeWithDatabase('Treatment and reset endpoints (task 2.17)', () => {
     const patientId = s.patientIds[0]!;
     const { prisma } = db();
     expect((await apply(s.token, patientId)).status).toBe(200);
+    // In progress = RUNNING with an unexpired Examination lease (task 3.4).
+    const [lease] = await prisma.$queryRaw<{ id: string }[]>`
+      INSERT INTO lease (kind, owner_token, expires_at)
+      VALUES ('EXAMINATION'::lease_kind, ${'c'.repeat(32)}, now() + interval '1 hour')
+      RETURNING id::text AS id`;
     await prisma.examination.create({
       data: {
         sessionId: s.sessionId,
@@ -89,6 +94,7 @@ describeWithDatabase('Treatment and reset endpoints (task 2.17)', () => {
         status: 'RUNNING',
         resetEpoch: 0,
         treatmentVersionAtStart: 1,
+        leaseId: lease!.id,
       },
     });
     const before = await prisma.treatmentState.findUniqueOrThrow({ where: { patientId } });
@@ -99,6 +105,25 @@ describeWithDatabase('Treatment and reset endpoints (task 2.17)', () => {
     expect(await prisma.resetEvent.count({ where: { patientId } })).toBe(0);
     // Other Patients of the Session are not blocked.
     expect((await apply(s.token, s.patientIds[2]!)).status).toBe(200);
+    await prisma.$executeRaw`DELETE FROM lease WHERE id = ${lease!.id}::uuid`;
+  });
+
+  it('does not block apply and reset on a RUNNING Examination without an unexpired lease', async () => {
+    const s = await newSession();
+    const patientId = s.patientIds[1]!;
+    const { prisma } = db();
+    await prisma.examination.create({
+      data: {
+        sessionId: s.sessionId,
+        patientId,
+        clientRequestId: randomUUID(),
+        status: 'RUNNING',
+        resetEpoch: 0,
+        treatmentVersionAtStart: 0,
+      },
+    });
+    expect((await apply(s.token, patientId)).status).toBe(200);
+    expect((await reset(s.token, patientId)).status).toBe(200);
   });
 
   it('keeps only the newest 50 ResetEvents per Patient', async () => {

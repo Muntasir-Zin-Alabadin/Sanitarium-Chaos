@@ -14,14 +14,30 @@ import { toFindingView } from '../findings/finding-view.mapper';
 import { ApiException, GENERIC_MESSAGES as M } from '../http/api-exception';
 import { withDbRetry } from '../prisma/db-retry';
 import { PrismaService } from '../prisma/prisma.service';
+import { OrphanInterruptionService } from './orphan-interruption.service';
 import { toTestCaseView } from './test-case.mapper';
 
 @Injectable()
 export class ExaminationViewService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly orphans: OrphanInterruptionService,
+  ) {}
 
-  /** The ExaminationView of an Examination of this Session, or 404 NOT_FOUND. */
+  /**
+   * The ExaminationView of an Examination of this Session, or 404 NOT_FOUND. A RUNNING
+   * Examination without an unexpired lease is first marked INTERRUPTED (Req 38.7).
+   */
   async view(sessionId: string, examinationId: string): Promise<ExaminationView> {
+    const head = await withDbRetry(() =>
+      this.prisma.examination.findFirst({
+        where: { id: examinationId, sessionId },
+        select: { status: true },
+      }),
+    );
+    if (head === null) throw ApiException.of('NOT_FOUND', M.NOT_FOUND);
+    if (head.status === 'RUNNING') await this.orphans.forExamination(sessionId, examinationId);
+
     const data = await withDbRetry(async () => {
       const exam = await this.prisma.examination.findFirst({
         where: { id: examinationId, sessionId },

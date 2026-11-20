@@ -4,8 +4,8 @@
 // - One transaction per operation. It first locks the Patient's `treatment_state` row with
 //   `SELECT ... FOR UPDATE`, the same lock the Examination RUNNING insert and continue take,
 //   so concurrent apply, reset and Examination starts serialize on one row (Req 17.9).
-// - A RUNNING Examination of the Patient gives 409 EXAMINATION_IN_PROGRESS (Req 17.14,
-//   19.8). Phase 3 adds lease expiry to this check (orphan interruption).
+// - A RUNNING Examination of the Patient that still holds an unexpired lease gives 409
+//   EXAMINATION_IN_PROGRESS (Req 17.14, 19.8). An orphan does not block.
 // - Apply is idempotent: an already TREATED Patient is reported with `alreadyApplied` and
 //   nothing changes (Req 17.7). Reset of a VULNERABLE Patient changes nothing and records no
 //   ResetEvent (Req 19.7, amendment A-11).
@@ -154,11 +154,16 @@ export class TreatmentService {
     if (row.seed_key === null) {
       throw ApiException.of('NOT_APPLICABLE', M.TREATMENT_NOT_APPLICABLE);
     }
-    const running = await tx.examination.findFirst({
-      where: { patientId, sessionId, status: 'RUNNING' },
-      select: { id: true },
-    });
-    if (running !== null) {
+    // In progress means RUNNING and still holding an unexpired Examination lease (design
+    // 3.8). An orphan (lease missing or expired by database time) does not block; reads and
+    // the next Examination start mark it INTERRUPTED.
+    const running = await tx.$queryRaw<{ id: string }[]>`
+      SELECT e.id::text AS id FROM examination e
+      WHERE e.patient_id = ${patientId}::uuid AND e.session_id = ${sessionId}::uuid
+        AND e.status = 'RUNNING'
+        AND EXISTS (SELECT 1 FROM lease l WHERE l.id = e.lease_id AND l.expires_at > now())
+      LIMIT 1`;
+    if (running.length > 0) {
       throw ApiException.of('EXAMINATION_IN_PROGRESS', M.EXAMINATION_IN_PROGRESS);
     }
     return {

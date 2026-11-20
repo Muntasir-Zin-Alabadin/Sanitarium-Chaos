@@ -16,6 +16,7 @@ import {
 import request from 'supertest';
 import { z } from 'zod';
 import { PrismaService } from '../../src/prisma/prisma.service';
+import { createTestConfig } from '../helpers/test-config';
 import { describeWithDatabase, useTestDatabase } from '../helpers/test-database';
 import { createTestApp, type TestApp } from '../helpers/testing-module';
 
@@ -77,12 +78,22 @@ describeWithDatabase('Examination endpoints (task 2.16)', () => {
   let testApp: TestApp;
 
   beforeAll(async () => {
-    testApp = await createTestApp({ overrides: [{ token: PrismaService, useValue: db().prisma }] });
+    testApp = await createTestApp({
+      // Enough slots for the concurrent idempotency race (capacity has its own tests).
+      config: createTestConfig({ MAX_CONCURRENT_EXAMINATIONS: '4', MAX_ACTIVE_JOBS: '4' }),
+      overrides: [{ token: PrismaService, useValue: db().prisma }],
+    });
   });
 
   afterAll(async () => {
     await testApp?.close();
   });
+
+  afterEach(async () => {
+    await db().prisma.$executeRaw`DELETE FROM lease`;
+  });
+
+  const leaseCount = (): Promise<number> => db().prisma.lease.count();
 
   async function newSession(): Promise<Session> {
     const token = randomBytes(32).toString('base64url');
@@ -101,13 +112,20 @@ describeWithDatabase('Examination endpoints (task 2.16)', () => {
 
   const errorCode = (res: request.Response): string => ErrorEnvelope.parse(res.body).error.code;
 
-  /** A RUNNING row as an in-flight Examination leaves it (no baseline persisted yet). */
+  /**
+   * A RUNNING row as an in-flight Examination leaves it (no baseline persisted yet), with an
+   * unexpired Examination lease held by another owner.
+   */
   async function insertRunning(patientId: string, clientRequestId: string) {
     const { prisma } = db();
     const patient = await prisma.patient.findUniqueOrThrow({
       where: { id: patientId },
       select: { sessionId: true },
     });
+    const [lease] = await prisma.$queryRaw<{ id: string }[]>`
+      INSERT INTO lease (kind, owner_token, expires_at)
+      VALUES ('EXAMINATION'::lease_kind, ${'d'.repeat(32)}, now() + interval '1 hour')
+      RETURNING id::text AS id`;
     return prisma.examination.create({
       data: {
         sessionId: patient.sessionId,
@@ -116,6 +134,7 @@ describeWithDatabase('Examination endpoints (task 2.16)', () => {
         status: 'RUNNING',
         resetEpoch: 0,
         treatmentVersionAtStart: 0,
+        leaseId: lease!.id,
       },
       select: { id: true },
     });
@@ -160,6 +179,8 @@ describeWithDatabase('Examination endpoints (task 2.16)', () => {
       expect(primaryCase.category).toBe(DESIGN_CLASSES[seedKey].primary);
       expect(primaries[0]!.failureClass).toBe('UNEXPECTED_CRASH');
       expect(view.findings.every((f) => !f.beforeReset)).toBe(true);
+      // Both leases were released by their owner (Req 38.10).
+      expect(await leaseCount()).toBe(0);
 
       const again = await request(testApp.server)
         .get(`/examinations/${view.id}`)
