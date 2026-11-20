@@ -418,7 +418,7 @@ Hard rules of the plan: the deployed journey must work end to end with fallbacks
     - _Requirements: 38.6, 38.10, 38.13, 38.15, 38.16, 38.17, 38.24_
     - _Design: 3.13_
 
-  - [ ] 3.2 Write property test for Property 23: Lease reclaim depends only on database time and renewal
+  - [x] 3.2 Write property test for Property 23: Lease reclaim depends only on database time and renewal
     - **Property 23: Lease reclaim depends only on database time and renewal**
     - **Validates: Requirements 38.13, 38.15**
 

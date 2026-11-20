@@ -83,6 +83,10 @@
     "2.31 Write property test for Property 37: \"BEFORE RESET\" is determined by reset epochs": {
       "status": "passed",
       "lastRunTimestamp": 1795185418902
+    },
+    "3.2 Write property test for Property 23: Lease reclaim depends only on database time and renewal": {
+      "status": "passed",
+      "lastRunTimestamp": 1795201976198
     }
   },
   "executionHistory": {

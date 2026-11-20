@@ -193,3 +193,7 @@ Concepts learned while building Sanitarium Chaos. Newest at the bottom. Add an e
 **The database keeps the clock.** Every "has this lease expired?" check is `expires_at <= now()` in SQL. The tests use a 400 ms TTL and wait until the database itself says the lease expired, instead of faking a clock.
 **Only the owner can renew or release.** Each lease gets a random 128-bit owner token, known only to the process that took it. Renew and release require that token, and renew also requires that the lease is not yet expired, so a reclaimed lease cannot come back to life.
 **One lock per kind.** Acquire takes `pg_advisory_xact_lock` for its kind, deletes expired rows, counts the live ones and inserts only below the limit, all in one short transaction. The lock ends with the transaction, so it can never be left behind.
+
+## 2026-11-21: lease properties
+
+**Property 23: bracket the database clock.** The test runs random sequences of acquire, renew, release, reclaim, keep-alive renewal, restart (a fresh LeaseService on the same database) and waiting, with a 200 ms TTL. Before and after each step it reads `SELECT now()`. A lease whose expiry is before the first read is certainly expired and must be reclaimable and unrenewable; one whose expiry is after the second read is certainly alive and must survive. Expiries between the two reads may go either way, and the in-memory model then adopts what the database did. It uses 40 runs because each run waits on real TTLs (about 27 s). No bug was found.

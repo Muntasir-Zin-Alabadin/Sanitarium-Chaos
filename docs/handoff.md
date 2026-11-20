@@ -293,7 +293,10 @@ Chosen as the most conservative spec-consistent option; change if you disagree.
 
 ## Next
 
-Next task: 3.2 (Property 23: lease reclaim depends only on database time and renewal), then 3.3 (Property 24) and 3.4 (wire leases into the orchestrator).
+Next task: 3.3 (Property 24: ownership and slot limit under concurrency), then 3.4 (wire leases into the orchestrator).
+
+- 3.2 done (2026-11-21): Property 23 passes in `test/integration/lease-reclaim.property.int.test.ts` (40 runs, 200 ms TTL, about 27 s; no bug found).
+- Pre-existing failure to fix: Property 9 (`verify-replay-payload.property.int.test.ts`) failed in the 3.2 run with seed -393839682, counterexample `[0,{"":{["__proto__"]:null}}]` (a nested own `__proto__` key with value null). Not investigated; replay with `FC_SEED=-393839682`.
 
 Remaining in Phase 2:
 
