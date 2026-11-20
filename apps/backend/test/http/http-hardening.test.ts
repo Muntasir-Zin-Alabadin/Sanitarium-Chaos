@@ -8,6 +8,7 @@ import { ALLOWED_ERROR_STATUSES, ErrorEnvelope } from '@sanitarium/contracts';
 import { IsString, MaxLength } from 'class-validator';
 import request, { type Response } from 'supertest';
 import { ApiException, GENERIC_MESSAGES } from '../../src/http/api-exception';
+import { PublicRoute } from '../../src/session/session-access';
 import { createTestConfig } from '../helpers/test-config';
 import { createTestApp, type TestApp } from '../helpers/testing-module';
 
@@ -28,6 +29,8 @@ const planted = {
 };
 const databaseUrl = ['postgresql://app', planted.dbPassword].join(':') + '@db.example/sanitarium';
 
+// Public: these routes exercise the HTTP stack, not the SessionGuard.
+@PublicRoute()
 @Controller('__test')
 class TestRoutesController {
   @Post('echo')

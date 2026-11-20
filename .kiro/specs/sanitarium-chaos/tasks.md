@@ -158,22 +158,22 @@ Hard rules of the plan: the deployed journey must work end to end with fallbacks
     - _Requirements: 21.8, 21.9, 21.11, 24.1, 24.5, 24.6_
     - _Design: 3.3, 3.10_
 
-  - [ ] 1.8 Seed definitions and SeedRegistry
+  - [x] 1.8 Seed definitions and SeedRegistry
     - Implement the `SeedDefinition` Zod schema and the three seeds (Auth/Login, Ledger/Transfer, Profile/Update) exactly as in design 3.5.4 and 3.5.6: baseline, Expected_Baseline, Primary_Vulnerability, treatment, source context, ordered rules, nine-category `contract`, nine `fallbackPayloads`, autopsy template, synthetic flags.
     - Unit test that every seed parses, has all nine contract and fallback keys, exactly one `primaryVulnerability` rule, and only synthetic values.
     - _Requirements: 5.2, 5.3, 5.7, 5.8, 15.9_
     - _Design: 3.5.4, 3.5.6_
 
-  - [ ] 1.9 Session token utilities
+  - [x] 1.9 Session token utilities
     - Implement in `packages/contracts` the base64url token generator (32 random bytes, Web Crypto), the validator `^[A-Za-z0-9_-]{43}$`, and in the backend the SHA-256 hex hash function.
     - _Requirements: 2.1, 2.6, 2.8, 20.3_
     - _Design: 3.4_
 
-  - [ ] 1.10 Write property test for Property 17: Token validation accepts exactly canonical tokens
+  - [x] 1.10 Write property test for Property 17: Token validation accepts exactly canonical tokens
     - **Property 17: Token validation accepts exactly canonical tokens**
     - **Validates: Requirements 2.1, 2.6**
 
-  - [ ] 1.11 SessionGuard, SessionService, Patient endpoints
+  - [x] 1.11 SessionGuard, SessionService, Patient endpoints
     - Implement `SessionGuard` (header, validation, hash, lookup with DB time; 400/401 codes), `SessionService.createOrResume` with the transaction of design 3.4 (global `pg_advisory_xact_lock`, resume first, idempotent seeding with `ON CONFLICT DO NOTHING`; creation budget, active cap and storage guard are added in 3.7), and the endpoints `POST /sessions`, `GET /session`, `GET /patients`, `GET /patients/:patientId`, `POST /patients/:patientId/admit` with class-validator DTOs (`whitelist`, `forbidNonWhitelisted`, UUID <= 64 chars), 404 for other-Session resources.
     - Admission accepts an empty object only; `url`, `headers`, `payload`, `label`, `method` give 400 (external URL gives `EXTERNAL_NOT_AVAILABLE`).
     - Integration tests for create, resume, malformed token, expired session, unknown field.
@@ -198,7 +198,7 @@ Hard rules of the plan: the deployed journey must work end to end with fallbacks
     - **Property 20: Sessions are isolated**
     - **Validates: Requirements 20.1, 20.2**
 
-  - [ ] 1.16 Frontend API client and token storage
+  - [x] 1.16 Frontend API client and token storage
     - Implement the API client: absolute URL from `NEXT_PUBLIC_API_BASE_URL` (build fails if missing or not https outside localhost), Zod parsing of every response with `packages/contracts`, per-call timeouts of design 4.3.2, `X-Session-Token` header only.
     - Implement token storage order `localStorage` then `sessionStorage` then memory with a visible notice, read only inside effects.
     - Add Zustand store skeleton (`gate`, `session`, `patients`, `selection` mirrored to `?patient=`).

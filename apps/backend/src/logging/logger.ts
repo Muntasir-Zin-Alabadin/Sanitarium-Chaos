@@ -7,14 +7,14 @@
 //   43-character base64url run (the Session_Token shape), on every written line.
 // - The HTTP serializers log only id, method, route template, status and a session
 //   reference (first 8 hex characters of the token hash). Never headers or bodies.
-import { createHash } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { SESSION_TOKEN_PATTERN } from '@sanitarium/contracts';
+import { isValidSessionToken } from '@sanitarium/contracts';
 import { type DestinationStream, type Logger, type LoggerOptions, pino } from 'pino';
 import { type HttpLogger, pinoHttp } from 'pino-http';
 import type { AppConfig } from '../config/app-config';
 import { SECRET_ENV_KEYS } from '../config/env.schema';
 import { generateRequestId } from '../http/request-id';
+import { hashSessionToken, sessionHashReference } from '../session/session-token-hash';
 
 export const REDACTED = '[REDACTED]';
 
@@ -83,8 +83,8 @@ export function redactKeys(value: unknown, depth = 0): unknown {
 /** First 8 hex characters of the SHA-256 of a well-formed Session_Token header. */
 export function sessionReference(req: IncomingMessage): string | undefined {
   const header = req.headers['x-session-token'];
-  if (typeof header !== 'string' || !SESSION_TOKEN_PATTERN.test(header)) return undefined;
-  return createHash('sha256').update(header, 'utf8').digest('hex').slice(0, 8);
+  if (!isValidSessionToken(header)) return undefined;
+  return sessionHashReference(hashSessionToken(header));
 }
 
 export function createRootLogger(config: AppConfig, destination?: DestinationStream): Logger {

@@ -4,6 +4,7 @@ import Link from '@mui/material/Link';
 import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
 import { CONTRACTS_VERSION, FACILITY_NAME } from '@sanitarium/contracts';
+import { ClientStateBootstrap } from '@/components/ClientStateBootstrap';
 import { HeartbeatTrace } from '@/components/HeartbeatTrace';
 import { PatientQueryEcho } from '@/components/PatientQueryEcho';
 import { StoredVisitNotice } from '@/components/StoredVisitNotice';
@@ -29,6 +30,7 @@ export default function HomePage() {
           <PatientQueryEcho />
         </Suspense>
         <StoredVisitNotice />
+        <ClientStateBootstrap />
         <Link href="/help/">Help and execution mode limits</Link>
       </Paper>
     </Box>

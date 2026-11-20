@@ -5,6 +5,7 @@ import { ApiException, GENERIC_MESSAGES } from '../http/api-exception';
 import { ROOT_LOGGER } from '../logging/logging.module';
 import { isConnectionError, READINESS_DB_RETRY, withDbRetry } from '../prisma/db-retry';
 import { PrismaService } from '../prisma/prisma.service';
+import { PublicRoute } from '../session/session-access';
 
 /** Reported when the migrations table cannot be read (readiness still succeeds). */
 export const MIGRATION_HEAD_UNKNOWN = 'unknown';
@@ -13,7 +14,9 @@ export const MIGRATION_HEAD_NONE = 'none';
 
 // Health endpoints (design 3.2.7, 3.10; Req 21.8, 21.9, 21.11, 24.5). No Session is
 // required. Both are exempt from the overall request window and are not Session
-// creation (Req 21.14, 38.8); the guard and limiter added later must skip `/health/*`.
+// creation (Req 21.14, 38.8); SessionGuard skips them (`@PublicRoute()`), and the request
+// window limiter added later must skip `/health/*` too.
+@PublicRoute()
 @Controller('health')
 export class HealthController {
   private readonly log: Logger;

@@ -5,7 +5,9 @@ import { type AppConfig, AppConfigModule } from './config/app-config';
 import { HealthModule } from './health/health.module';
 import { createRootLogger } from './logging/logger';
 import { AppLoggingModule } from './logging/logging.module';
+import { PatientsModule } from './patients/patients.module';
 import { PrismaModule } from './prisma/prisma.service';
+import { SessionModule } from './session/session.module';
 
 export interface AppModuleOptions {
   /** Log destination. Defaults to stdout. Tests pass a capture stream. */
@@ -23,6 +25,8 @@ export class AppModule {
         AppLoggingModule.forRoot(createRootLogger(config, options.logDestination)),
         PrismaModule.forRoot(),
         HealthModule,
+        SessionModule,
+        PatientsModule,
       ],
       controllers: [AppController],
     };

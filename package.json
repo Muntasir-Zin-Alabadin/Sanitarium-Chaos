@@ -18,6 +18,8 @@
     "test:integration": "pnpm -r --if-present test:integration",
     "db:test:up": "docker compose up -d --wait db",
     "db:test:down": "docker compose down",
+    "db:local:up": "node scripts/test/with-local-db.mjs db:test:up",
+    "test:integration:local": "node scripts/test/with-local-db.mjs test:integration",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check:advisory-locks": "node scripts/checks/check-advisory-locks.mjs",

@@ -1,5 +1,22 @@
 {
-  "pbtResults": {},
+  "pbtResults": {
+    "1.10 Write property test for Property 17: Token validation accepts exactly canonical tokens": {
+      "status": "passed",
+      "lastRunTimestamp": 1795130186007
+    },
+    "1.12 Write property test for Property 16: Only the token hash is stored and logged material never contains the token": {
+      "status": "passed",
+      "lastRunTimestamp": 1795132894569
+    },
+    "1.13 Write property test for Property 18: Every Session holds exactly three distinct seeded Patients": {
+      "status": "passed",
+      "lastRunTimestamp": 1795133066357
+    },
+    "1.14 Write property test for Property 19: Invalid and extra input is rejected without side effects": {
+      "status": "passed",
+      "lastRunTimestamp": 1795133675334
+    }
+  },
   "executionHistory": {
     "0.10 Requirement clean-up (needs user approval before editing requirements.md)": [
       {
@@ -127,6 +144,789 @@
         "executionId": "0f119167-adb8-4940-b8e0-c986810580df",
         "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
         "timestamp": 1795118934103
+      }
+    ],
+    "1.8 Seed definitions and SeedRegistry": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126280306
+      },
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126333221
+      }
+    ],
+    "1.9 Session token utilities": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126280725
+      },
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126333479
+      }
+    ],
+    "1.10 Write property test for Property 17: Token validation accepts exactly canonical tokens": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126281010
+      }
+    ],
+    "1.11 SessionGuard, SessionService, Patient endpoints": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126281390
+      }
+    ],
+    "1.12 Write property test for Property 16: Only the token hash is stored and logged material never contains the token": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126281707
+      },
+      {
+        "executionId": "aaf53000-b21e-43aa-bfcf-b99d5644eea3",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795133985219
+      }
+    ],
+    "1.13 Write property test for Property 18: Every Session holds exactly three distinct seeded Patients": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126281972
+      }
+    ],
+    "1.14 Write property test for Property 19: Invalid and extra input is rejected without side effects": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126282288
+      }
+    ],
+    "1.15 Write property test for Property 20: Sessions are isolated": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126282576
+      }
+    ],
+    "1.16 Frontend API client and token storage": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126282856
+      },
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126333689
+      }
+    ],
+    "1.17 Awakening state machine and screen": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126283184
+      }
+    ],
+    "1.18 Write property test for Property 34: The Awakening machine backs off within bounds and classifies waking correctly": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126283439
+      }
+    ],
+    "1.19 SessionBootstrap, minimal facility UI and help stub": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126283675
+      }
+    ],
+    "1.20 Render deployment of both services": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126283965
+      }
+    ],
+    "1.21 Cold start, post-deployment checklist, initial deployment docs": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126284309
+      }
+    ],
+    "1.22 Checkpoint - Phase 1 gate": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126284575
+      }
+    ],
+    "2.1 SimEngine": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126284822
+      }
+    ],
+    "2.2 Write property test for Property 13: Treatment affects only the trigger condition": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126285192
+      }
+    ],
+    "2.3 DemoLabExecutor and Executor port": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126285678
+      }
+    ],
+    "2.4 Write property test for Property 14: The simulation is total and never faults the process": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126286260
+      }
+    ],
+    "2.5 Table-driven seed results test": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126286621
+      }
+    ],
+    "2.6 OutcomeRules": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126287088
+      }
+    ],
+    "2.7 Classifier": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126287657
+      }
+    ],
+    "2.8 Write property test for Property 4: Classifier returns exactly one deterministic class with a justification": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126287990
+      }
+    ],
+    "2.9 Write property test for Property 5: A server error is not escalated without an evidence rule": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126288512
+      }
+    ],
+    "2.10 Fallback_Generator": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126288913
+      }
+    ],
+    "2.11 Write property test for Property 28: The Fallback_Generator is deterministic and complete": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126289340
+      }
+    ],
+    "2.12 `acceptAiTests` and TestGenerator (fallback path)": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126289743
+      }
+    ],
+    "2.13 Write property test for Property 1: Generated test sets are valid": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126290209
+      }
+    ],
+    "2.14 Write property test for Property 2: Baseline payload is never mutated": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126290540
+      }
+    ],
+    "2.15 Write property test for Property 3: Expected outcomes come only from Outcome_Rules": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126290887
+      }
+    ],
+    "2.16 ExaminationOrchestrator and endpoints (synchronous)": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126291278
+      }
+    ],
+    "2.17 TreatmentService and endpoints": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126291765
+      }
+    ],
+    "2.18 Write property test for Property 10: Treatment operations are idempotent and isolated": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126292005
+      }
+    ],
+    "2.19 Write property test for Property 11: Concurrent apply and reset serialize": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126292276
+      }
+    ],
+    "2.20 Write property test for Property 12: Reset restores the initial state and preserves history": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126292531
+      }
+    ],
+    "2.21 AutopsyService (deterministic) and endpoints": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126292774
+      }
+    ],
+    "2.22 Write property test for Property 8: Stored contracts round-trip": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126293038
+      }
+    ],
+    "2.23 VerificationService and endpoint": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126293276
+      }
+    ],
+    "2.24 Write property test for Property 6: Verify Cure passes if and only if all assertions pass": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126293472
+      }
+    ],
+    "2.25 Write property test for Property 7: Verify Cure is scoped to the Primary_Vulnerability": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126293687
+      }
+    ],
+    "2.26 Write property test for Property 9: Replay uses the stored Original_Payload": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126293889
+      }
+    ],
+    "2.27 Frontend examination flow and results views": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126294096
+      }
+    ],
+    "2.28 Write property test for Property 15: Labels depend only on the recorded Execution_Mode": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126294287
+      }
+    ],
+    "2.29 Write property test for Property 38: Untrusted text renders as text": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126294493
+      }
+    ],
+    "2.30 Frontend autopsy, treatment, reset and Verify Cure panels": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126294712
+      }
+    ],
+    "2.31 Write property test for Property 37: \"BEFORE RESET\" is determined by reset epochs": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126294929
+      }
+    ],
+    "2.32 Kiro custom agents": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126295131
+      }
+    ],
+    "2.33 Playwright journey (local stack)": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126295330
+      }
+    ],
+    "2.34 Deploy and run the deployed journey (D8 hard rule)": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126295496
+      }
+    ],
+    "2.35 Checkpoint - Phase 2 gate": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126295704
+      }
+    ],
+    "3.1 LeaseService": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126295919
+      }
+    ],
+    "3.2 Write property test for Property 23: Lease reclaim depends only on database time and renewal": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126296149
+      }
+    ],
+    "3.3 Write property test for Property 24: Leases honor ownership and the slot limit under concurrency": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126296406
+      }
+    ],
+    "3.4 Examination run controller (deadline, renewal, abort, finalize)": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126296593
+      }
+    ],
+    "3.5 Write property test for Property 31: The Examination pipeline keeps its invariants under faults and slow clocks": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126296729
+      }
+    ],
+    "3.6 Per-Session execution quota": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126296876
+      }
+    ],
+    "3.7 Session creation budget, active cap, storage guard, request window": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126297098
+      }
+    ],
+    "3.8 GeminiBudget": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126297396
+      }
+    ],
+    "3.9 Write property test for Property 25: Database-backed counters survive restarts and never over-admit": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126297780
+      }
+    ],
+    "3.10 Last-activity throttle, CleanupService, retention": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126298202
+      }
+    ],
+    "3.11 Write property test for Property 21: Activity and expiry follow database time": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126298472
+      }
+    ],
+    "3.12 Write property test for Property 22: Cleanup never deletes active Sessions and respects its bounds": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126298727
+      }
+    ],
+    "3.13 Write property test for Property 32: Stored text is truncated exactly at its limit and history is retained by count": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126298999
+      }
+    ],
+    "3.14 Frontend interruption, polling and capacity handling": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126299271
+      }
+    ],
+    "3.15 Write property test for Property 35: The polling controller polls only while RUNNING and backs off": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126299475
+      }
+    ],
+    "3.16 Integration drills": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126299863
+      }
+    ],
+    "3.17 Test-only delay injection and Render long-request and restart drill (V-2)": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126300062
+      }
+    ],
+    "3.18 Load check for concurrent Examinations (V-3)": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126300289
+      }
+    ],
+    "3.19 Security review (run 1)": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126300603
+      }
+    ],
+    "3.20 Checkpoint - Phase 3 gate": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126300837
+      }
+    ],
+    "4.1 Gemini verification script (gate V-4, first task of the phase)": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126301069
+      }
+    ],
+    "4.2 Redactor": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126301303
+      }
+    ],
+    "4.3 Write property test for Property 26: The Redactor removes secret patterns and leaves the original untouched": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126301598
+      }
+    ],
+    "4.4 Prompt builder": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126301889
+      }
+    ],
+    "4.5 Write property test for Property 27: Prompts contain only sanitized data and stay within the size limit": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126302209
+      }
+    ],
+    "4.6 GeminiGateway": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126302526
+      }
+    ],
+    "4.7 Wire Gemini into the TestGenerator": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126302867
+      }
+    ],
+    "4.8 Write property test for Property 29: Any model output yields valid test cases or the fallback, and cannot redirect execution": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126303056
+      }
+    ],
+    "4.9 Autopsy via Gemini": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126303377
+      }
+    ],
+    "4.10 Write property test for Property 30: A short remaining budget skips Gemini": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126303691
+      }
+    ],
+    "4.11 Frontend AI labels and data notice": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126303975
+      }
+    ],
+    "4.12 Gemini integration tests with a double": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126304225
+      }
+    ],
+    "4.13 Deploy with Gemini enabled and smoke test": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126304484
+      }
+    ],
+    "4.14 Security review (run 2)": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126304689
+      }
+    ],
+    "4.15 Checkpoint - Phase 4 gate": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126304940
+      }
+    ],
+    "5.1 Theme tokens and contrast test": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126305256
+      }
+    ],
+    "5.2 `deriveEkgState`": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126305429
+      }
+    ],
+    "5.3 Write property test for Property 33: EKG state and whispers derive only from recorded data": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126305678
+      }
+    ],
+    "5.4 EKG monitor component": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126305931
+      }
+    ],
+    "5.5 Responsive layout, keyboard and focus": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126306302
+      }
+    ],
+    "5.6 Awakening polish": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126306593
+      }
+    ],
+    "5.7 Help page final text": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126306881
+      }
+    ],
+    "5.8 Watcher (cut line: reduce first)": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126307141
+      }
+    ],
+    "5.9 Forensic whispers (cut line: reduce first)": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126307503
+      }
+    ],
+    "5.10 Elaborate animation (cut line: reduce first, dropped first)": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126307856
+      }
+    ],
+    "5.11 Accessibility scans in Playwright": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126308180
+      }
+    ],
+    "5.12 Checkpoint - Phase 5 gate": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126308537
+      }
+    ],
+    "6.1 README": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126308883
+      }
+    ],
+    "6.2 LICENSE and `.env.example` verification": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126309336
+      }
+    ],
+    "6.3 Complete `docs/deployment.md`": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126309612
+      }
+    ],
+    "6.4 Export and recovery rehearsal": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126309991
+      }
+    ],
+    "6.5 Operations log and monitoring thresholds": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126310342
+      }
+    ],
+    "6.6 Steering update and `docs/kiro-development.md`": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126310656
+      }
+    ],
+    "6.7 Devpost project description": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126310969
+      }
+    ],
+    "6.8 Demo video script outline": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126311252
+      }
+    ],
+    "6.9 Final deployed smoke test and post-deployment checklist": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126311680
+      }
+    ],
+    "6.10 Record and upload the demo video": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126312058
+      }
+    ],
+    "6.11 Final submission checklist": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126312378
+      }
+    ],
+    "6.12 Checkpoint - Phase 6 gate": [
+      {
+        "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795126312734
       }
     ]
   }

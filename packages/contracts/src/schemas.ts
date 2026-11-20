@@ -214,13 +214,20 @@ export const VerificationAttempt = z
   .strict();
 export type VerificationAttempt = z.infer<typeof VerificationAttempt>;
 
-/** One body check of an Expected_Baseline, for example `{ path: 'status', equals: 'ok' }`. */
-export const BodyAssertion = z
-  .object({
-    path: z.string().min(1).max(120),
-    equals: JsonValueSchema,
-  })
-  .strict();
+const BodyPath = z.string().min(1).max(120); // dot path into the response body, e.g. 'user.username'
+
+/**
+ * One body check of an Expected_Baseline (design 3.5.6). `path` is a dot path into the
+ * response body. Variants:
+ *   `{ path, equals }`            the value equals a fixed JSON value, e.g. `{ path: 'status', equals: 'ok' }`
+ *   `{ path, isType }`            the value has a JSON type, e.g. `loginToken` is a string
+ *   `{ path, equalsPayloadPath }` the value equals the value sent at a dot path of the request payload
+ */
+export const BodyAssertion = z.union([
+  z.object({ path: BodyPath, equals: JsonValueSchema }).strict(),
+  z.object({ path: BodyPath, isType: z.enum(['string', 'number', 'boolean']) }).strict(),
+  z.object({ path: BodyPath, equalsPayloadPath: BodyPath }).strict(),
+]);
 export type BodyAssertion = z.infer<typeof BodyAssertion>;
 
 export const ExpectedBaseline = z

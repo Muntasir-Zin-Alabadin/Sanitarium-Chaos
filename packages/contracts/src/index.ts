@@ -14,4 +14,5 @@ export * from './errors';
 export * from './execution-mode';
 export * from './json';
 export * from './schemas';
+export * from './session-token';
 export * from './views';

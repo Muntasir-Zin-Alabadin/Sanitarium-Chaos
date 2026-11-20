@@ -59,3 +59,23 @@ Concepts learned while building Sanitarium Chaos. Newest at the bottom. Add an e
 **Connection pooling.** The backend keeps a small pool (at most 5 connections) to Neon's pooled URL and reuses them instead of opening a new connection per request. The pool connects lazily on the first query and is closed when Nest shuts down (Render sends SIGTERM first).
 **Retry only before a write.** A sleeping Neon database refuses or times out the first connections, so reads are retried a few times with growing waits (0.5 s, 1 s, 2 s). Once an operation has written, a retry could apply the write twice, so the error is passed on instead. Other errors (bad data, constraint violations) are never retried.
 **migrationHead.** Readiness reports the newest applied migration by reading Prisma's `_prisma_migrations` table, so it shows what the database actually has, no matter which folder the server runs from.
+
+## 2026-11-20: tasks 1.8, 1.9, 1.16
+
+**Seeds are data checked by a schema.** Each fake API is a list of rules plus one deliberate weakness. A typo makes the backend refuse to start instead of misbehaving in a demo.
+**Deep freezing.** Seed objects are locked after loading, so one request can't change data that every other request reads.
+**Store only the hash.** The browser keeps the token and the server stores only its SHA-256 fingerprint, so reading the database isn't enough to impersonate a user.
+**Pass randomness in as a parameter.** Tests feed fixed bytes and check the exact output; the app uses Web Crypto by default.
+**Kiro task markers.** `[ ]` not started, `[~]` queued, `[-]` in progress, `[x]` done. Kiro sets them itself.
+**Storage fallback with a read-back check.** The token store writes the token and reads it back; if the browser throws or returns something else, it tries sessionStorage, then keeps the token in memory and shows "Session will not survive a reload". Private modes and full quotas fail in different ways, so only a successful round trip counts.
+**Fail the build, not the user.** `next.config.ts` refuses to build when `NEXT_PUBLIC_API_BASE_URL` is missing or not a bare https origin. A static site bakes the value in at build time, so a wrong value would otherwise only show up as broken calls in the browser.
+
+## 2026-11-20: task 1.10
+
+**Property 17.** The test feeds the token validator 100 random inputs: freshly generated tokens, near misses (one character too few or too many, one character swapped for `=`, `+`, `/`, a space, a newline or a look-alike such as a Cyrillic "А"), random strings and non-strings. A separate, hand-written copy of the rule (43 characters, each a letter, digit, `-` or `_`) decides the expected answer, so a mistake in the validator's regex can't hide behind itself. Every generated token must also decode back to the exact 32 bytes it came from.
+
+## 2026-11-20: task 1.11
+
+**Guard on by default.** SessionGuard is registered globally, so every new route needs an active Session unless it is marked `@PublicRoute()` (health) or `@SessionTokenOnly()` (`POST /sessions`). Forgetting a decorator then fails closed with a 401 instead of leaking data.
+**Resume first, under one lock.** Session creation takes a transaction-scoped advisory lock, then looks for an active Session with the same token hash before inserting anything. A repeat or a race returns the existing Session and writes no rows, and the lock is released automatically when the transaction ends.
+**Let the database keep time.** Expiry, the activity throttle and the quota window are all computed with `now()` in SQL. The tests expire a Session with `now() - interval '1 minute'` instead of faking a clock.

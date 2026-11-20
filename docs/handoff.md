@@ -1,6 +1,6 @@
 # Handoff (project memory)
 
-Dated 2026-11-19. Read this first in a new session. Never print or copy values from `apps/backend/.env`.
+Dated 2026-11-20. Read this first in a new session. Never print or copy values from `apps/backend/.env`.
 
 Also know about `docs/learning-log.md`: the running log of concepts the user has learned (newest at the bottom).
 
@@ -29,7 +29,7 @@ Also know about `docs/learning-log.md`: the running log of concepts the user has
 
 ## Phase 1 status
 
-- Done: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7.
+- Done: 1.1 to 1.11, 1.16. (1.12 to 1.15 are queued, not done.)
 - 1.2: migration `0001_init` exists (the first real migration; the next Render deploy applies it to Neon). Verify Cure code must insert the VerificationAttempt row before its ExecutionResults in one transaction (FK `execution_result.verification_id`). Deviations are recorded in design 5.2.
 - 1.4: env is validated by `validateEnv` in `apps/backend/src/config/env.schema.ts` (pure, used for Property 36 in task 1.6). Startup refuses on invalid env. Local run: `node --env-file=apps/backend/.env apps/backend/dist/main.js`. The local `.env` needs `FRONTEND_ORIGIN` (and `NODE_ENV=development` for an `http://localhost` origin). Render env needs no changes, but `FRONTEND_ORIGIN` must have no trailing slash.
 - 1.5 design points:
@@ -46,9 +46,30 @@ Also know about `docs/learning-log.md`: the running log of concepts the user has
   - `GET /health/ready`: `SELECT 1` with 3 attempts (5 s each, 0.5 s and 1 s waits), then `migrationHead` from `_prisma_migrations` (newest finished, not rolled back; `unknown` if unreadable, `none` if empty). Failure: 503 `NOT_READY`, `Retry-After: 3`. Both health routes send `Cache-Control: no-store`. The SessionGuard and request window (later tasks) must skip `/health/*`.
   - Render health check path stays `/health/live` (no DB).
 
+- 1.8: seeds (`apps/backend/src/demo-lab/`) add fields beyond design 3.5.4: `trigger`, `untreatedPassThrough`, a `credentials` rule and `privilegedKeys`.
+- 1.9: token utils in `packages/contracts/src/session-token.ts`; SHA-256 hash in `apps/backend/src/session/session-token-hash.ts`; the logger reuses that hash.
+- 1.16: API client `apps/frontend/src/lib/api/` (`createApiClient`, `ApiError`, `parseApiBaseUrl`, `getAppApiClient`), token store `apps/frontend/src/lib/session/token-store.ts`, Zustand skeleton `apps/frontend/src/state/`, `ClientStateBootstrap` loads token and `?patient=` in an effect. `next build` fails without a valid `NEXT_PUBLIC_API_BASE_URL` (local builds: set it to `https://example.invalid`). Added dependency `zustand`.
+
+- 1.11 design points:
+  - `SessionGuard` (`src/session/session.guard.ts`) is a global `APP_GUARD`. Default access is ACTIVE_SESSION; opt out with `@PublicRoute()` (health, `GET /`, test-only routes) or `@SessionTokenOnly()` (`POST /sessions`). New controllers are protected automatically. Handlers read `@CurrentSessionId()` / `@CurrentTokenHash()` (`src/session/session-access.ts`). Missing header 401 `SESSION_REQUIRED`, malformed 400 `MALFORMED_SESSION_TOKEN` (field `X-Session-Token`), unknown or expired 401 `SESSION_EXPIRED`.
+  - `SessionService.createOrResume` follows design 3.4: `pg_advisory_xact_lock`, resume first, delete the expired remnant with the same hash, insert with `now() + make_interval(hours => SESSION_TTL_HOURS)`, then 3 Patients and 3 TreatmentStates via `createMany({ skipDuplicates })` (ON CONFLICT DO NOTHING). Seam for task 3.7: `SESSION_CREATION_LIMITS` (`src/session/session-creation-limits.ts`, currently `NoSessionCreationLimits`), called inside the transaction after the resume lookup and before any write. CleanupService is not wired yet (later task).
+  - `touch()` is the throttled UPDATE of design 3.4, not retried. Only Admission calls it so far.
+  - `POST /sessions` 201 `created: true` / 200 `created: false`; `GET /session`; `GET /patients` (exactly 3, seed order); `GET /patients/:patientId` (`PatientDetail` with `sourceContext`); `POST /patients/:patientId/admit` (200 `PatientView`). Every view is parsed with its strict contracts schema before it is returned (a mismatch becomes 500).
+  - `EmptyBodyDto` (`src/http/dto/empty-body.dto.ts`) is the body for every "empty object only" POST: unknown fields 400 `UNKNOWN_FIELD`, `url` 400 `EXTERNAL_NOT_AVAILABLE`. Reuse it for continue, autopsy, treatment, reset and verify-cure. `PatientIdParams` validates UUID and max 64 chars.
+  - `SessionView.quota` is read-only for now: `EXECUTIONS_PER_SESSION_DAY - exec_count` while `exec_window_start + 24 h > now()`, else full; `windowResetsAt` is the window end (or `now() + 24 h` once it lapsed). The quota task may refine this.
+  - `PatientsModule` hosts `SessionController` too (SessionView embeds PatientViews; avoids a module cycle).
+- Docker Desktop must be running before `pnpm db:test:up` (it was stopped on 2026-11-20 and had to be started).
+
+## Working agreement (2026-11-20)
+
+- Commit and push after a group of tasks, not after each task.
+- Short reports: results, decisions needed, lessons.
+- Several tasks per turn run one after another (parallel sub-agent runs failed).
+- Every task report ends with "What we learned"; those lessons go into `docs/learning-log.md`.
+
 ## Next
 
-1.8 (Seed definitions and SeedRegistry).
+1.12 (Property 16: only the token hash is stored and logged material never contains the token).
 
 ## Environment
 
