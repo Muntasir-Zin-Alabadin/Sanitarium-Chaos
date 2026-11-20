@@ -367,7 +367,7 @@ Hard rules of the plan: the deployed journey must work end to end with fallbacks
     - **Property 9: Replay uses the stored Original_Payload**
     - **Validates: Requirements 6.7, 16.7, 18.1**
 
-  - [ ] 2.27 Frontend examination flow and results views
+  - [x] 2.27 Frontend examination flow and results views
     - Add store slices (`examination`, `findings`), `ExaminationPanel` (Begin Examination, stages, generation source badge, fallback reason), the `POST /examinations` call with `clientRequestId` and 105 s timeout (202 and timeout re-send handled in 3.14), `ExecutionResultsView` (per-row name, category, source label, expected outcome text, status, class chip with icon and text, latency, mode label from `labelForExecutionMode`, "NOT EXECUTED" rows, escaped bodies and stacks), `FindingsList`, and a plain text telemetry status line.
     - Render all model output, bodies and stacks as text nodes only.
     - _Requirements: 7.9, 7.10, 8.5, 12.6, 14.4, 16.5, 27.3, 28.2, 37.3, 37.4_

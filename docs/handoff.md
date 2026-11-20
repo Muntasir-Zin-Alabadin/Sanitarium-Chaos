@@ -71,7 +71,7 @@ Also know about `docs/learning-log.md`: the running log of concepts the user has
 
 ## Phase 2 status
 
-- Done: 2.1 to 2.23 (2.16 to 2.23 on 2026-11-21). 2.1 to 2.5: Unit tests, Property 13 (unit, 100 runs) and Property 14 (integration against PostgreSQL 16, 100 runs) pass. No seed/design mismatch was found: all 27 rows of design 3.5.6 match the seeds in both states.
+- Done: 2.1 to 2.27 (2.16 to 2.27 on 2026-11-21). 2.1 to 2.5: Unit tests, Property 13 (unit, 100 runs) and Property 14 (integration against PostgreSQL 16, 100 runs) pass. No seed/design mismatch was found: all 27 rows of design 3.5.6 match the seeds in both states.
 - 2.1: `simulate(seed, payload, treatmentState)` in `apps/backend/src/demo-lab/sim-engine.ts`. Pure and total over any value; returns `SimOutcome { status, body, flatline, stackTrace, matchedVulnerabilityId }`. Response bodies: validation 400 `{ error: 'VALIDATION_FAILED', details: [{ field, message }] }` (field `body` for a non-object body), 413 `{ error: 'PAYLOAD_TOO_LARGE', message }`, 401 `{ error: 'INVALID_CREDENTIALS', message }`, leak 400 `{ error: 'DATABASE_ERROR', detail }`. Exported `triggerMatches(seed, payload)` too.
 - 2.3: port `apps/backend/src/execution/executor.port.ts` (`Executor`, `ExecutionRequest`, `PatientRef`, `ExecutionResultDraft` = `ExecutionResult` minus `id`, `examinationId`, `testCaseId`, `createdAt`). `DemoLabExecutor` (`src/demo-lab/demo-lab.executor.ts`, provided and exported by `DemoLabModule`) reads `treatment_state` scoped by `patientId` and `sessionId` with `withDbRetry` on every call, throws `TreatmentStateNotFoundError` for a Patient outside the Session and `signal.reason` if the signal is already aborted. It records header `content-type: application/json; charset=utf-8`, and truncates the body to 8 KB and the stack to 4 KB with `truncateUtf8` (`src/execution/truncate.ts`). The orchestrator (2.16) adds ids and `createdAt` when it persists the draft.
 - 2.5: `src/demo-lab/seed-results.test.ts`. Since 2.7 it also asserts `classify(...)` equals the design class of every row in both states, and the count of non-VALID_REJECTION findings per Patient (3 untreated, 2 treated, design 3.5.6).
@@ -107,6 +107,25 @@ Also know about `docs/learning-log.md`: the running log of concepts the user has
 
 - 2.24 to 2.26 done (2026-11-21). Property 6 (unit, `src/verification/overall-verdict.property.test.ts`), Property 7 (`test/integration/verify-not-covered.property.int.test.ts`) and Property 9 (`test/integration/verify-replay-payload.property.int.test.ts`) pass, 100 runs each. Properties 7 and 9 spy `DemoLabExecutor.execute` with call-through; shared fixture `test/helpers/finding-fixture.ts` inserts a TestCase (orchestrator write path), its result and a finding.
   - Bug found by Property 9 and fixed: Prisma's Json input serializer drops own `__proto__` keys on write (`{"":{"__proto__":{}}}` was stored as `{"":{}}`), so the Original_Payload was not stored exactly. New `exactPayloadStatement` in `src/examination/test-case.mapper.ts` rewrites `test_case.payload` from `JSON.stringify` text (one `UPDATE ... FROM unnest(...)`); the orchestrator runs it in the same batch transaction right after `createMany`. Every TestCase writer must do the same. Reads keep the key (the driver uses JSON.parse). `unnest` of array parameters through `adapter-neon` is unverified (covered by gate V-6 only for transactions); check it on the next deploy.
+
+- 2.27 done (2026-11-21). Frontend Examination flow:
+  - Pure view-model `apps/frontend/src/lib/examination/view-model.ts`: `resultRows` (baseline first, then TestCases by ordinal; NOT EXECUTED rows with no class, latency or mode), `FAILURE_CLASS_DISPLAY` (icon + text + tone), `FALLBACK_REASON_TEXT`, `generationSourceLabel`, `stageList`, `stoppedNotice`, `telemetryState` (IDLE, RESET, FLATLINE, ADVERSE, STABLE from recorded results; no RECOVERED yet), `examinationAnnouncement`.
+  - Store slices `examination.byPatient` (view, pending, clientRequestId, error), `findings.byId`, `announcement`; actions in `src/state/examination-actions.ts` (`beginExamination`, `continueExamination`, `loadLatestExamination`, `admitPatient`, `examinationErrorText`) take the store, a client and `ActionDeps` (`browserDeps` in the app). Failures go through `reportApiFailure` first.
+  - Components `src/components/examination/` (`ExaminationPanel`, `ExecutionResultsView`, `FindingsList`, `ClassChip`, `TelemetryStatusLine`, `UntrustedText`/`Disclosure`) and `src/components/patient/PatientWorkspace.tsx`, mounted by FacilityShell for the admitted Patient. FacilityApp's single polite region shows `announcement` while ACTIVE, else the gate text.
+  - Admit now also calls `POST /patients/:id/admit` and stores the returned PatientView (decision 1.17-1.19 #8 resolved). A `?patient=` restore does not call admit.
+  - No jsdom or Testing Library is installed, so tests cover the pure view-model and the actions (with `createApiClient` over a fake fetch); fixture `src/lib/examination/__fixtures__/examination.ts`. The export gate (64 checks) now answers admit and `POST /examinations` with a synthetic COMPLETED view and checks labels, NOT EXECUTED, class chip text, body as text, telemetry line, the live region, the word "real" and no horizontal scroll at 360 px.
+  - Not done here: 202 polling and timeout re-send (3.14), large EKG and Watcher (Phase 5), Autopsy/treatment/Verify Cure panels and BEFORE RESET markers (2.30).
+
+## Decisions to review (task 2.27)
+
+1. Class chip texts: "VALID REJECTION", "UNHANDLED SERVER ERROR OBSERVED", "IMPROPER VALIDATION", "SUSPICIOUS ACCEPTANCE", "POTENTIAL SECURITY ISSUE"; glyph icons (✓ ✕ ! ? ▲, `aria-hidden`) because no icon package is installed. Chip text is 14 px so crimson stays within the contrast rule.
+2. A MIXED test set shows the badge "AI GENERATED + DETERMINISTIC FALLBACK"; each row still shows its own TestCase source.
+3. A "Continue Examination" button appears for BASELINE_FAILED (Req 7.3), although the task text does not list it; without it that state is a dead end.
+4. The telemetry line treats a flatline as stale once the current treatment version is newer than the result's `treatmentVersion` (design 4.3.4 "treatment is not newer"), and shows "RESET, NO NEW TELEMETRY" when the Patient's reset epoch is above the Examination's.
+5. Abort reasons are shown as fixed sentences (`internal_error` has its own; others are generic), never the raw value.
+6. Results become stacked cards below the md breakpoint (900 px), not only below 600 px, because eight columns do not fit between 600 and 900 px without horizontal scroll.
+7. While the request is in flight every stage shows PENDING ("In progress"); there is no per-stage progress to report from one synchronous request.
+8. On a 105 s timeout the panel says the Examination may still be running and to reload; the same-clientRequestId re-send is task 3.14.
 
 ## Decisions to review (task 2.23)
 
@@ -188,7 +207,7 @@ Chosen as the most conservative spec-consistent option; change if you disagree.
 5. Capacity backoff (Session 429 or 503 `CAPACITY`): `Retry-After` (default 30 s, minimum 1 s) x 1.6^k, capped at 120 s (a longer Retry-After still wins), plus 0 to 20 % upward jitter. The capacity notice has no Retry button and no time limit; it retries by itself.
 6. A readiness 200 whose body fails the contracts schema counts as "unexpected" waking, not READY.
 7. "Your previous session expired" is also shown when a token loaded from storage needed a new Session (`POST /sessions` returned `created: true`), not only after a 401.
-8. Admit is client state only (task text). `POST /patients/:id/admit` is not called yet, so Admission does not touch Session activity; wire it in the Phase 2 Patient workspace if wanted (Req 3.5).
+8. Admit is client state only (task text). Resolved in 2.27: Admit now also calls `POST /patients/:id/admit` (Req 3.5).
 9. `?patient=` is restored only if it is one of the Session's three Patients; any other value is removed from the address bar.
 10. Under reduced motion the three Awakening messages are shown together as a static list; otherwise one message changes every 4 s.
 11. Offline (`navigator.onLine === false`) uses the 8 s capped delay at once.
@@ -202,7 +221,7 @@ Chosen as the most conservative spec-consistent option; change if you disagree.
 
 ## Next
 
-2.27 (Frontend examination flow and results views). Still open in Phase 1: 1.20 to 1.22 (Render deployment of both services, cold start, Phase 1 gate). They need the user: Render dashboard and Static Site setup, env vars (`NEXT_PUBLIC_API_BASE_URL`, `FRONTEND_ORIGIN`), and checking the deployed URLs.
+2.28 (Property 15: labels depend only on the recorded Execution_Mode). Still open in Phase 1: 1.20 to 1.22 (Render deployment of both services, cold start, Phase 1 gate). They need the user: Render dashboard and Static Site setup, env vars (`NEXT_PUBLIC_API_BASE_URL`, `FRONTEND_ORIGIN`), and checking the deployed URLs.
 
 ## Environment
 

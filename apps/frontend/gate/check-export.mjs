@@ -176,6 +176,114 @@ function sessionView(created) {
   };
 }
 
+// Synthetic completed Examination (task 2.27): baseline, a primary flatline, a valid
+// rejection and one planned test that did not run. Bodies hold markup on purpose so the
+// gate can check that they render as text.
+const EXAM_ID = '55555555-5555-4555-8555-555555555555';
+const TC_IDS = [
+  '66666666-6666-4666-8666-666666666661',
+  '66666666-6666-4666-8666-666666666662',
+  '66666666-6666-4666-8666-666666666663',
+];
+const RESULT_IDS = [
+  '77777777-7777-4777-8777-777777777770',
+  '77777777-7777-4777-8777-777777777771',
+  '77777777-7777-4777-8777-777777777772',
+];
+const FINDING_IDS = [
+  '88888888-8888-4888-8888-888888888881',
+  '88888888-8888-4888-8888-888888888882',
+];
+const UNTRUSTED_BODY = '<img src=x onerror=alert(1)>';
+
+function syntheticResult(i, testCaseId, status, flatline, at) {
+  return {
+    id: RESULT_IDS[i],
+    examinationId: EXAM_ID,
+    testCaseId,
+    kind: testCaseId === null ? 'BASELINE' : 'ADVERSARIAL',
+    status,
+    body: flatline ? UNTRUSTED_BODY : '{"ok":true}',
+    bodyTruncated: false,
+    headers: { 'content-type': 'application/json; charset=utf-8' },
+    latencyMs: 2,
+    flatline,
+    stackTrace: flatline ? 'Error: synthetic fault\n    at SyntheticService.run' : null,
+    meta: {
+      executorKind: 'DEMO_LAB',
+      executionMode: 'DIRECT_SERVICE_INVOCATION',
+      matchedVulnerabilityId: null,
+      treatmentState: 'VULNERABLE',
+      treatmentVersion: 0,
+      resetEpoch: 0,
+    },
+    createdAt: at,
+  };
+}
+
+function examinationView(patientId) {
+  const at = new Date().toISOString();
+  const reject = { kind: 'REJECT_CLIENT_ERROR', statusMin: 400, statusMax: 499 };
+  const testCase = (i, name, category) => ({
+    id: TC_IDS[i],
+    ordinal: i + 1,
+    name,
+    category,
+    payload: { synthetic: i },
+    purpose: 'Synthetic purpose',
+    securityConcern: 'Synthetic concern',
+    expectedOutcome: reject,
+    source: 'DETERMINISTIC_FALLBACK',
+  });
+  const finding = (i, failureClass, status, isPrimary) => ({
+    id: FINDING_IDS[i],
+    examinationId: EXAM_ID,
+    testCaseId: TC_IDS[i],
+    resultId: RESULT_IDS[i + 1],
+    failureClass,
+    ruleId: isPrimary ? 'C2' : 'C1',
+    severity: isPrimary ? 'HIGH' : 'INFO',
+    confidence: 'HIGH',
+    justification: 'Synthetic justification',
+    expected: reject,
+    actual: { status, bodyExcerpt: '<script>alert(1)</script>' },
+    deterministicObservation: 'Synthetic observation',
+    isPrimary,
+    resetEpoch: 0,
+    beforeReset: false,
+  });
+  return {
+    id: EXAM_ID,
+    patientId,
+    status: 'COMPLETED',
+    resetEpoch: 0,
+    startedAt: at,
+    finishedAt: at,
+    generation: {
+      source: 'DETERMINISTIC_FALLBACK',
+      fallbackReason: 'NOT_CONFIGURED',
+      discards: [],
+    },
+    plannedCount: 3,
+    executedCount: 2,
+    notExecutedCount: 1,
+    baseline: syntheticResult(0, null, 200, false, at),
+    testCases: [
+      testCase(0, 'Synthetic negative value', 'NEGATIVE_VALUE'),
+      testCase(1, 'Synthetic missing field', 'MISSING_REQUIRED'),
+      testCase(2, 'Synthetic oversized input', 'OVERSIZED_INPUT'),
+    ],
+    results: [
+      syntheticResult(1, TC_IDS[0], 500, true, at),
+      syntheticResult(2, TC_IDS[1], 400, false, at),
+    ],
+    findings: [
+      finding(0, 'UNEXPECTED_CRASH', 500, true),
+      finding(1, 'VALID_REJECTION', 400, false),
+    ],
+  };
+}
+
 /**
  * Routes every request to the API origin. `awake: false` aborts them like a sleeping
  * Backend; `awake: true` answers readiness and POST /sessions. Returns the seen tokens.
@@ -214,6 +322,25 @@ async function routeApi(context, { awake }) {
         headers: cors,
         contentType: 'application/json',
         body: JSON.stringify(sessionView(created)),
+      });
+    }
+    const admit = /^\/patients\/([0-9a-f-]{36})\/admit$/.exec(pathname);
+    if (request.method() === 'POST' && admit !== null) {
+      const patient = sessionView(false).patients.find((p) => p.id === admit[1]);
+      return route.fulfill({
+        status: patient === undefined ? 404 : 200,
+        headers: cors,
+        contentType: 'application/json',
+        body: JSON.stringify(patient ?? {}),
+      });
+    }
+    if (request.method() === 'POST' && pathname === '/examinations') {
+      const body = JSON.parse(request.postData() ?? '{}');
+      return route.fulfill({
+        status: 200,
+        headers: cors,
+        contentType: 'application/json',
+        body: JSON.stringify(examinationView(body.patientId)),
       });
     }
     return route.fulfill({ status: 404, headers: cors, body: '' });
@@ -330,6 +457,8 @@ async function checkFacility(page, tokens) {
     `Admit selects the Patient ("${admitted}")`,
   );
 
+  await checkExamination(page);
+
   await page.reload({ waitUntil: 'load' });
   await page
     .getByTestId('facility-shell')
@@ -341,6 +470,68 @@ async function checkFacility(page, tokens) {
     (await page.getByTestId('session-expired-notice').count()) === 0,
     'no expired-session notice on a resumed Session',
   );
+}
+
+/** Task 2.27: Examination panel, results view, findings list and telemetry line. */
+async function checkExamination(page) {
+  const telemetryBefore = (await page.getByTestId('telemetry-status').textContent()) ?? '';
+  check(
+    telemetryBefore === 'Telemetry: NO TELEMETRY RECORDED',
+    `telemetry line is idle before an Examination ("${telemetryBefore}")`,
+  );
+  await page.getByRole('button', { name: 'Begin Examination' }).click();
+  const results = page.getByTestId('execution-results');
+  await results.waitFor({ timeout: 10_000 }).catch(() => undefined);
+  check((await results.count()) === 1, 'Begin Examination shows the execution results');
+
+  const source = (await page.getByTestId('generation-source').textContent()) ?? '';
+  check(source.includes('DETERMINISTIC FALLBACK'), `generation source badge ("${source}")`);
+  const reason = (await page.getByTestId('fallback-reason').textContent()) ?? '';
+  check(reason === 'Fallback reason: not configured', `fallback reason category ("${reason}")`);
+  const rows = page.getByTestId('result-row');
+  check((await rows.count()) === 4, 'results list the baseline and three planned tests');
+  const modes = await page.getByTestId('result-mode').allTextContents();
+  check(
+    modes.filter((m) => m === 'CONTROLLED IN-PROCESS SIMULATION').length === 3,
+    `executed rows carry the mode label (${modes.join(' | ')})`,
+  );
+  const statuses = await page.getByTestId('result-status').allTextContents();
+  check(statuses.includes('NOT EXECUTED'), 'a planned test that did not run shows NOT EXECUTED');
+  const chips = await results.getByTestId('class-chip').allTextContents();
+  check(
+    chips.some((c) => c.includes('UNHANDLED SERVER ERROR OBSERVED')),
+    `class chips carry text (${chips.join(' | ')})`,
+  );
+  const bodies = await page.getByTestId('result-body').allTextContents();
+  check(bodies.includes(UNTRUSTED_BODY), 'an untrusted response body renders as text');
+  check(
+    (await page
+      .locator('[data-testid="patient-workspace"] img, [data-testid="patient-workspace"] script')
+      .count()) === 0,
+    'no markup from bodies reaches the DOM',
+  );
+  const telemetry = (await page.getByTestId('telemetry-status').textContent()) ?? '';
+  check(
+    telemetry === 'Telemetry: FLATLINE RECORDED',
+    `telemetry line from results ("${telemetry}")`,
+  );
+  check((await page.getByTestId('finding').count()) === 2, 'findings list shows both findings');
+  const live = (await page.getByTestId('live-region').textContent()) ?? '';
+  check(
+    live.startsWith('Examination completed'),
+    `the live region announces the result ("${live}")`,
+  );
+  const polite = await page.locator('[aria-live="polite"]').count();
+  check(polite === 1, `still exactly one polite aria-live region (found ${polite})`);
+  const text = (await page.locator('body').innerText()) ?? '';
+  check(!/\breal\b/i.test(text), 'the facility UI does not use the word "real"');
+
+  await page.setViewportSize({ width: 360, height: 800 });
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  check(overflow <= 0, `no horizontal scroll at 360 px (overflow ${overflow} px)`);
+  await page.setViewportSize({ width: 1280, height: 800 });
 }
 
 async function run() {

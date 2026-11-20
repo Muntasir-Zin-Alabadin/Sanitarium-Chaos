@@ -137,3 +137,10 @@ Concepts learned while building Sanitarium Chaos. Newest at the bottom. Add an e
 ## 2026-11-21: tasks 2.24 to 2.26
 
 **Check the stored bytes, not the object you sent.** Property 9 stores random payloads, reads the raw `payload::text` from PostgreSQL and compares it with what the executor received during Verify Cure. It failed at once on `{"":{"__proto__":{}}}`: the row held `{"":{}}`. Prisma's JSON serializer rebuilds objects, and assigning to `__proto__` sets the prototype instead of adding a key, so the key silently vanished on write. The fix writes the payload column from `JSON.stringify` text in the same transaction; the replay then received exactly the stored value.
+
+## 2026-11-21: task 2.27
+
+**Keep the view logic pure.** The results table, stage list, notices and telemetry line come from plain functions over the recorded `ExaminationView` (`src/lib/examination/view-model.ts`). Unit tests check every label without a browser, and the components only lay the values out.
+**Untrusted text stays text.** Response bodies, stacks and AI text go into `<pre>` as React text children, so `<img onerror=...>` shows as characters and never becomes an element. The export gate answers `POST /examinations` with such a body and checks the page has no `img` or `script` in the workspace.
+**One table, two layouts.** Under the md breakpoint each row becomes a stacked card and each cell shows its column name from `data-label` through CSS `::before`, so the DOM is not duplicated. The gate checks there is no horizontal scroll at 360 px.
+**No fake progress.** The Examination is one synchronous request, so the stage list shows PENDING for every stage until the recorded view arrives instead of a pretend step-by-step animation.

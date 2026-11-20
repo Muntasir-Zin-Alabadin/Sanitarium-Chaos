@@ -25,6 +25,10 @@ const visuallyHidden = {
  */
 export function FacilityApp() {
   const status = useAppStore((s) => s.gate.status);
+  const announcement = useAppStore((s) => s.announcement);
+  // Facility messages (Examination progress and results) use the same single region.
+  const message =
+    status === 'ACTIVE' && announcement !== null ? announcement : liveMessageFor(status);
   return (
     <>
       <Box component="main">
@@ -33,7 +37,7 @@ export function FacilityApp() {
         </AwakeningGate>
       </Box>
       <Box aria-live="polite" role="status" data-testid="live-region" sx={visuallyHidden}>
-        {liveMessageFor(status)}
+        {message}
       </Box>
     </>
   );

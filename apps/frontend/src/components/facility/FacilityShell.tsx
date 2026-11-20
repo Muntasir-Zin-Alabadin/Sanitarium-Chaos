@@ -7,8 +7,12 @@ import Link from '@mui/material/Link';
 import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
 import { FACILITY_NAME, labelForExecutionMode, type PatientView } from '@sanitarium/contracts';
+import { PatientWorkspace } from '@/components/patient/PatientWorkspace';
+import { getAppApiClient } from '@/lib/api/app-client';
 import { MEMORY_ONLY_NOTICE } from '@/lib/session/token-store';
-import { useAppStore } from '@/state/store';
+import { browserDeps } from '@/state/browser-deps';
+import { admitPatient } from '@/state/examination-actions';
+import { appStore, useAppStore } from '@/state/store';
 
 // Every P0 Demo_Lab result is recorded with this mode; the legend uses the label map only.
 const DEMO_LAB_MODE_LABEL = labelForExecutionMode('DIRECT_SERVICE_INVOCATION');
@@ -62,7 +66,8 @@ function PatientCard({
 /**
  * Minimal facility UI (design 4.3.3), mounted only when the Session is ACTIVE. Admission
  * is client state only: it selects one of the three seeded Patients and mirrors it to
- * `?patient=` (Req 6.1). The Patient workspace arrives in Phase 2.
+ * `?patient=` (Req 6.1) and records activity with `POST /patients/:id/admit` (Req 3.5).
+ * The admitted Patient's workspace is shown below the cards.
  */
 export function FacilityShell() {
   const view = useAppStore((s) => s.session.view);
@@ -70,7 +75,6 @@ export function FacilityShell() {
   const previousExpired = useAppStore((s) => s.session.previousExpired);
   const patients = useAppStore((s) => s.patients);
   const selectedId = useAppStore((s) => s.selection.patientId);
-  const selectPatient = useAppStore((s) => s.selectPatient);
   const selected = selectedId === null ? undefined : patients.byId[selectedId];
 
   return (
@@ -130,7 +134,7 @@ export function FacilityShell() {
                 key={id}
                 patient={patient}
                 admitted={id === selectedId}
-                onAdmit={() => selectPatient(id)}
+                onAdmit={() => void admitPatient(appStore, getAppApiClient(), id, browserDeps)}
               />
             );
           })}
@@ -139,6 +143,8 @@ export function FacilityShell() {
           {selected === undefined ? 'No patient admitted' : `Admitted patient: ${selected.label}`}
         </Typography>
       </Box>
+
+      {selected === undefined ? null : <PatientWorkspace key={selected.id} patient={selected} />}
     </Box>
   );
 }
