@@ -206,7 +206,7 @@ function syntheticResult(i, testCaseId, status, flatline, at) {
     body: flatline ? UNTRUSTED_BODY : '{"ok":true}',
     bodyTruncated: false,
     headers: { 'content-type': 'application/json; charset=utf-8' },
-    latencyMs: 2,
+    latencyMs: 0.04,
     flatline,
     stackTrace: flatline ? 'Error: synthetic fault\n    at SyntheticService.run' : null,
     meta: {
@@ -342,7 +342,7 @@ function verificationView(index, findingId, state) {
     body: flatline ? UNTRUSTED_BODY : '{"error":"VALIDATION_FAILED"}',
     bodyTruncated: false,
     headers: { 'content-type': 'application/json; charset=utf-8' },
-    latencyMs: 1,
+    latencyMs: 0.031,
     flatline,
     stackTrace: null,
     meta,
@@ -648,6 +648,11 @@ async function checkExamination(page) {
     modes.filter((m) => m === 'CONTROLLED IN-PROCESS SIMULATION').length === 3,
     `executed rows carry the mode label (${modes.join(' | ')})`,
   );
+  const latencies = await page.getByTestId('result-latency').allTextContents();
+  check(
+    latencies.filter((l) => l === '0.04 ms (in-process)').length === 3,
+    `sub-millisecond latency is shown as measured (${latencies.join(' | ')})`,
+  );
   const statuses = await page.getByTestId('result-status').allTextContents();
   check(statuses.includes('NOT EXECUTED'), 'a planned test that did not run shows NOT EXECUTED');
   const chips = await results.getByTestId('class-chip').allTextContents();
@@ -770,6 +775,16 @@ async function checkCare(page) {
   check(
     modes.length === 3 && modes.every((m) => m === 'CONTROLLED IN-PROCESS SIMULATION'),
     `before, replay and baseline evidence carry mode labels (${modes.join(' | ')})`,
+  );
+  const evidenceLatency = await page.getByTestId('evidence-latency').allTextContents();
+  check(
+    evidenceLatency.join('|') ===
+      [
+        'Latency: 0.04 ms (in-process)',
+        'Latency: 0.031 ms (in-process)',
+        'Latency: 0.031 ms (in-process)',
+      ].join('|'),
+    `Verify Cure evidence shows the measured latency (${evidenceLatency.join(' | ')})`,
   );
   check(
     (await page.getByTestId('assertion-row').count()) === 2,

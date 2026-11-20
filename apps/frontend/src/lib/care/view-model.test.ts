@@ -110,6 +110,12 @@ describe('Verify Cure display', () => {
     const { before, after } = verificationEvidence({ ...attempt, executionModes: modes });
     expect(before.modeLabel).toBe('CONTROLLED IN-PROCESS SIMULATION');
     expect(before.status).toBe('Status 500 (flatline)');
+    expect(before.latencyText).toBe('Latency: 1.6 ms (in-process)');
+    // The suffix follows the attempt's recorded mode for that evidence.
+    expect(after.map((e) => e.latencyText)).toEqual([
+      'Latency: 0.04 ms',
+      'Latency: 0.04 ms (in-process)',
+    ]);
     expect(after.map((e) => e.modeLabel)).toEqual([
       'EXTERNAL HTTP REQUEST',
       'CONTROLLED IN-PROCESS SIMULATION',

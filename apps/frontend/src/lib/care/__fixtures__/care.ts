@@ -63,7 +63,8 @@ function evidence(
     body: flatline ? '<img src=x onerror=alert(2)>' : '{"error":"VALIDATION_FAILED"}',
     bodyTruncated: false,
     headers: { 'content-type': 'application/json; charset=utf-8' },
-    latencyMs: 1,
+    // Sub-millisecond, as an in-process Demo_Lab call records it.
+    latencyMs: 0.04,
     flatline,
     stackTrace: null,
     meta: {

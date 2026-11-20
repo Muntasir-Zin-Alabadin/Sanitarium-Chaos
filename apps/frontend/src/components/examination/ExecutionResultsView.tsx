@@ -97,7 +97,9 @@ function Row({ row }: { row: ResultRow }) {
         <TableCell data-label="Class">
           {row.classDisplay === null ? '' : <ClassChip display={row.classDisplay} />}
         </TableCell>
-        <TableCell data-label="Latency">{row.latencyText}</TableCell>
+        <TableCell data-label="Latency" data-testid="result-latency">
+          {row.latencyText}
+        </TableCell>
         <TableCell data-label="Mode" data-testid="result-mode">
           {row.modeLabel}
         </TableCell>

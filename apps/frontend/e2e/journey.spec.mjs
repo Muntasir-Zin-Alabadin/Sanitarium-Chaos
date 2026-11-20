@@ -69,6 +69,10 @@ for (const label of patients) {
 
     await test.step('Execute: every planned test ran in the labeled mode', async () => {
       await expect(page.getByTestId('result-mode')).toHaveText(Array(10).fill(MODE));
+      // Measured latency, never padded with delay; in-process rows say so.
+      await expect(page.getByTestId('result-latency')).toHaveText(
+        Array(10).fill(/^\d+(\.\d+)? ms \(in-process\)$/),
+      );
       await expect(
         page.getByTestId('result-status').filter({ hasText: 'NOT EXECUTED' }),
       ).toHaveCount(0);

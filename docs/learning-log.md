@@ -177,3 +177,7 @@ Concepts learned while building Sanitarium Chaos. Newest at the bottom. Add an e
 **Missing Content-Security-Policy.** The site does not yet send a CSP header, which limits what scripts a page may load. Task 1.20 adds it (or a meta-tag fallback, gate V-8).
 **Reset keeps history.** Reset only returns the Treatment_State to VULNERABLE. Earlier Examinations, findings and Verify Cure attempts are kept on purpose (Req 19.2) and are marked BEFORE RESET once the reset epoch increases. Resetting a Patient that is already VULNERABLE changes nothing.
 **Fallback is a feature.** The deterministic fallback keeps the app working when Gemini is missing, rate limited or wrong. Every result says which source produced it.
+
+## 2026-11-21: latency display
+
+**Show the measured time, even when it is tiny.** A Demo_Lab call runs in-process and often takes well under 1 ms, which `Math.round` turned into "0 ms". Rounding to 0 or adding a fake delay would both misreport what was recorded, and the number must be honest. `latencyText` now shows 2 significant digits below 1 ms ("0.042 ms"), one decimal from 1 to 100 ms and whole milliseconds above that; only an exact 0 is "0 ms". Results recorded as DIRECT_SERVICE_INVOCATION get " (in-process)" so a reader knows why the number is so small. The results table and the Verify Cure evidence both use it.

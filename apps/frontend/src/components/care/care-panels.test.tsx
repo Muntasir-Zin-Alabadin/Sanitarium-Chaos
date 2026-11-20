@@ -117,6 +117,9 @@ describe('VerifyCurePanel', () => {
     expect(count(html, 'evidence-replay')).toBe(1);
     expect(count(html, 'evidence-baseline')).toBe(1);
     expect(count(html, 'evidence-mode')).toBe(3);
+    expect(count(html, 'evidence-latency')).toBe(3);
+    expect(text).toContain('Latency: 0.04 ms (in-process)');
+    expect(text).not.toMatch(/(^|[^\d.])0 ms/);
     expect(text).toContain('CONTROLLED IN-PROCESS SIMULATION');
     expect(text).toContain('✓ PASS');
     expect(text).toContain('A PASS covers only the tested payload.');

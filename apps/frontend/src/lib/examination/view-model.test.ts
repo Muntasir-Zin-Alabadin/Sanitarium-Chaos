@@ -9,6 +9,7 @@ import {
   examinationAnnouncement,
   expectedOutcomeText,
   generationSourceLabel,
+  latencyText,
   resultRows,
   stageList,
   stoppedNotice,
@@ -43,7 +44,7 @@ describe('resultRows', () => {
       statusText: '500',
       flatline: true,
       isPrimary: true,
-      latencyText: '2 ms',
+      latencyText: '1.6 ms (in-process)',
       modeLabel: 'CONTROLLED IN-PROCESS SIMULATION',
       classDisplay: FAILURE_CLASS_DISPLAY.UNEXPECTED_CRASH,
     });
@@ -70,6 +71,38 @@ describe('resultRows', () => {
     const unknown = { ...view.results[0]!, meta: { ...view.results[0]!.meta, executionMode: 'X' } };
     const row = resultRows({ ...view, results: [unknown as never] })[1];
     expect(row?.modeLabel).toBe('EXECUTION MODE UNKNOWN');
+  });
+});
+
+describe('latencyText', () => {
+  it('shows a measured value below 1 ms with 2 significant digits, never as 0 ms', () => {
+    expect(latencyText(0.042)).toBe('0.042 ms');
+    expect(latencyText(0.0049)).toBe('0.0049 ms');
+    expect(latencyText(0.0456)).toBe('0.046 ms');
+    expect(latencyText(0.5)).toBe('0.5 ms');
+    expect(latencyText(0)).toBe('0 ms');
+  });
+
+  it('shows one decimal from 1 ms to 100 ms and whole ms above 100 ms', () => {
+    expect(latencyText(1)).toBe('1 ms');
+    expect(latencyText(2.345)).toBe('2.3 ms');
+    expect(latencyText(12.66)).toBe('12.7 ms');
+    expect(latencyText(100)).toBe('100 ms');
+    expect(latencyText(100.6)).toBe('101 ms');
+    expect(latencyText(1234.4)).toBe('1234 ms');
+  });
+
+  it('appends (in-process) only for a recorded DIRECT_SERVICE_INVOCATION', () => {
+    expect(latencyText(0.04, 'DIRECT_SERVICE_INVOCATION')).toBe('0.04 ms (in-process)');
+    expect(latencyText(0.04, 'EXTERNAL_HTTP')).toBe('0.04 ms');
+    expect(latencyText(0.04, undefined)).toBe('0.04 ms');
+    expect(latencyText(0.04, 'direct_service_invocation')).toBe('0.04 ms');
+  });
+
+  it('labels the result row from its recorded latency and mode', () => {
+    const view = completedView();
+    const fast = { ...view.results[0]!, latencyMs: 0.037 };
+    expect(resultRows({ ...view, results: [fast] })[1]?.latencyText).toBe('0.037 ms (in-process)');
   });
 });
 

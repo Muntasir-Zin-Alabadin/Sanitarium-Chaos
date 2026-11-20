@@ -16,7 +16,7 @@ import {
   type VerifyCureResponse,
   type VerifyResult,
 } from '@sanitarium/contracts';
-import { FALLBACK_REASON_TEXT, type Tone } from '@/lib/examination/view-model';
+import { FALLBACK_REASON_TEXT, latencyText, type Tone } from '@/lib/examination/view-model';
 
 // Pure view-model functions for the Autopsy panel, the treatment controls, the reset
 // control and the Verify Cure panel (design 4.3.3; Req 15.8, 17, 18.7, 18.8, 18.11, 19.5,
@@ -157,6 +157,8 @@ export interface EvidenceDisplay {
   flatline: boolean;
   /** `labelForExecutionMode` of the mode recorded for this evidence (Req 37.5). */
   modeLabel: string;
+  /** "Latency: 0.04 ms (in-process)": the recorded value, suffix from the recorded mode. */
+  latencyText: string;
   treatmentText: string;
   /** Untrusted body, rendered as text only. */
   body: string;
@@ -174,6 +176,7 @@ function evidence(
     status: `Status ${result.status}${result.flatline ? ' (flatline)' : ''}`,
     flatline: result.flatline,
     modeLabel: labelForExecutionMode(mode),
+    latencyText: `Latency: ${latencyText(result.latencyMs, mode)}`,
     treatmentText: `Recorded under ${result.meta.treatmentState} (version ${result.meta.treatmentVersion})`,
     body: result.body,
   };

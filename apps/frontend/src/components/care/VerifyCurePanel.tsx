@@ -93,6 +93,9 @@ function Evidence({ item }: { item: EvidenceDisplay }) {
       <Typography variant="body2" data-testid="evidence-mode">
         {item.modeLabel}
       </Typography>
+      <Typography variant="body2" data-testid="evidence-latency">
+        {item.latencyText}
+      </Typography>
       <Typography variant="body2" color="text.secondary">
         {item.treatmentText}
       </Typography>

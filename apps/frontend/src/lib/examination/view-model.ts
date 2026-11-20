@@ -73,8 +73,36 @@ export function expectedBaselineText(expected: ExpectedBaseline | undefined): st
   return expected === undefined ? 'Expected baseline' : `Status ${expected.status}`;
 }
 
-export function latencyText(ms: number): string {
-  return `${Math.round(ms)} ms`;
+const LATENCY_UNDER_1 = new Intl.NumberFormat('en-US', {
+  maximumSignificantDigits: 2,
+  useGrouping: false,
+});
+const LATENCY_UP_TO_100 = new Intl.NumberFormat('en-US', {
+  maximumFractionDigits: 1,
+  useGrouping: false,
+});
+const LATENCY_WHOLE = new Intl.NumberFormat('en-US', {
+  maximumFractionDigits: 0,
+  useGrouping: false,
+});
+
+/** Appended to the latency of a result recorded as DIRECT_SERVICE_INVOCATION. */
+export const IN_PROCESS_SUFFIX = ' (in-process)';
+
+/**
+ * The recorded latency as measured, never padded with delay (ideas backlog, user-approved
+ * 2026-11-21). Below 1 ms: 2 significant digits ("0.042 ms"), so a measured value is never
+ * shown as "0 ms"; only an exact 0 is. 1 to 100 ms: one decimal at most; above: whole ms.
+ * A result recorded as DIRECT_SERVICE_INVOCATION gets " (in-process)".
+ */
+export function latencyText(ms: number, executionMode?: unknown): string {
+  let value: string;
+  if (!(ms > 0)) value = '0';
+  else if (ms < 1) value = LATENCY_UNDER_1.format(ms);
+  else if (ms <= 100) value = LATENCY_UP_TO_100.format(ms);
+  else value = LATENCY_WHOLE.format(ms);
+  const suffix = executionMode === 'DIRECT_SERVICE_INVOCATION' ? IN_PROCESS_SUFFIX : '';
+  return `${value} ms${suffix}`;
 }
 
 export interface ResultRow {
@@ -106,7 +134,7 @@ function executedFields(result: ExecutionResult) {
   return {
     executed: true,
     statusText: String(result.status),
-    latencyText: latencyText(result.latencyMs),
+    latencyText: latencyText(result.latencyMs, result.meta.executionMode),
     modeLabel: labelForExecutionMode(result.meta.executionMode),
     flatline: result.flatline,
     body: result.body,
