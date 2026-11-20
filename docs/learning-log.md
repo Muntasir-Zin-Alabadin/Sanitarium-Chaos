@@ -129,3 +129,7 @@ Concepts learned while building Sanitarium Chaos. Newest at the bottom. Add an e
 ## 2026-11-21: task 2.22
 
 **"Valid" must also mean "storable".** Property 8 writes random TestCases, ExecutionResults and AutopsyReports to PostgreSQL through the production mappers, reads them back and requires deep equality. On its first run it failed on a TestCase named `"\u0000"`: the schema accepted the null character, but PostgreSQL text and jsonb refuse it, and they reject or alter lone surrogates too. The schemas also allowed counters above the `integer` column limit and a 65 to 80 character vulnerability id for a 64-character column. Now the contracts reject such values, so an AI item carrying one is discarded at the boundary and never breaks an insert halfway through an Examination.
+
+## 2026-11-21: task 2.23
+
+**Proof needs a before and an after.** Verify Cure replays the exact payload stored in the TestCase row and sends the valid baseline, then checks six assertions (replay status 400, no crash, a validation body naming the field, baseline status, baseline body, same treatment version for both requests). PASS only when all six hold. Before treatment the three replay checks fail; after treatment all pass. The attempt row is inserted first and its two results after, in one transaction, because each result points to its attempt.

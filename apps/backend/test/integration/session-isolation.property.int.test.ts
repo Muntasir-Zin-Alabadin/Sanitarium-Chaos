@@ -1,8 +1,8 @@
-// Property 20 against PostgreSQL 16 (tasks 1.15, 2.16, 2.17, 2.21; design 4.1, 9; Req 20.1,
-// 20.2). Each case creates two fresh Sessions A and B; A runs one Examination.
+// Property 20 against PostgreSQL 16 (tasks 1.15, 2.16, 2.17, 2.21, 2.23; design 4.1, 9;
+// Req 20.1, 20.2). Each case creates two fresh Sessions A and B; A runs one Examination.
 //
-// Scope note: Patient, Examination, treatment, reset, autopsy and finding endpoints are
-// covered. verify-cure must be added to ID_ENDPOINTS when it lands (task 2.23).
+// Scope note: Patient, Examination, treatment, reset, autopsy, finding and verify-cure
+// endpoints are covered.
 import { randomBytes, randomUUID } from 'node:crypto';
 import fc from 'fast-check';
 import request from 'supertest';
@@ -24,6 +24,7 @@ const ID_ENDPOINTS = [
   'resetPatient',
   'requestAutopsy',
   'getFinding',
+  'verifyCure',
 ] as const;
 type IdEndpoint = (typeof ID_ENDPOINTS)[number];
 
@@ -34,7 +35,11 @@ const EXAMINATION_ID_ENDPOINTS: ReadonlySet<IdEndpoint> = new Set([
 ]);
 
 /** Endpoints whose identifier is a Finding id; the remaining ones take a Patient id. */
-const FINDING_ID_ENDPOINTS: ReadonlySet<IdEndpoint> = new Set(['requestAutopsy', 'getFinding']);
+const FINDING_ID_ENDPOINTS: ReadonlySet<IdEndpoint> = new Set([
+  'requestAutopsy',
+  'getFinding',
+  'verifyCure',
+]);
 
 /** Endpoints with no identifier, called with B's token: they must return none of A's data. */
 const LIST_ENDPOINTS = ['getSession', 'listPatients', 'resumeSession'] as const;
@@ -48,6 +53,8 @@ const caseArb = fc.record({
   aTreats: fc.boolean(),
   // A requests the Autopsy of its primary finding first, so B's reads would expose it.
   aAutopsies: fc.boolean(),
+  // A runs Verify Cure on its primary finding first, so B's reads would expose the attempt.
+  aVerifies: fc.boolean(),
   idCalls: fc.array(fc.constantFrom(...ID_ENDPOINTS), { minLength: 1, maxLength: 4 }),
   listCalls: fc.array(fc.constantFrom(...LIST_ENDPOINTS), { maxLength: 3 }),
   // A well-formed id owned by nobody, for the "identical to missing" comparison.
@@ -106,6 +113,8 @@ describeWithDatabase('Property 20 (Session isolation)', () => {
         return request(server).post(`/findings/${id}/autopsy`).set(HEADER, token).send({});
       case 'getFinding':
         return request(server).get(`/findings/${id}`).set(HEADER, token);
+      case 'verifyCure':
+        return request(server).post(`/findings/${id}/verify-cure`).set(HEADER, token).send({});
     }
   }
 
@@ -158,6 +167,10 @@ describeWithDatabase('Property 20 (Session isolation)', () => {
         if (c.aTreats) {
           expect((await callWithId('applyTreatment', a.token, target)).status).toBe(200);
         }
+        if (c.aVerifies) {
+          expect((await callWithId('verifyCure', a.token, findingId)).status).toBe(200);
+        }
+        const aVerificationCount = c.aVerifies ? 1 : 0;
         const aTreatments = await db().prisma.treatmentState.findMany({
           where: { sessionId: a.sessionId },
           orderBy: { patientId: 'asc' },
@@ -217,6 +230,18 @@ describeWithDatabase('Property 20 (Session isolation)', () => {
         expect(await db().prisma.autopsyReport.count({ where: { sessionId: b.sessionId } })).toBe(
           0,
         );
+        // B's verify-cure calls ran no replay and stored no attempt in either Session.
+        expect(
+          await db().prisma.verificationAttempt.count({ where: { sessionId: a.sessionId } }),
+        ).toBe(aVerificationCount);
+        expect(
+          await db().prisma.verificationAttempt.count({ where: { sessionId: b.sessionId } }),
+        ).toBe(0);
+        expect(
+          await db().prisma.executionResult.count({
+            where: { sessionId: a.sessionId, verificationId: { not: null } },
+          }),
+        ).toBe(2 * aVerificationCount);
         const ownFinding = await callWithId('getFinding', a.token, findingId);
         expect(ownFinding.status).toBe(200);
       }),

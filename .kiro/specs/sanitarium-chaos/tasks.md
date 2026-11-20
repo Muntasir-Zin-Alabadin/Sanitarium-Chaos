@@ -350,7 +350,7 @@ Hard rules of the plan: the deployed journey must work end to end with fallbacks
     - TestCase, AutopsyReport, ExecutionResult through the real database.
     - **Validates: Requirements 10.8, 15.2, 32.3.7**
 
-  - [ ] 2.23 VerificationService and endpoint
+  - [x] 2.23 VerificationService and endpoint
     - Implement `POST /findings/:id/verify-cure` per design 3.8: NOT_COVERED for non-primary findings (no replay, no attempt), replay of the stored Original_Payload and the valid baseline, assertions A1 to A6, pure `overallVerdict`, persisted `VerificationAttempt` with Execution_Mode of every evidence and the treatment snapshot. Execution quota reservation is added in 3.6.
     - _Requirements: 18.1, 18.2, 18.3, 18.4, 18.5, 18.6, 18.9, 18.10, 18.12, 37.5_
     - _Design: 3.8_
