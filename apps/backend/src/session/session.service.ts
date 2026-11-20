@@ -6,12 +6,15 @@
 //   transaction-scoped advisory lock: resume first, then the creation limits seam
 //   (task 3.7), then the Session row, the three seeded Patients and one TreatmentState each.
 import { Inject, Injectable } from '@nestjs/common';
+import type { Logger } from 'pino';
 import { APP_CONFIG, type AppConfig } from '../config/app-config';
 import { SeedRegistry } from '../demo-lab/seed-registry';
 import type { Prisma } from '../generated/prisma/client';
 import { TX_OPTIONS } from '../prisma/create-prisma-client';
 import { withDbRetry } from '../prisma/db-retry';
 import { PrismaService } from '../prisma/prisma.service';
+import { ROOT_LOGGER } from '../logging/logging.module';
+import { CleanupService } from './cleanup.service';
 import { QUOTA_WINDOW_SECONDS } from './execution-quota.service';
 import { SESSION_CREATION_LIMITS, type SessionCreationLimits } from './session-creation-limits';
 
@@ -45,6 +48,8 @@ export class SessionService {
     private readonly seeds: SeedRegistry,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
     @Inject(SESSION_CREATION_LIMITS) private readonly creationLimits: SessionCreationLimits,
+    private readonly cleanup: CleanupService,
+    @Inject(ROOT_LOGGER) private readonly logger: Logger,
   ) {}
 
   /** Id of the unexpired Session with this hash, or null (unknown or expired). Read only. */
@@ -63,6 +68,13 @@ export class SessionService {
    * returns the same Session and writes nothing.
    */
   async createOrResume(tokenHash: string): Promise<CreateOrResumeResult> {
+    const result = await this.createOrResumeTransaction(tokenHash);
+    // Req 4.1: a new Session triggers the opportunistic cleanup, never awaited (design 3.4).
+    if (result.created) this.cleanup.maybeRun();
+    return result;
+  }
+
+  private createOrResumeTransaction(tokenHash: string): Promise<CreateOrResumeResult> {
     return withDbRetry((attempt) =>
       this.prisma.$transaction(async (tx) => {
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${SESSION_CREATE_LOCK_KEY}))`;
@@ -168,15 +180,27 @@ export class SessionService {
   /**
    * Throttled last-activity update (design 3.4, D-12; Req 3.3, 3.5, 3.6): at most one write
    * per ACTIVITY_THROTTLE_MS per Session, by construction of the WHERE clause. Zero rows is
-   * fine. Not retried, because it writes.
+   * fine. Not retried, because it writes. Called after a meaningful action succeeded
+   * (Admission, Examination start and continue, Autopsy, Treatment, Reset, Verify Cure;
+   * Req 3.4, 3.5), so a failure is logged and never turns that success into an error.
+   * Returns true when the row was written.
    */
-  async touch(sessionId: string): Promise<void> {
+  async touch(sessionId: string): Promise<boolean> {
     const throttleSeconds = this.config.ACTIVITY_THROTTLE_MS / 1000;
-    await this.prisma.$executeRaw`
-      UPDATE session
-      SET last_activity_at = now(),
-          expires_at = now() + make_interval(hours => ${this.config.SESSION_TTL_HOURS}::int)
-      WHERE id = ${sessionId}::uuid AND expires_at > now()
-        AND last_activity_at < now() - make_interval(secs => ${throttleSeconds}::double precision)`;
+    try {
+      const count = await this.prisma.$executeRaw`
+        UPDATE session
+        SET last_activity_at = now(),
+            expires_at = now() + make_interval(hours => ${this.config.SESSION_TTL_HOURS}::int)
+        WHERE id = ${sessionId}::uuid AND expires_at > now()
+          AND last_activity_at < now() - make_interval(secs => ${throttleSeconds}::double precision)`;
+      return count > 0;
+    } catch (error) {
+      this.logger.warn(
+        { err: { name: error instanceof Error ? error.name : typeof error } },
+        'session activity update failed',
+      );
+      return false;
+    }
   }
 }

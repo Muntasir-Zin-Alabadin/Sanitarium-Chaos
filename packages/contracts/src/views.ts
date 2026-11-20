@@ -52,6 +52,9 @@ export const PatientView = z
     baselinePayload: JsonObjectSchema,
     treatment: TreatmentView,
     latestExaminationId: Id.optional(),
+    // Examinations of this Patient deleted by retention (keep the newest 10, design 5.4,
+    // Req 25.5). Optional so a Frontend built against an older Backend still parses.
+    deletedHistoryCount: NonNegativeInt.optional(),
   })
   .strict();
 export type PatientView = z.infer<typeof PatientView>;

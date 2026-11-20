@@ -460,7 +460,7 @@ Hard rules of the plan: the deployed journey must work end to end with fallbacks
     - Simulated restart = fresh limiter or Nest testing module on the same database.
     - **Validates: Requirements 9.6, 11.4, 11.5, 11.6, 38.5, 38.19, 38.20, 38.21, 38.22, 38.23**
 
-  - [ ] 3.10 Last-activity throttle, CleanupService, retention
+  - [x] 3.10 Last-activity throttle, CleanupService, retention
     - Implement the throttled conditional `UPDATE` of design 3.4 (5 minutes) called by meaningful endpoints only. Implement `CleanupService.maybeRun()` (CAS claim on `maintenance_state`, `FOR UPDATE SKIP LOCKED` batch of 100, predicate re-checked, expired leases and old `gemini_quota` rows removed, failure backoff 5 minutes, never throws) triggered after Session creation, never awaited.
     - Implement retention: keep 10 Examinations per Patient (oldest deleted with children after a new one finishes) and expose `deletedHistoryCount`.
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 25.5_

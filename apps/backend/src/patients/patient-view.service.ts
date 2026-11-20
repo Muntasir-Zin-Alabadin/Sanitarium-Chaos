@@ -29,6 +29,7 @@ const PATIENT_SELECT = {
   baselinePayload: true,
   expectedBaseline: true,
   sourceContext: true,
+  deletedHistoryCount: true,
   treatment: { select: { state: true, version: true, resetEpoch: true } },
 } as const;
 
@@ -42,6 +43,7 @@ type PatientRow = {
   baselinePayload: unknown;
   expectedBaseline: unknown;
   sourceContext: unknown;
+  deletedHistoryCount: number;
   treatment: { state: 'VULNERABLE' | 'TREATED'; version: number; resetEpoch: number } | null;
 };
 
@@ -165,6 +167,7 @@ export class PatientViewService {
         resolves: seed.primaryVulnerability.title,
       },
       ...(latestExaminationId === undefined ? {} : { latestExaminationId }),
+      deletedHistoryCount: row.deletedHistoryCount,
     });
   }
 }

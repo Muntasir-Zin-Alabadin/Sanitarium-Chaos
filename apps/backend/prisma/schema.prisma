@@ -146,23 +146,25 @@ model Session {
 }
 
 model Patient {
-  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  sessionId        String   @map("session_id") @db.Uuid
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sessionId           String   @map("session_id") @db.Uuid
   /// Null is reserved for P1 external Patients.
-  seedKey          SeedKey? @map("seed_key")
-  seedVersion      Int?     @map("seed_version")
+  seedKey             SeedKey? @map("seed_key")
+  seedVersion         Int?     @map("seed_version")
   /// 'DEMO_LAB' now, 'EXTERNAL' in P1 (CHECK patient_kind_seed_chk).
-  kind             String   @default("DEMO_LAB") @db.VarChar(16)
-  label            String   @db.VarChar(80)
-  method           String   @db.VarChar(8)
-  route            String   @db.VarChar(120)
-  framework        String   @db.VarChar(32)
+  kind                String   @default("DEMO_LAB") @db.VarChar(16)
+  label               String   @db.VarChar(80)
+  method              String   @db.VarChar(8)
+  route               String   @db.VarChar(120)
+  framework           String   @db.VarChar(32)
   /// Original_Payload: synthetic, unredacted.
-  baselinePayload  Json     @map("baseline_payload")
-  expectedBaseline Json     @map("expected_baseline")
+  baselinePayload     Json     @map("baseline_payload")
+  expectedBaseline    Json     @map("expected_baseline")
   /// { fileName, before, after }, synthetic.
-  sourceContext    Json     @map("source_context")
-  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  sourceContext       Json     @map("source_context")
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// Examinations deleted by the retention rule (keep the newest 10, design 5.4). Migration 0002.
+  deletedHistoryCount Int      @default(0) @map("deleted_history_count")
 
   session              Session               @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   treatment            TreatmentState?

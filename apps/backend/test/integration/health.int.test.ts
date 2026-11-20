@@ -57,7 +57,7 @@ describeWithDatabase('health endpoints with the database up', () => {
     expect(res.status).toBe(200);
     const body = HealthReadyView.parse(res.body);
     expect(body).toEqual({ status: 'ready', migrationHead: newestMigrationFolder() });
-    expect(body.migrationHead).toBe('0001_init');
+    expect(body.migrationHead).toBe('0002_retention_count');
     expect(res.headers['cache-control']).toBe('no-store');
     expectCors(res);
   });

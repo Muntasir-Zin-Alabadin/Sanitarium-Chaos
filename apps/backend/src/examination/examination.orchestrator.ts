@@ -38,6 +38,8 @@
 //   Each executor call is recorded on the reservation, and the unused part is refunded in
 //   `finally` (aborted and fallback runs use fewer). A 503 (no Examination or job slot)
 //   refunds everything: the withdrawn START also deletes its baseline result.
+// - Retention (task 3.10, design 5.4): after a run finishes, the Patient's history is pruned
+//   to the newest 10 Examinations (ExaminationRetentionService; never fails the request).
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import {
@@ -78,6 +80,7 @@ import {
   RUN_TIMERS,
   type RunTimers,
 } from './examination-run';
+import { ExaminationRetentionService } from './examination-retention.service';
 import { ExaminationViewService } from './examination-view.service';
 import { OrphanInterruptionService } from './orphan-interruption.service';
 import { exactPayloadStatement, testCaseData } from './test-case.mapper';
@@ -158,6 +161,7 @@ export class ExaminationOrchestrator {
     private readonly leases: LeaseService,
     private readonly orphans: OrphanInterruptionService,
     private readonly quota: ExecutionQuotaService,
+    private readonly retention: ExaminationRetentionService,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
     @Inject(RUN_TIMERS) private readonly timers: RunTimers,
     @Inject(ROOT_LOGGER) private readonly logger: Logger,
@@ -196,6 +200,7 @@ export class ExaminationOrchestrator {
     } finally {
       await this.quota.settle(reservation);
     }
+    await this.retention.prune(sessionId, patient.id, examinationId);
     return { httpStatus: 200, view: await this.views.view(sessionId, examinationId) };
   }
 
@@ -219,6 +224,7 @@ export class ExaminationOrchestrator {
     } finally {
       await this.quota.settle(reservation);
     }
+    await this.retention.prune(sessionId, patient.id, examinationId);
     return this.views.view(sessionId, examinationId);
   }
 

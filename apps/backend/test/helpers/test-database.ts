@@ -176,6 +176,17 @@ export function createTestPrismaClient(url: string): PrismaClient {
   return new PrismaClient({ adapter: new PrismaPg({ connectionString: url }) });
 }
 
+/**
+ * Moves the next opportunistic cleanup (task 3.10) one day into the future. The first
+ * Session created in a fresh database would otherwise start a background cleanup that
+ * deletes the expired Session rows other suites insert on purpose. Cleanup tests make it
+ * due again with `UPDATE maintenance_state SET next_run_at = now()`.
+ */
+export async function parkCleanup(prisma: PrismaClient): Promise<void> {
+  await prisma.$executeRaw`
+    UPDATE maintenance_state SET next_run_at = now() + interval '1 day' WHERE key = 'cleanup'`;
+}
+
 export interface TestDatabaseHandle {
   readonly database: TestDatabase;
   readonly prisma: PrismaClient;
@@ -193,7 +204,9 @@ export function useTestDatabase(): () => TestDatabaseHandle {
     const adminUrl = testDatabaseUrl();
     if (!adminUrl) throw new Error(SKIP_MESSAGE);
     const database = await createTestDatabase(adminUrl);
-    handle = { database, prisma: createTestPrismaClient(database.url) };
+    const prisma = createTestPrismaClient(database.url);
+    await parkCleanup(prisma);
+    handle = { database, prisma };
   }, SETUP_TIMEOUT_MS);
 
   afterAll(async () => {

@@ -4,6 +4,7 @@ import { DemoLabModule } from '../demo-lab/demo-lab.module';
 import { GenerationModule } from '../generation/generation.module';
 import { LeaseModule } from '../lease/lease.module';
 import { SessionModule } from '../session/session.module';
+import { ExaminationRetentionService } from './examination-retention.service';
 import { RUN_TIMERS, SYSTEM_TIMERS } from './examination-run';
 import { ExaminationViewService } from './examination-view.service';
 import { ExaminationOrchestrator } from './examination.orchestrator';
@@ -17,6 +18,7 @@ import { OrphanInterruptionService } from './orphan-interruption.service';
     ExaminationOrchestrator,
     ExaminationViewService,
     OrphanInterruptionService,
+    ExaminationRetentionService,
     // Process timers of in-flight runs; tests replace them with a manual clock.
     { provide: RUN_TIMERS, useValue: SYSTEM_TIMERS },
   ],
