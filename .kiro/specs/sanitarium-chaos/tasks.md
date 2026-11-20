@@ -483,7 +483,7 @@ Hard rules of the plan: the deployed journey must work end to end with fallbacks
     - _Requirements: 7.8, 7.10, 7.11, 21.13, 29.7, 29.8, 29.9, 38.18_
     - _Design: 3.12, 4.3.2_
 
-  - [ ] 3.15 Write property test for Property 35: The polling controller polls only while RUNNING and backs off
+  - [x] 3.15 Write property test for Property 35: The polling controller polls only while RUNNING and backs off
     - **Property 35: The polling controller polls only while RUNNING and backs off**
     - **Validates: Requirements 29.7, 29.8, 29.9**
 
