@@ -455,7 +455,7 @@ Hard rules of the plan: the deployed journey must work end to end with fallbacks
     - _Requirements: 9.6, 38.5, 38.6, 38.19, 38.20, 38.24_
     - _Design: 3.7.5_
 
-  - [ ] 3.9 Write property test for Property 25: Database-backed counters survive restarts and never over-admit
+  - [x] 3.9 Write property test for Property 25: Database-backed counters survive restarts and never over-admit
     - **Property 25: Database-backed counters survive restarts and never over-admit**
     - Simulated restart = fresh limiter or Nest testing module on the same database.
     - **Validates: Requirements 9.6, 11.4, 11.5, 11.6, 38.5, 38.19, 38.20, 38.21, 38.22, 38.23**

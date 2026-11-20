@@ -30,16 +30,21 @@ function configureFastCheck(fc) {
     ...(seed === undefined ? {} : { seed }),
     reporter(runDetails) {
       if (!runDetails.failed) return;
+      // The assertion that failed (fast-check keeps it as errorInstance; without this line
+      // only the counterexample is printed, not why it failed).
+      const cause = runDetails.errorInstance;
+      const error = cause instanceof Error ? cause.message : String(cause);
       console.error(
         [
           '[fast-check] property failed',
           `  seed: ${runDetails.seed}`,
           `  path: ${runDetails.counterexamplePath ?? '(none)'}`,
           `  counterexample: ${fc.stringify(runDetails.counterexample)}`,
+          `  error: ${error}`,
           `  reproduce: FC_SEED=${runDetails.seed} (or fc.assert(..., { seed, path, endOnFailure: true }))`,
         ].join('\n'),
       );
-      throw new Error(fc.defaultReportMessage(runDetails) ?? 'Property failed');
+      throw new Error(fc.defaultReportMessage(runDetails) ?? 'Property failed', { cause });
     },
   });
 }
