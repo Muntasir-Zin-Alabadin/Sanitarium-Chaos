@@ -10,6 +10,8 @@ import type {
 } from '@sanitarium/contracts';
 import { useStore } from 'zustand';
 import { createStore } from 'zustand/vanilla';
+import type { LimitNotice, ResendNotice } from '@/lib/examination/notices';
+import type { PollState } from '@/lib/examination/polling';
 import type { TokenPersistence, TokenState } from '@/lib/session/token-store';
 import { gateReducer, initialGateState, type GateEvent, type GateState } from './awakening';
 import { mirrorSelectionToUrl } from './selection-url';
@@ -41,15 +43,31 @@ export interface SelectionSlice {
   patientId: string | null;
 }
 
+/** Status checks of a RUNNING Examination (Req 29.7 to 29.9). */
+export interface ExaminationPoll {
+  examinationId: string;
+  /** Identifies one polling loop; a newer loop or a new request makes older ones stop. */
+  runId: string;
+  state: PollState;
+}
+
 /** One Patient's latest Examination as seen by this page. */
 export interface ExaminationEntry {
   view: ExaminationView | null;
-  /** A `POST /examinations` (or continue) request is in flight. */
+  /** A `POST /examinations` (or continue) request is in flight (including re-sends). */
   pending: boolean;
-  /** clientRequestId of the last start request (Req 7.13; re-send arrives in 3.14). */
+  /** clientRequestId of the last start request; re-sends reuse it (Req 7.11, 7.13). */
   clientRequestId: string | null;
   /** Plain error text for the panel; never a body, token or internals. */
   error: string | null;
+  /** Polling state; null when no RUNNING Examination was observed. */
+  poll: ExaminationPoll | null;
+  /** The last request was lost and is re-sent with the same clientRequestId. */
+  resend: ResendNotice | null;
+  /** Capacity, quota or request-rate rejection with its retry time. */
+  limit: LimitNotice | null;
+  /** The facility connection was lost during the request: re-send once it is back. */
+  recover: boolean;
 }
 
 export interface ExaminationSlice {
@@ -107,10 +125,16 @@ export interface AppState {
   selectPatient(patientId: string | null, options?: { mirror?: boolean }): void;
   /** Replaces one PatientView (Admission response). */
   updatePatient(patient: PatientView): void;
+  /** A new request starts: clears error, polling, re-send, limit and recover. */
   setExaminationPending(patientId: string, clientRequestId: string | null): void;
-  /** Stores the view, clears pending and error, and indexes its findings. */
+  /**
+   * Stores the view, clears pending, error, re-send, limit and recover, and indexes its
+   * findings. Polling state is kept (a status check also stores its view).
+   */
   setExaminationView(patientId: string, view: ExaminationView): void;
   setExaminationError(patientId: string, error: string): void;
+  /** Any other change of one Examination entry (polling, re-send, limit, recover). */
+  updateExamination(patientId: string, change: (entry: ExaminationEntry) => ExaminationEntry): void;
   /** Replaces the Treatment_State of one Patient with a Backend response's TreatmentView. */
   setPatientTreatment(patientId: string, treatment: TreatmentView): void;
   updateFindingCare(findingId: string, change: (entry: FindingCareEntry) => FindingCareEntry): void;
@@ -123,6 +147,10 @@ export const EMPTY_EXAMINATION_ENTRY: ExaminationEntry = {
   pending: false,
   clientRequestId: null,
   error: null,
+  poll: null,
+  resend: null,
+  limit: null,
+  recover: false,
 };
 
 export const EMPTY_FINDING_CARE: FindingCareEntry = {
@@ -185,6 +213,10 @@ export function createAppStore() {
           ...entry,
           pending: true,
           error: null,
+          poll: null,
+          resend: null,
+          limit: null,
+          recover: false,
           clientRequestId: clientRequestId ?? entry.clientRequestId,
         })),
       ),
@@ -193,12 +225,23 @@ export function createAppStore() {
         const byId = { ...s.findings.byId };
         for (const finding of view.findings) byId[finding.id] = finding;
         return {
-          ...withEntry(s, patientId, (entry) => ({ ...entry, view, pending: false, error: null })),
+          ...withEntry(s, patientId, (entry) => ({
+            ...entry,
+            view,
+            pending: false,
+            error: null,
+            resend: null,
+            limit: null,
+            recover: false,
+          })),
           findings: { byId },
         };
       }),
     setExaminationError: (patientId, error) =>
-      set((s) => withEntry(s, patientId, (entry) => ({ ...entry, pending: false, error }))),
+      set((s) =>
+        withEntry(s, patientId, (entry) => ({ ...entry, pending: false, resend: null, error })),
+      ),
+    updateExamination: (patientId, change) => set((s) => withEntry(s, patientId, change)),
     setPatientTreatment: (patientId, treatment) =>
       set((s) => {
         const patient = s.patients.byId[patientId];

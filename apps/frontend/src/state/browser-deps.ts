@@ -6,4 +6,5 @@ export const browserDeps: ActionDeps = {
   now: () => Date.now(),
   random: () => Math.random(),
   online: () => navigator.onLine !== false,
+  sleep: (ms) => new Promise((resolve) => setTimeout(resolve, Math.max(0, ms))),
 };

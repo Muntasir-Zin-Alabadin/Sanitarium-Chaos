@@ -478,7 +478,7 @@ Hard rules of the plan: the deployed journey must work end to end with fallbacks
     - **Property 32: Stored text is truncated exactly at its limit and history is retained by count**
     - **Validates: Requirements 7.5, 15.7, 25.4, 25.5**
 
-  - [ ] 3.14 Frontend interruption, polling and capacity handling
+  - [x] 3.14 Frontend interruption, polling and capacity handling
     - Implement the polling controller (1.5 s interval, only while `RUNNING`, stop on terminal status or 150 s, exponential backoff on 429/503), re-send of the same `clientRequestId` after a 105 s timeout or dropped connection, the notices "EXAMINATION INTERRUPTED" and "EXAMINATION ABORTED: TIME LIMIT EXCEEDED" with counts and reason, retained results, no class for NOT_EXECUTED, themed capacity notice, and 401 recovery.
     - _Requirements: 7.8, 7.10, 7.11, 21.13, 29.7, 29.8, 29.9, 38.18_
     - _Design: 3.12, 4.3.2_

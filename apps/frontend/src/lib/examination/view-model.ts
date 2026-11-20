@@ -214,16 +214,27 @@ export interface StoppedNotice {
   completed: number;
   notExecuted: number;
   reason: string;
+  /** States that completed results were kept and the rest did not run (Req 38.18). */
+  kept: string;
 }
 
-/** Plain-text reason; unknown values get a generic sentence (no internals shown). */
+/**
+ * Plain-text reason from the recorded abort reason (design 3.11 / handoff 3.4 values);
+ * unknown values get a generic sentence, and the raw value is never shown.
+ */
 export function abortReasonText(view: ExaminationView): string {
   if (view.status === 'ABORTED_TIMEOUT') {
-    return 'The Examination reached its time limit before every test ran.';
+    return view.abortReason === 'job_time_limit'
+      ? 'The test run reached its time limit (60 s) before every test ran.'
+      : 'The Examination reached its time limit (90 s) before every test ran.';
   }
   switch (view.abortReason) {
     case 'internal_error':
       return 'An internal error stopped the Examination before every test ran.';
+    case 'lease_lost':
+      return 'The facility could no longer confirm the slot held by this Examination, so it stopped the run.';
+    case 'lease_expired':
+      return 'The facility restarted or lost contact with this Examination, so it was stopped.';
     default:
       return 'The Examination stopped before every test ran.';
   }
@@ -232,11 +243,14 @@ export function abortReasonText(view: ExaminationView): string {
 /** Notice for INTERRUPTED and ABORTED_TIMEOUT (Req 7.8, 38.18); null otherwise. */
 export function stoppedNotice(view: ExaminationView): StoppedNotice | null {
   if (view.status !== 'INTERRUPTED' && view.status !== 'ABORTED_TIMEOUT') return null;
+  const done = view.executedCount === 1 ? 'result was' : 'results were';
+  const rest = view.notExecutedCount === 1 ? 'test was' : 'tests were';
   return {
     title: view.status === 'INTERRUPTED' ? INTERRUPTED_NOTICE : ABORTED_NOTICE,
     completed: view.executedCount,
     notExecuted: view.notExecutedCount,
     reason: abortReasonText(view),
+    kept: `The ${view.executedCount} completed ${done} kept below. The other ${view.notExecutedCount} ${rest} not executed (shown as NOT EXECUTED, with no class).`,
   };
 }
 
@@ -261,6 +275,7 @@ export function stageList(view: ExaminationView | null, pending: boolean): Stage
       detail,
     }));
   }
+  if (view.status === 'RUNNING') return runningStages(view);
   const baselineFailed = view.status === 'BASELINE_FAILED';
   const baseline: Stage =
     view.baseline === undefined
@@ -301,6 +316,39 @@ export function stageList(view: ExaminationView | null, pending: boolean): Stage
           detail: `${view.findings.length} findings recorded`,
         };
   return [baseline, generation, execution, classification];
+}
+
+/** A RUNNING snapshot (202 or a status check): recorded parts DONE, the rest PENDING. */
+function runningStages(view: ExaminationView): Stage[] {
+  const running = 'In progress';
+  const baseline: Stage =
+    view.baseline === undefined
+      ? { name: 'Baseline', state: 'PENDING', detail: running }
+      : { name: 'Baseline', state: 'DONE', detail: `Status ${view.baseline.status} recorded` };
+  if (view.generation === undefined) {
+    return [
+      baseline,
+      ...['Test generation', 'Execution', 'Classification'].map((name) => ({
+        name,
+        state: 'PENDING' as const,
+        detail: running,
+      })),
+    ];
+  }
+  return [
+    baseline,
+    {
+      name: 'Test generation',
+      state: 'DONE',
+      detail: `${view.plannedCount} tests planned, ${generationSourceLabel(view.generation.source)}`,
+    },
+    {
+      name: 'Execution',
+      state: 'PENDING',
+      detail: `${view.executedCount} of ${view.plannedCount} executed so far`,
+    },
+    { name: 'Classification', state: 'PENDING', detail: running },
+  ];
 }
 
 export const TELEMETRY_TEXT = {

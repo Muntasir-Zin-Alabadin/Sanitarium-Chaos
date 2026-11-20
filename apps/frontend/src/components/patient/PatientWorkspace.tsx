@@ -27,6 +27,7 @@ import {
   beginExamination,
   continueExamination,
   loadLatestExamination,
+  resumeExamination,
 } from '@/state/examination-actions';
 import {
   EMPTY_EXAMINATION_ENTRY,
@@ -51,6 +52,14 @@ export function PatientWorkspace({ patient }: { patient: PatientView }) {
     if (latestId === undefined) return;
     void loadLatestExamination(appStore, getAppApiClient(), patient.id, browserDeps);
   }, [patient.id, latestId]);
+
+  // The workspace mounts again once the gate is ACTIVE after a lost connection: re-send the
+  // lost Examination request with its original clientRequestId (Req 7.11).
+  const recover = entry.recover;
+  useEffect(() => {
+    if (!recover) return;
+    void resumeExamination(appStore, getAppApiClient(), patient.id, browserDeps);
+  }, [patient.id, recover]);
 
   // The stored Autopsy and Verify Cure attempts of the primary finding (after a reload).
   useEffect(() => {

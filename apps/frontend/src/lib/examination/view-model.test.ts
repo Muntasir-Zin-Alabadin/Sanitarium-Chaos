@@ -147,6 +147,23 @@ describe('stoppedNotice', () => {
     const notice = stoppedNotice(completedView({ status, abortReason: 'internal_error' }));
     expect(notice).toMatchObject({ title, completed: 2, notExecuted: 1 });
     expect(notice?.reason).not.toContain('internal_error');
+    expect(notice?.kept).toBe(
+      'The 2 completed results were kept below. The other 1 test was not executed (shown as NOT EXECUTED, with no class).',
+    );
+  });
+
+  it('gives each recorded abort reason a plain sentence, never the raw value', () => {
+    const reason = (status: string, abortReason: string) =>
+      stoppedNotice(completedView({ status, abortReason }))?.reason ?? '';
+    expect(reason('ABORTED_TIMEOUT', 'time_limit')).toContain('time limit (90 s)');
+    expect(reason('ABORTED_TIMEOUT', 'job_time_limit')).toContain(
+      'test run reached its time limit (60 s)',
+    );
+    expect(reason('INTERRUPTED', 'lease_lost')).toContain('could no longer confirm the slot');
+    expect(reason('INTERRUPTED', 'lease_expired')).toContain('restarted or lost contact');
+    expect(reason('INTERRUPTED', 'something_new')).toBe(
+      'The Examination stopped before every test ran.',
+    );
   });
 });
 
@@ -158,6 +175,19 @@ describe('stageList', () => {
       'PENDING',
       'PENDING',
     ]);
+  });
+
+  it('shows recorded parts of a RUNNING snapshot as DONE and the rest as PENDING', () => {
+    const early = completedView({ status: 'RUNNING', generation: undefined });
+    expect(stageList(early, false).map((s) => s.state)).toEqual([
+      'DONE',
+      'PENDING',
+      'PENDING',
+      'PENDING',
+    ]);
+    const later = stageList(completedView({ status: 'RUNNING' }), false);
+    expect(later.map((s) => s.state)).toEqual(['DONE', 'DONE', 'PENDING', 'PENDING']);
+    expect(later[2]?.detail).toBe('2 of 3 executed so far');
   });
 
   it('reports recorded stages, partial execution and a failed baseline', () => {

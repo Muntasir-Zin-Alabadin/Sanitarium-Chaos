@@ -12,6 +12,12 @@ import {
   stoppedNotice,
 } from '@/lib/examination/view-model';
 import type { ExaminationEntry } from '@/state/store';
+import {
+  LimitNoticeView,
+  PollNoticeView,
+  ResendNoticeView,
+  useTimeReached,
+} from './ExaminationNotices';
 
 /**
  * Examination panel (design 4.3.3): Begin Examination, recorded stages, the
@@ -27,7 +33,11 @@ export function ExaminationPanel({
   onBegin(): void;
   onContinue(examinationId: string): void;
 }) {
-  const { view, pending, error } = entry;
+  const { view, pending, error, poll, resend, limit } = entry;
+  const polling = poll !== null && poll.state.phase !== 'STOPPED';
+  const busy = pending || resend !== null || polling;
+  // No retry before Retry-After (never a tight loop); the notice offers the retry.
+  const retryReached = useTimeReached(limit?.retryAtMs ?? null);
   const stages = stageList(view, pending);
   const notice = view === null ? null : stoppedNotice(view);
   const generation = view?.generation;
@@ -43,10 +53,10 @@ export function ExaminationPanel({
         Examination
       </Typography>
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
-        <Button variant="contained" onClick={onBegin} disabled={pending}>
-          {pending ? 'Examination in progress' : 'Begin Examination'}
+        <Button variant="contained" onClick={onBegin} disabled={busy || !retryReached}>
+          {busy ? 'Examination in progress' : 'Begin Examination'}
         </Button>
-        {view?.status === 'BASELINE_FAILED' && !pending ? (
+        {view?.status === 'BASELINE_FAILED' && !busy ? (
           <Button variant="outlined" onClick={() => onContinue(view.id)}>
             Continue Examination
           </Button>
@@ -62,6 +72,9 @@ export function ExaminationPanel({
           {error}
         </Typography>
       )}
+      {resend === null ? null : <ResendNoticeView resend={resend} />}
+      {limit === null ? null : <LimitNoticeView notice={limit} onRetry={onBegin} />}
+      {poll === null ? null : <PollNoticeView state={poll.state} />}
 
       {view === null ? null : (
         <Typography variant="body2" data-testid="examination-status">
@@ -109,9 +122,17 @@ export function ExaminationPanel({
             {notice.completed} completed, {notice.notExecuted} not executed.
           </Typography>
           <Typography variant="body2">{notice.reason}</Typography>
-          <Typography variant="body2" color="text.secondary">
-            Completed results stay below. Begin Examination starts a new one.
-          </Typography>
+          <Typography variant="body2">{notice.kept}</Typography>
+          <Box>
+            <Button
+              variant="outlined"
+              onClick={onBegin}
+              disabled={busy || !retryReached}
+              data-testid="new-examination"
+            >
+              Start a new Examination
+            </Button>
+          </Box>
         </Box>
       )}
       {view?.status === 'BASELINE_FAILED' ? (

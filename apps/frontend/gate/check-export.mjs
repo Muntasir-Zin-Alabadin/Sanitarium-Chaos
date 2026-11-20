@@ -388,6 +388,19 @@ function examinationView(patientId) {
   };
 }
 
+const RECOVERY_RETRY_AFTER_S = 2;
+
+/** Task 3.14: the same synthetic Examination as RUNNING (a 202 snapshot) or stopped. */
+function examinationWithStatus(patientId, status, abortReason) {
+  const view = examinationView(patientId);
+  if (status === 'RUNNING') {
+    const running = { ...view, status };
+    delete running.finishedAt;
+    return running;
+  }
+  return { ...view, status, abortReason };
+}
+
 // Synthetic Autopsy and Verify Cure responses (task 2.30). Report text holds markup on
 // purpose so the gate can check that it renders as text.
 const AUTOPSY_ID = '99999999-9999-4999-8999-999999999991';
@@ -487,9 +500,11 @@ function verificationView(index, findingId, state) {
  * Routes every request to the API origin. `awake: false` aborts them like a sleeping
  * Backend; `awake: true` answers readiness, POST /sessions, admit, POST /examinations and
  * (task 2.30) Autopsy, finding detail, Apply Treatment, Reset and Verify Cure, keeping a
- * small synthetic Treatment_State per Patient. Returns the seen tokens.
+ * small synthetic Treatment_State per Patient. With `recovery` (task 3.14, `{ posts, gets }`
+ * recorders) the Examination calls follow the capacity, 202-polling and abort scenario.
+ * Returns the seen tokens.
  */
-async function routeApi(context, { awake }) {
+async function routeApi(context, { awake, recovery = null }) {
   const tokens = [];
   const sessions = new Set();
   const treatments = new Map(
@@ -538,6 +553,61 @@ async function routeApi(context, { awake }) {
         headers: cors,
         contentType: 'application/json',
         body: JSON.stringify(patient ?? {}),
+      });
+    }
+    // Task 3.14 scenario: 503 CAPACITY, then 202 RUNNING (polled: RUNNING, then
+    // INTERRUPTED), then a terminal 200 ABORTED_TIMEOUT.
+    if (recovery !== null && pathname === '/examinations' && request.method() === 'POST') {
+      const body = JSON.parse(request.postData() ?? '{}');
+      recovery.posts.push(body.clientRequestId);
+      const answer = (status, payload, extra = {}) =>
+        route.fulfill({
+          status,
+          headers: { ...cors, ...extra },
+          contentType: 'application/json',
+          body: JSON.stringify(payload),
+        });
+      if (recovery.posts.length === 1) {
+        return answer(
+          503,
+          {
+            error: {
+              code: 'CAPACITY',
+              message: 'Every examination slot is in use.',
+              limit: {
+                scope: 'global',
+                name: 'examination_slots',
+                store: 'database',
+                limit: 2,
+                windowSeconds: 0,
+              },
+              retryAfterSeconds: RECOVERY_RETRY_AFTER_S,
+            },
+            requestId: 'gate-capacity',
+          },
+          { 'retry-after': String(RECOVERY_RETRY_AFTER_S) },
+        );
+      }
+      if (recovery.posts.length === 2) {
+        return answer(202, examinationWithStatus(body.patientId, 'RUNNING'));
+      }
+      return answer(200, examinationWithStatus(body.patientId, 'ABORTED_TIMEOUT', 'time_limit'));
+    }
+    if (
+      recovery !== null &&
+      pathname === `/examinations/${EXAM_ID}` &&
+      request.method() === 'GET'
+    ) {
+      recovery.gets.push(Date.now());
+      const view =
+        recovery.gets.length === 1
+          ? examinationWithStatus(PATIENT_IDS[2], 'RUNNING')
+          : examinationWithStatus(PATIENT_IDS[2], 'INTERRUPTED', 'lease_expired');
+      return route.fulfill({
+        status: 200,
+        headers: cors,
+        contentType: 'application/json',
+        body: JSON.stringify(view),
       });
     }
     if (request.method() === 'POST' && pathname === '/examinations') {
@@ -965,6 +1035,128 @@ async function checkCare(page) {
   await page.setViewportSize({ width: 1280, height: 800 });
 }
 
+/** Polls `predicate` in the page until true or `timeoutMs`; returns the last value. */
+async function eventually(page, predicate, timeoutMs) {
+  return page
+    .waitForFunction(predicate, null, { timeout: timeoutMs, polling: 100 })
+    .then(() => true)
+    .catch(() => false);
+}
+
+/**
+ * Task 3.14: 503 CAPACITY notice with a retry gated by Retry-After, a 202 that is polled
+ * every 1.5 s until INTERRUPTED, then a terminal ABORTED_TIMEOUT that is never polled.
+ */
+async function checkRecovery(page, recovery) {
+  const workspace = page.getByTestId('patient-workspace');
+  await workspace.waitFor({ timeout: 10_000 }).catch(() => undefined);
+  check((await workspace.count()) === 1, 'recovery: the workspace of the restored Patient is open');
+
+  await page.getByRole('button', { name: 'Begin Examination' }).click();
+  const limit = page.getByTestId('limit-notice');
+  await limit.waitFor({ timeout: 10_000 }).catch(() => undefined);
+  const limitText = await text(limit);
+  check(
+    limitText.includes('FACILITY AT CAPACITY') &&
+      limitText.includes('Every examination slot of the facility is in use.'),
+    `503 CAPACITY shows the themed capacity notice ("${limitText.slice(0, 80)}")`,
+  );
+  const retry = page.getByTestId('limit-retry');
+  check(await retry.isDisabled(), 'the capacity retry is disabled before Retry-After');
+  check(
+    await page.getByRole('button', { name: 'Begin Examination' }).isDisabled(),
+    'Begin Examination also waits for Retry-After',
+  );
+  const enabled = await eventually(
+    page,
+    () => {
+      const button = document.querySelector('[data-testid="limit-retry"]');
+      return button !== null && !button.hasAttribute('disabled');
+    },
+    RECOVERY_RETRY_AFTER_S * 1000 + 3000,
+  );
+  check(enabled, 'the capacity retry becomes available after Retry-After');
+  check(recovery.posts.length === 1, 'no automatic retry loop after a 503 CAPACITY');
+
+  await retry.click();
+  const pollNotice = page.getByTestId('poll-notice');
+  await pollNotice.waitFor({ timeout: 5_000 }).catch(() => undefined);
+  const pollText = await text(pollNotice);
+  check(
+    pollText.includes('EXAMINATION RUNNING'),
+    `a 202 RUNNING view shows the status-check notice ("${pollText.slice(0, 60)}")`,
+  );
+  const stopped = page.getByTestId('examination-stopped');
+  const interrupted = await eventually(
+    page,
+    () =>
+      (document.querySelector('[data-testid="examination-stopped"]')?.textContent ?? '').includes(
+        'EXAMINATION INTERRUPTED',
+      ),
+    10_000,
+  );
+  check(interrupted, 'polling reaches the INTERRUPTED view');
+  check(
+    recovery.posts.length === 2 && recovery.gets.length === 2,
+    `one 202, then two status checks (posts ${recovery.posts.length}, gets ${recovery.gets.length})`,
+  );
+  const gap = recovery.gets.length === 2 ? recovery.gets[1] - recovery.gets[0] : 0;
+  check(gap >= 1400, `status checks are about 1.5 s apart (${gap} ms)`);
+  const notice = await text(stopped);
+  check(
+    notice.includes('2 completed, 1 not executed.') &&
+      notice.includes('The facility restarted or lost contact') &&
+      notice.includes('were kept below'),
+    'the interrupted notice shows counts, a plain reason and that results were kept',
+  );
+  check(!notice.includes('lease_expired'), 'the raw abort reason is not shown');
+  const rows = page.getByTestId('result-row');
+  check((await rows.count()) === 4, 'completed results stay visible after the interruption');
+  let notExecutedWithoutClass = 0;
+  for (let i = 0; i < (await rows.count()); i += 1) {
+    const row = rows.nth(i);
+    if ((await text(row.getByTestId('result-status'))) !== 'NOT EXECUTED') continue;
+    if ((await row.getByTestId('class-chip').count()) === 0) notExecutedWithoutClass += 1;
+  }
+  check(notExecutedWithoutClass === 1, 'the NOT EXECUTED row shows no class');
+  const live = await text(page.getByTestId('live-region'));
+  check(live.startsWith('EXAMINATION INTERRUPTED'), `the live region announces it ("${live}")`);
+  const getsAtStop = recovery.gets.length;
+  await page.waitForTimeout(3500);
+  check(recovery.gets.length === getsAtStop, 'no status check after the terminal status');
+
+  await page.getByTestId('new-examination').click();
+  const aborted = await eventually(
+    page,
+    () =>
+      (document.querySelector('[data-testid="examination-stopped"]')?.textContent ?? '').includes(
+        'EXAMINATION ABORTED: TIME LIMIT EXCEEDED',
+      ),
+    10_000,
+  );
+  check(aborted, 'Start a new Examination shows EXAMINATION ABORTED: TIME LIMIT EXCEEDED');
+  check(
+    recovery.posts.length === 3 && new Set(recovery.posts).size === 3,
+    'each user start sends a new clientRequestId',
+  );
+  await page.waitForTimeout(2000);
+  check(recovery.gets.length === getsAtStop, 'a terminal 200 is never polled');
+
+  const polite = await page.locator('[aria-live="polite"]').count();
+  check(polite === 1, `recovery: exactly one polite aria-live region (found ${polite})`);
+  const body = (await page.locator('body').innerText()) ?? '';
+  check(!/\breal\b/i.test(body), 'the recovery notices do not use the word "real"');
+  await page.setViewportSize({ width: 360, height: 800 });
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  check(
+    overflow <= 0,
+    `recovery notices: no horizontal scroll at 360 px (overflow ${overflow} px)`,
+  );
+  await page.setViewportSize({ width: 1280, height: 800 });
+}
+
 async function run() {
   const skipBuild = process.env.GATE_SKIP_BUILD === '1';
   if (!skipBuild && !runBuild()) return;
@@ -996,6 +1188,15 @@ async function run() {
       checkFacility(page, tokens),
     );
     await awake.close();
+
+    const recoveryContext = await browser.newContext({ javaScriptEnabled: true });
+    await recordCspViolations(recoveryContext);
+    const recovery = { posts: [], gets: [] };
+    await routeApi(recoveryContext, { awake: true, recovery });
+    await checkPage(recoveryContext, baseUrl, `/?patient=${PATIENT_IDS[2]}`, (page) =>
+      checkRecovery(page, recovery),
+    );
+    await recoveryContext.close();
 
     const reduced = await browser.newContext({ reducedMotion: 'reduce' });
     await recordCspViolations(reduced);
