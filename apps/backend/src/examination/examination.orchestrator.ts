@@ -29,7 +29,8 @@
 //   with the completed results kept and the other TestCases counted as not executed.
 //   Leases are released with their owner token in `finally`, and all timers are cleared.
 // - Database writes are not raced (an abandoned write could commit after finalization).
-//   The per-TestCase transaction only commits while the Examination is still RUNNING.
+//   The TestCase persistence and per-TestCase transactions only commit while the
+//   Examination is still RUNNING.
 // - The handler never listens to the client socket `close` event: a disconnect does not
 //   cancel the work (Req 7.12). Every persisted time is database `now()`.
 // - Per-Session execution quota (task 3.6, Req 11.4 to 11.6): after the orphan interruption
@@ -439,13 +440,11 @@ export class ExaminationOrchestrator {
       if (job === null) throw new JobSlotUnavailable();
       run.addJobLease(job);
 
-      await this.prisma.$transaction([
-        this.prisma.testCase.createMany({
-          data: generation.testCases.map((tc) => testCaseData(tc, { sessionId, examinationId })),
-        }),
-        exactPayloadStatement(this.prisma, generation.testCases),
-        this.prisma.examination.update({
-          where: { id: examinationId },
+      await this.prisma.$transaction(async (tx) => {
+        // Commit only while RUNNING: a process that stalled past its lease must not write
+        // into an Examination that was interrupted meanwhile (task 3.16 restart drill).
+        const updated = await tx.examination.updateMany({
+          where: { id: examinationId, status: 'RUNNING' },
           data: {
             genSource: generation.source,
             fallbackReason: generation.fallbackReason,
@@ -455,9 +454,13 @@ export class ExaminationOrchestrator {
             plannedCount: generation.testCases.length,
             jobLeaseId: job.id,
           },
-          select: { id: true },
-        }),
-      ]);
+        });
+        if (updated.count === 0) throw new NoLongerRunning();
+        await tx.testCase.createMany({
+          data: generation.testCases.map((tc) => testCaseData(tc, { sessionId, examinationId })),
+        });
+        await exactPayloadStatement(tx, generation.testCases);
+      }, TX_OPTIONS);
 
       for (const testCase of generation.testCases) {
         run.signal.throwIfAborted();

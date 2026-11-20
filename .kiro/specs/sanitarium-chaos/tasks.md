@@ -487,7 +487,7 @@ Hard rules of the plan: the deployed journey must work end to end with fallbacks
     - **Property 35: The polling controller polls only while RUNNING and backs off**
     - **Validates: Requirements 29.7, 29.8, 29.9**
 
-  - [ ] 3.16 Integration drills
+  - [x] 3.16 Integration drills
     - Jest and Supertest tests against real PostgreSQL: Examination exceeding the cap is aborted and lease released; renewing lease survives past the TTL; non-renewed lease reclaimed after the TTL by DB time; former owner cannot renew; concurrent acquisition never exceeds slots (Req 32.10). Simulated restart drill: running Examination becomes `INTERRUPTED`, counters and leases persist, only the in-memory window resets, each rejection response exposes its store (Req 32.11). CORS headers on 401/413/429/503 responses; limit metadata shape.
     - _Requirements: 32.2, 32.10, 32.11, 38.7, 38.19, 38.23, 38.25_
     - _Design: 8.4_
