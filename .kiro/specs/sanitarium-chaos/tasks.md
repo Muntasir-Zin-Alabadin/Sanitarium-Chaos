@@ -470,7 +470,7 @@ Hard rules of the plan: the deployed journey must work end to end with fallbacks
     - **Property 21: Activity and expiry follow database time**
     - **Validates: Requirements 3.2, 3.3, 3.6, 3.7, 25.3**
 
-  - [ ] 3.12 Write property test for Property 22: Cleanup never deletes active Sessions and respects its bounds
+  - [x] 3.12 Write property test for Property 22: Cleanup never deletes active Sessions and respects its bounds
     - **Property 22: Cleanup never deletes active Sessions and respects its bounds**
     - **Validates: Requirements 4.2, 4.3, 4.5, 4.7, 20.4**
 

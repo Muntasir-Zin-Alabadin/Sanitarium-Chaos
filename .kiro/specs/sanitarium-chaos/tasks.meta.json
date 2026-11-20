@@ -99,6 +99,10 @@
     "3.11 Write property test for Property 21: Activity and expiry follow database time": {
       "status": "passed",
       "lastRunTimestamp": 1795214863338
+    },
+    "3.12 Write property test for Property 22: Cleanup never deletes active Sessions and respects its bounds": {
+      "status": "passed",
+      "lastRunTimestamp": 1795215170044
     }
   },
   "executionHistory": {
