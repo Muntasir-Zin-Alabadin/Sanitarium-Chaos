@@ -313,7 +313,7 @@ Hard rules of the plan: the deployed journey must work end to end with fallbacks
     - **Property 3: Expected outcomes come only from Outcome_Rules**
     - **Validates: Requirements 5.7, 8.9, 8.10, 8.11, 8.12, 10.8, 14.8**
 
-  - [ ] 2.16 ExaminationOrchestrator and endpoints (synchronous)
+  - [x] 2.16 ExaminationOrchestrator and endpoints (synchronous)
     - Implement `POST /examinations` (`{patientId, clientRequestId}`; 200 terminal or 202 RUNNING for the same `clientRequestId`), `GET /examinations/:id`, `POST /examinations/:id/continue`, `GET /patients/:patientId/examinations?limit=`: idempotency lookup, insert RUNNING (unique-running index gives 409 `EXAMINATION_IN_PROGRESS`), Baseline, `matchesExpectedBaseline` (BASELINE_FAILED), generation via TestGenerator, persist TestCases, execute and classify each, persist results and findings, finalize COMPLETED. Handler ignores client socket close.
     - Leases, deadlines and quotas are added in Phase 3 on this same orchestrator.
     - Integration tests with the DB: full run for each seed, baseline mismatch, idempotent `clientRequestId`, 409.

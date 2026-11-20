@@ -108,3 +108,8 @@ Concepts learned while building Sanitarium Chaos. Newest at the bottom. Add an e
 **Name-based ids.** A uuid v5 is a SHA-1 hash of a namespace plus a name, so the same Examination and category always give the same TestCase id. It is about 15 lines with `node:crypto`, checked against published test vectors, so no new package was needed.
 **Copy, don't share.** The real seeds build their test payloads by spreading the baseline, which shares nested objects. The Fallback_Generator deep-copies every payload; Property 2 scribbles into every generated payload and checks the baseline is still unchanged.
 **Check that a property test tests something.** Property 1 first passed only half its job: its generator almost never produced a fully valid AI set. A counter of the result types it saw caught that, and the generator was fixed before the test was trusted.
+
+## 2026-11-21: task 2.16
+
+**Let the database settle races.** Two safety rules for starting an Examination are unique indexes, not application checks: one on (Session, clientRequestId) and one that allows a single RUNNING Examination per Patient. When three identical requests arrive at once, one insert wins. The others see the unique violation, look up the winner's row and return it (200 if finished, 202 if still running). A second clientRequestId gets 409 `EXAMINATION_IN_PROGRESS`.
+**A client disconnect does not stop the work.** The handler never listens for the socket `close` event. The test holds a row lock from a second connection so the request is parked mid-way, drops the client connection, releases the lock, and then checks that the Examination still finishes with all nine findings.

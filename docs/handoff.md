@@ -1,6 +1,6 @@
 # Handoff (project memory)
 
-Dated 2026-11-20. Read this first in a new session. Never print or copy values from `apps/backend/.env`.
+Dated 2026-11-21. Read this first in a new session. Never print or copy values from `apps/backend/.env`.
 
 Also know about `docs/learning-log.md`: the running log of concepts the user has learned (newest at the bottom).
 
@@ -71,7 +71,7 @@ Also know about `docs/learning-log.md`: the running log of concepts the user has
 
 ## Phase 2 status
 
-- Done: 2.1 to 2.15 (2026-11-20). 2.1 to 2.5: Unit tests, Property 13 (unit, 100 runs) and Property 14 (integration against PostgreSQL 16, 100 runs) pass. No seed/design mismatch was found: all 27 rows of design 3.5.6 match the seeds in both states.
+- Done: 2.1 to 2.16 (2.16 on 2026-11-21). 2.1 to 2.5: Unit tests, Property 13 (unit, 100 runs) and Property 14 (integration against PostgreSQL 16, 100 runs) pass. No seed/design mismatch was found: all 27 rows of design 3.5.6 match the seeds in both states.
 - 2.1: `simulate(seed, payload, treatmentState)` in `apps/backend/src/demo-lab/sim-engine.ts`. Pure and total over any value; returns `SimOutcome { status, body, flatline, stackTrace, matchedVulnerabilityId }`. Response bodies: validation 400 `{ error: 'VALIDATION_FAILED', details: [{ field, message }] }` (field `body` for a non-object body), 413 `{ error: 'PAYLOAD_TOO_LARGE', message }`, 401 `{ error: 'INVALID_CREDENTIALS', message }`, leak 400 `{ error: 'DATABASE_ERROR', detail }`. Exported `triggerMatches(seed, payload)` too.
 - 2.3: port `apps/backend/src/execution/executor.port.ts` (`Executor`, `ExecutionRequest`, `PatientRef`, `ExecutionResultDraft` = `ExecutionResult` minus `id`, `examinationId`, `testCaseId`, `createdAt`). `DemoLabExecutor` (`src/demo-lab/demo-lab.executor.ts`, provided and exported by `DemoLabModule`) reads `treatment_state` scoped by `patientId` and `sessionId` with `withDbRetry` on every call, throws `TreatmentStateNotFoundError` for a Patient outside the Session and `signal.reason` if the signal is already aborted. It records header `content-type: application/json; charset=utf-8`, and truncates the body to 8 KB and the stack to 4 KB with `truncateUtf8` (`src/execution/truncate.ts`). The orchestrator (2.16) adds ids and `createdAt` when it persists the draft.
 - 2.5: `src/demo-lab/seed-results.test.ts`. Since 2.7 it also asserts `classify(...)` equals the design class of every row in both states, and the count of non-VALID_REJECTION findings per Patient (3 untreated, 2 treated, design 3.5.6).
@@ -81,6 +81,22 @@ Also know about `docs/learning-log.md`: the running log of concepts the user has
 - 2.10: `fallbackTests(seed, examinationId)` in `src/generation/fallback-generator.ts`; ids from `uuidV5` (`src/generation/uuid-v5.ts`, node:crypto SHA-1, checked against the Python-docs and `www.example.com` DNS vectors; no uuid package). Payloads deep-copied with `cloneJson`.
 - 2.12: `acceptAiTests(raw, seed, examinationId)` in `src/generation/accept-ai-tests.ts` returns `{ testCases, source (AI_GENERATED | MIXED | DETERMINISTIC_FALLBACK), fallbackReason, discards [{ ordinal, reason }] }` (matches `GenerationView`). Strict schemas in `src/generation/raw-tests.schema.ts`. `TestGenerator` (`src/generation/test-generator.ts`, `GenerationModule`) returns the fallback with `NOT_CONFIGURED`; `GenerationModule` is not imported by AppModule yet (2.16 does). `labelForGenSource` added to contracts.
 - Note for 2.16: TestCase payloads can carry an own `__proto__` key (kept for exact replay). Zod record parsing drops that key, so persist the object returned by the generator, not a `TestCase.parse` copy; use `TestCase.safeParse` only as a check.
+
+- 2.16 done (2026-11-21). `ExaminationOrchestrator` (`src/examination/examination.orchestrator.ts`), `ExaminationViewService`, `ExaminationsController`, `ExaminationModule` (imported by AppModule; imports SessionModule, DemoLabModule, GenerationModule). Endpoints: `POST /examinations` (200 terminal, 202 RUNNING on a repeated clientRequestId), `GET /examinations/:id`, `POST /examinations/:id/continue` (EmptyBodyDto), `GET /patients/:patientId/examinations?limit=1..10`. DTOs in `src/http/dto/examination.dto.ts`; `isUniqueViolation` in `src/prisma/prisma-errors.ts`; `executionResultData` / `toExecutionResultView` in `src/execution/execution-result.mapper.ts`; pure `matchesExpectedBaseline` in `src/examination/baseline-match.ts` (Verify Cure 2.23 reuses it). TestCases are persisted from the generator's own objects (own `__proto__` keys survive in the DB); views are parsed with the strict contracts schema, so responses drop that key.
+  - Phase 3 seams (not built): orphan interruption, quota, EXAMINATION and JOB leases attach in `start`/`insertRunning`; EXAM_MAX_MS / JOB_MAX_MS abort the `AbortController` in `runPipeline`.
+  - Property 20 now also covers `POST /examinations` (A's Patient id), `GET /patients/:id/examinations`, `GET /examinations/:id` and `POST /examinations/:id/continue` (A's Examination id); each case runs one Examination for A. Still to add: Finding endpoints, treatment and reset.
+  - Integration tests: `test/integration/examination.int.test.ts` (full run per seed vs design 3.5.6 classes, BASELINE_FAILED then continue, idempotency 200/202, 409, client disconnect, 400/404/401 inputs). First run after `db:local:up` once failed two old suites with P1001 during migrate (container just started); the rerun was green.
+
+## Decisions to review (task 2.16)
+
+1. Contracts `ExaminationView.generation` and `.baseline` are now optional: `generation` is absent before generation ran (RUNNING snapshot, BASELINE_FAILED), `baseline` only in a RUNNING snapshot taken before the baseline row exists.
+2. An unexpected error during the pipeline marks the Examination INTERRUPTED (`abort_reason = internal_error`, not-executed count kept) and returns 200 with that view instead of 500.
+3. Continue reuses the same Examination row: BASELINE_FAILED goes back to RUNNING (finishedAt cleared), the stored baseline stays, then generation and execution run. Continue on RUNNING gives 409 `EXAMINATION_IN_PROGRESS`; on any other terminal status 409 `NOT_BASELINE_FAILED`.
+4. The RUNNING insert and the continue transition lock the Patient's `treatment_state` row (`FOR UPDATE`), the same lock Apply Treatment and Reset will take (design 3.8).
+5. A unique violation on insert whose clientRequestId row cannot be found is reported as 409 `EXAMINATION_IN_PROGRESS` (the running-per-Patient index fired).
+6. `POST /examinations` and continue call `SessionService.touch` after the run (Req 3.5 activity).
+7. Deterministic observation text: "The {category} test received status {status}; expected {a client error (4xx) | no server error (below 500)}." plus " A simulated fault (flatline) was recorded." when flatline.
+8. `GENERIC_MESSAGES` also gained `TREATMENT_NOT_APPLICABLE` ahead of the treatment task.
 
 ## Decisions to review (tasks 2.6 to 2.15)
 
@@ -129,7 +145,7 @@ Chosen as the most conservative spec-consistent option; change if you disagree.
 
 ## Next
 
-2.16 (ExaminationOrchestrator and endpoints). Still open in Phase 1: 1.20 to 1.22 (Render deployment of both services, cold start, Phase 1 gate). They need the user: Render dashboard and Static Site setup, env vars (`NEXT_PUBLIC_API_BASE_URL`, `FRONTEND_ORIGIN`), and checking the deployed URLs.
+2.17. Still open in Phase 1: 1.20 to 1.22 (Render deployment of both services, cold start, Phase 1 gate). They need the user: Render dashboard and Static Site setup, env vars (`NEXT_PUBLIC_API_BASE_URL`, `FRONTEND_ORIGIN`), and checking the deployed URLs.
 
 ## Environment
 

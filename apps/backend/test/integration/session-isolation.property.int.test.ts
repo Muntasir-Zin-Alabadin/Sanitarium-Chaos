@@ -1,9 +1,9 @@
-// Property 20 against PostgreSQL 16 (task 1.15; design 4.1, 9; Req 20.1, 20.2).
-// Each case creates two fresh Sessions A and B.
+// Property 20 against PostgreSQL 16 (tasks 1.15, 2.16; design 4.1, 9; Req 20.1, 20.2).
+// Each case creates two fresh Sessions A and B; A runs one Examination.
 //
-// Scope note: Patients are the only Session-owned resources with endpoints so far.
-// Examination and Finding endpoints (Phase 2) must be added to ID_ENDPOINTS when they land.
-import { randomBytes } from 'node:crypto';
+// Scope note: Patient and Examination endpoints are covered. Finding endpoints (autopsy,
+// verify-cure) and Patient treatment and reset must be added to ID_ENDPOINTS when they land.
+import { randomBytes, randomUUID } from 'node:crypto';
 import fc from 'fast-check';
 import request from 'supertest';
 import { PrismaService } from '../../src/prisma/prisma.service';
@@ -13,8 +13,21 @@ import { createTestApp, type TestApp } from '../helpers/testing-module';
 const HEADER = 'X-Session-Token';
 
 /** Every endpoint that takes a Session-owned identifier. */
-const ID_ENDPOINTS = ['getPatient', 'admitPatient'] as const;
+const ID_ENDPOINTS = [
+  'getPatient',
+  'admitPatient',
+  'startExamination',
+  'listExaminations',
+  'getExamination',
+  'continueExamination',
+] as const;
 type IdEndpoint = (typeof ID_ENDPOINTS)[number];
+
+/** Endpoints whose identifier is an Examination id; the others take a Patient id. */
+const EXAMINATION_ID_ENDPOINTS: ReadonlySet<IdEndpoint> = new Set([
+  'getExamination',
+  'continueExamination',
+]);
 
 /** Endpoints with no identifier, called with B's token: they must return none of A's data. */
 const LIST_ENDPOINTS = ['getSession', 'listPatients', 'resumeSession'] as const;
@@ -57,9 +70,24 @@ describeWithDatabase('Property 20 (Session isolation)', () => {
   }
 
   function callWithId(endpoint: IdEndpoint, token: string, id: string): request.Test {
-    return endpoint === 'getPatient'
-      ? request(testApp.server).get(`/patients/${id}`).set(HEADER, token)
-      : request(testApp.server).post(`/patients/${id}/admit`).set(HEADER, token).send({});
+    const server = testApp.server;
+    switch (endpoint) {
+      case 'getPatient':
+        return request(server).get(`/patients/${id}`).set(HEADER, token);
+      case 'admitPatient':
+        return request(server).post(`/patients/${id}/admit`).set(HEADER, token).send({});
+      case 'startExamination':
+        return request(server)
+          .post('/examinations')
+          .set(HEADER, token)
+          .send({ patientId: id, clientRequestId: randomUUID() });
+      case 'listExaminations':
+        return request(server).get(`/patients/${id}/examinations`).set(HEADER, token);
+      case 'getExamination':
+        return request(server).get(`/examinations/${id}`).set(HEADER, token);
+      case 'continueExamination':
+        return request(server).post(`/examinations/${id}/continue`).set(HEADER, token).send({});
+    }
   }
 
   function callList(endpoint: ListEndpoint, token: string): request.Test {
@@ -95,7 +123,12 @@ describeWithDatabase('Property 20 (Session isolation)', () => {
           const own = await callWithId('admitPatient', a.token, target);
           expect(own.status).toBe(200);
         }
-        const aIds = [a.sessionId, ...a.patientIds];
+        const exam = await callWithId('startExamination', a.token, target);
+        expect(exam.status).toBe(200);
+        const examinationId = (exam.body as { id: string }).id;
+        const idFor = (endpoint: IdEndpoint): string =>
+          EXAMINATION_ID_ENDPOINTS.has(endpoint) ? examinationId : target;
+        const aIds = [a.sessionId, ...a.patientIds, examinationId];
         const expectNoDataOfA = (res: request.Response): void => {
           for (const id of aIds) {
             expect(res.text).not.toContain(id);
@@ -104,7 +137,7 @@ describeWithDatabase('Property 20 (Session isolation)', () => {
         };
 
         for (const endpoint of c.idCalls) {
-          const res = await callWithId(endpoint, b.token, target);
+          const res = await callWithId(endpoint, b.token, idFor(endpoint));
           expect(res.status).toBe(404);
           expect(errorOf(res)).toMatchObject({ code: 'NOT_FOUND' });
           // Identical to an identifier that exists nowhere.
@@ -124,7 +157,12 @@ describeWithDatabase('Property 20 (Session isolation)', () => {
         // A still sees its own Patient: the 404 came from scoping, not from a missing row.
         const own = await callWithId('getPatient', a.token, target);
         expect(own.status).toBe(200);
+        const ownExam = await callWithId('getExamination', a.token, examinationId);
+        expect(ownExam.status).toBe(200);
+        // B's rejected calls created no Examination in either Session.
+        expect(await db().prisma.examination.count({ where: { sessionId: b.sessionId } })).toBe(0);
+        expect(await db().prisma.examination.count({ where: { sessionId: a.sessionId } })).toBe(1);
       }),
     );
-  }, 180_000);
+  }, 600_000);
 });

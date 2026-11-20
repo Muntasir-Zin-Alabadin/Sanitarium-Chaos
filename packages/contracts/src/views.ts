@@ -119,11 +119,13 @@ export const ExaminationView = z
     startedAt: IsoDateTime,
     finishedAt: IsoDateTime.optional(),
     abortReason: z.string().max(80).optional(),
-    generation: GenerationView,
+    // Absent until test generation ran: a RUNNING snapshot (202) or BASELINE_FAILED.
+    generation: GenerationView.optional(),
     plannedCount: NonNegativeInt,
     executedCount: NonNegativeInt,
     notExecutedCount: NonNegativeInt,
-    baseline: ExecutionResult,
+    // Absent only in a RUNNING snapshot taken before the Baseline_Test was persisted.
+    baseline: ExecutionResult.optional(),
     testCases: z.array(TestCase).max(DEFAULT_LIMITS.testCasesMax),
     results: z.array(ExecutionResult).max(DEFAULT_LIMITS.testCasesMax),
     findings: z.array(FindingView).max(DEFAULT_LIMITS.testCasesMax),

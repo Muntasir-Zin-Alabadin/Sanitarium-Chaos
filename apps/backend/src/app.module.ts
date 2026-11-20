@@ -2,6 +2,7 @@ import { type DynamicModule, Module } from '@nestjs/common';
 import type { DestinationStream } from 'pino';
 import { AppController } from './app.controller';
 import { type AppConfig, AppConfigModule } from './config/app-config';
+import { ExaminationModule } from './examination/examination.module';
 import { HealthModule } from './health/health.module';
 import { createRootLogger } from './logging/logger';
 import { AppLoggingModule } from './logging/logging.module';
@@ -27,6 +28,7 @@ export class AppModule {
         HealthModule,
         SessionModule,
         PatientsModule,
+        ExaminationModule,
       ],
       controllers: [AppController],
     };
