@@ -75,6 +75,10 @@
     "2.26 Write property test for Property 9: Replay uses the stored Original_Payload": {
       "status": "passed",
       "lastRunTimestamp": 1795180877328
+    },
+    "2.29 Write property test for Property 38: Untrusted text renders as text": {
+      "status": "passed",
+      "lastRunTimestamp": 1795182657643
     }
   },
   "executionHistory": {

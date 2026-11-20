@@ -373,11 +373,11 @@ Hard rules of the plan: the deployed journey must work end to end with fallbacks
     - _Requirements: 7.9, 7.10, 8.5, 12.6, 14.4, 16.5, 27.3, 28.2, 37.3, 37.4_
     - _Design: 4.3.2, 4.3.3_
 
-  - [ ] 2.28 Write property test for Property 15: Labels depend only on the recorded Execution_Mode
+  - [x] 2.28 Write property test for Property 15: Labels depend only on the recorded Execution_Mode
     - **Property 15: Labels depend only on the recorded Execution_Mode**
     - **Validates: Requirements 12.6, 37.3, 37.4**
 
-  - [ ] 2.29 Write property test for Property 38: Untrusted text renders as text
+  - [x] 2.29 Write property test for Property 38: Untrusted text renders as text
     - **Property 38: Untrusted text renders as text**
     - **Validates: Requirements 16.5**
 

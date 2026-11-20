@@ -71,7 +71,7 @@ Also know about `docs/learning-log.md`: the running log of concepts the user has
 
 ## Phase 2 status
 
-- Done: 2.1 to 2.27 (2.16 to 2.27 on 2026-11-21). 2.1 to 2.5: Unit tests, Property 13 (unit, 100 runs) and Property 14 (integration against PostgreSQL 16, 100 runs) pass. No seed/design mismatch was found: all 27 rows of design 3.5.6 match the seeds in both states.
+- Done: 2.1 to 2.29 (2.16 to 2.29 on 2026-11-21). 2.1 to 2.5: Unit tests, Property 13 (unit, 100 runs) and Property 14 (integration against PostgreSQL 16, 100 runs) pass. No seed/design mismatch was found: all 27 rows of design 3.5.6 match the seeds in both states.
 - 2.1: `simulate(seed, payload, treatmentState)` in `apps/backend/src/demo-lab/sim-engine.ts`. Pure and total over any value; returns `SimOutcome { status, body, flatline, stackTrace, matchedVulnerabilityId }`. Response bodies: validation 400 `{ error: 'VALIDATION_FAILED', details: [{ field, message }] }` (field `body` for a non-object body), 413 `{ error: 'PAYLOAD_TOO_LARGE', message }`, 401 `{ error: 'INVALID_CREDENTIALS', message }`, leak 400 `{ error: 'DATABASE_ERROR', detail }`. Exported `triggerMatches(seed, payload)` too.
 - 2.3: port `apps/backend/src/execution/executor.port.ts` (`Executor`, `ExecutionRequest`, `PatientRef`, `ExecutionResultDraft` = `ExecutionResult` minus `id`, `examinationId`, `testCaseId`, `createdAt`). `DemoLabExecutor` (`src/demo-lab/demo-lab.executor.ts`, provided and exported by `DemoLabModule`) reads `treatment_state` scoped by `patientId` and `sessionId` with `withDbRetry` on every call, throws `TreatmentStateNotFoundError` for a Patient outside the Session and `signal.reason` if the signal is already aborted. It records header `content-type: application/json; charset=utf-8`, and truncates the body to 8 KB and the stack to 4 KB with `truncateUtf8` (`src/execution/truncate.ts`). The orchestrator (2.16) adds ids and `createdAt` when it persists the draft.
 - 2.5: `src/demo-lab/seed-results.test.ts`. Since 2.7 it also asserts `classify(...)` equals the design class of every row in both states, and the count of non-VALID_REJECTION findings per Patient (3 untreated, 2 treated, design 3.5.6).
@@ -115,6 +115,8 @@ Also know about `docs/learning-log.md`: the running log of concepts the user has
   - Admit now also calls `POST /patients/:id/admit` and stores the returned PatientView (decision 1.17-1.19 #8 resolved). A `?patient=` restore does not call admit.
   - No jsdom or Testing Library is installed, so tests cover the pure view-model and the actions (with `createApiClient` over a fake fetch); fixture `src/lib/examination/__fixtures__/examination.ts`. The export gate (64 checks) now answers admit and `POST /examinations` with a synthetic COMPLETED view and checks labels, NOT EXECUTED, class chip text, body as text, telemetry line, the live region, the word "real" and no horizontal scroll at 360 px.
   - Not done here: 202 polling and timeout re-send (3.14), large EKG and Watcher (Phase 5), Autopsy/treatment/Verify Cure panels and BEFORE RESET markers (2.30).
+
+- 2.28 and 2.29 done (2026-11-21). Properties 15 and 38 pass (100 runs each), no bug found. Both render the actual components with `react-dom/server` `renderToStaticMarkup` in the Node Jest environment (no jsdom, no new dependency); helper `renderMarkup` (fresh Emotion cache per render), `escapeHtmlText` oracle and `unescapeHtmlText` in `src/components/examination/__fixtures__/static-markup.tsx`. Property 15 (`execution-mode-label.property.test.tsx`) checks `labelForExecutionMode`, `resultRows` and the rendered Mode cells against a literal label table, with other fields, decoy label fields and env vars varied. Property 38 (`untrusted-text.property.test.tsx`) renders `ExecutionResultsView` plus `FindingsList` with generated strings and with placeholders and requires the markup to equal the placeholder markup with each placeholder replaced by its escaped string. Reuse this pattern for the 2.30 panels (Autopsy text, code compare).
 
 ## Decisions to review (task 2.27)
 
@@ -221,7 +223,7 @@ Chosen as the most conservative spec-consistent option; change if you disagree.
 
 ## Next
 
-2.28 (Property 15: labels depend only on the recorded Execution_Mode). Still open in Phase 1: 1.20 to 1.22 (Render deployment of both services, cold start, Phase 1 gate). They need the user: Render dashboard and Static Site setup, env vars (`NEXT_PUBLIC_API_BASE_URL`, `FRONTEND_ORIGIN`), and checking the deployed URLs.
+2.30 (frontend Autopsy, treatment, reset and Verify Cure panels). Still open in Phase 1: 1.20 to 1.22 (Render deployment of both services, cold start, Phase 1 gate). They need the user: Render dashboard and Static Site setup, env vars (`NEXT_PUBLIC_API_BASE_URL`, `FRONTEND_ORIGIN`), and checking the deployed URLs.
 
 ## Environment
 
