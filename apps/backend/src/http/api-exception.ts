@@ -39,6 +39,10 @@ export const GENERIC_MESSAGES = {
   RATE_LIMITED: 'Too many requests. Try again later.',
   SESSION_EXECUTION_QUOTA:
     'The execution quota of this session is used up. Try again after the quota window resets.',
+  SESSION_CREATION_RATE: 'Too many new sessions were started recently. Try again shortly.',
+  CAPACITY_SESSIONS: 'The facility has reached its active session limit. Try again later.',
+  CAPACITY_STORAGE:
+    'The facility storage is nearly full, so no new session can start. Try again later.',
   CAPACITY_EXAMINATION: 'All Examination slots are in use. Try again later.',
   CAPACITY_JOB: 'All execution job slots are in use. Try again later.',
   NOT_READY: 'The service is not ready. Try again later.',

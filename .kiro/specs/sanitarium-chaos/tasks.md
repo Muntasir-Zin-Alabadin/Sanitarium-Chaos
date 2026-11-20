@@ -444,7 +444,7 @@ Hard rules of the plan: the deployed journey must work end to end with fallbacks
     - _Requirements: 11.4, 11.5, 11.6, 25.1, 38.11_
     - _Design: 3.11, 4.1_
 
-  - [ ] 3.7 Session creation budget, active cap, storage guard, request window
+  - [x] 3.7 Session creation budget, active cap, storage guard, request window
     - Inside the create-Session transaction add the creation-rate count (10 per minute by DB time), `MAX_ACTIVE_SESSIONS`, and `DB_SIZE_GUARD_MB` check (resume path still works at capacity). Return 429 or 503 with `Retry-After` and `limit = { scope, name, store, limit, windowSeconds }` metadata.
     - Add the in-memory overall request window (120 per minute), exempting health routes, documented as best-effort.
     - _Requirements: 2.11, 25.3, 25.9, 38.1, 38.3, 38.8, 38.11, 38.21, 38.22, 38.25_

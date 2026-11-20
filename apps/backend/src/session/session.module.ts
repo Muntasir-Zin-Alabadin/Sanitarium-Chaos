@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { DemoLabModule } from '../demo-lab/demo-lab.module';
 import { ExecutionQuotaService } from './execution-quota.service';
-import { NoSessionCreationLimits, SESSION_CREATION_LIMITS } from './session-creation-limits';
+import { DatabaseSessionCreationLimits, SESSION_CREATION_LIMITS } from './session-creation-limits';
 import { SessionGuard } from './session.guard';
 import { SessionService } from './session.service';
 
@@ -15,7 +15,7 @@ import { SessionService } from './session.service';
   providers: [
     SessionService,
     ExecutionQuotaService,
-    { provide: SESSION_CREATION_LIMITS, useClass: NoSessionCreationLimits },
+    { provide: SESSION_CREATION_LIMITS, useClass: DatabaseSessionCreationLimits },
     { provide: APP_GUARD, useClass: SessionGuard },
   ],
   exports: [SessionService, ExecutionQuotaService],

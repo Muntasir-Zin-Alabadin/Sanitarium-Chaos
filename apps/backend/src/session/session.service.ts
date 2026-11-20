@@ -74,7 +74,7 @@ export class SessionService {
         const existingId = existing[0]?.id;
         if (existingId !== undefined) return { sessionId: existingId, created: false };
 
-        // 2. Creation budget, active cap and storage guard (task 3.7). Never writes.
+        // 2. Creation budget (429), active cap and storage guard (503). Never writes.
         await this.creationLimits.check(tx);
 
         // 3. Writes. Nothing below is retried (tech rules: retry only before writes).

@@ -6,6 +6,7 @@ import { ExaminationModule } from './examination/examination.module';
 import { FindingsModule } from './findings/findings.module';
 import { HealthModule } from './health/health.module';
 import { LeaseModule } from './lease/lease.module';
+import { RequestWindowModule } from './http/request-window';
 import { createRootLogger } from './logging/logger';
 import { AppLoggingModule } from './logging/logging.module';
 import { PatientsModule } from './patients/patients.module';
@@ -28,6 +29,7 @@ export class AppModule {
         AppConfigModule.forRoot(config),
         AppLoggingModule.forRoot(createRootLogger(config, options.logDestination)),
         PrismaModule.forRoot(),
+        RequestWindowModule.forRoot(),
         HealthModule,
         LeaseModule,
         SessionModule,

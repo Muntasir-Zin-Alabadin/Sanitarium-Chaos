@@ -1,7 +1,8 @@
 // HTTP setup shared by main.ts and the tests (design 2.5, 3.9, 9, 10; Req 23.3, 25.8,
-// 20.5). Order: CORS first (so every response, errors and health included, carries the
-// CORS headers), then the request id and access log, helmet, the 16 KB JSON body
-// parser, then Nest routing with the global ValidationPipe and error envelope filter.
+// 20.5, 38.3). Order: CORS first (so every response, errors and health included, carries
+// the CORS headers), then the request id and access log, helmet, the in-memory overall
+// request window (429, health exempt), the 16 KB JSON body parser, then Nest routing with
+// the global ValidationPipe and error envelope filter.
 import type { NestApplicationOptions } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DEFAULT_LIMITS } from '@sanitarium/contracts';
@@ -15,6 +16,7 @@ import { ROOT_LOGGER } from '../logging/logging.module';
 import { corsMiddleware } from './cors';
 import { ErrorEnvelopeFilter } from './error-envelope.filter';
 import { mapBodyParserError } from './error-mapping';
+import { REQUEST_WINDOW, type RequestWindow, requestWindowMiddleware } from './request-window';
 import { createValidationPipe } from './validation';
 
 /**
@@ -39,6 +41,8 @@ export function configureApp(app: NestExpressApplication, config: AppConfig): vo
   app.use(corsMiddleware(config.FRONTEND_ORIGIN));
   app.use(createHttpLogger(rootLogger));
   app.use(helmet());
+  // Best-effort in-memory window (resets on restart, not a security boundary); health exempt.
+  app.use(requestWindowMiddleware(app.get<symbol, RequestWindow>(REQUEST_WINDOW)));
   app.useBodyParser('json', { limit: DEFAULT_LIMITS.requestBodyMaxBytes });
   app.use(bodyParserErrors);
 

@@ -15,7 +15,7 @@ export const MIGRATION_HEAD_NONE = 'none';
 // Health endpoints (design 3.2.7, 3.10; Req 21.8, 21.9, 21.11, 24.5). No Session is
 // required. Both are exempt from the overall request window and are not Session
 // creation (Req 21.14, 38.8); SessionGuard skips them (`@PublicRoute()`), and the request
-// window limiter added later must skip `/health/*` too.
+// window middleware skips `/health/*` (`isHealthPath` in src/http/request-window.ts).
 @PublicRoute()
 @Controller('health')
 export class HealthController {

@@ -210,3 +210,24 @@ Measurements:
 - Recovery: fix forward with a new migration, or remove the failed record. Either delete the unfinished row (as in the drill) or run `prisma migrate resolve --rolled-back <name>`. Both need the direct connection, so run them from the Neon SQL editor; the development machine cannot reach port 5432.
 - If the failed migration partly applied changes, undo or complete them by hand before marking it rolled back.
 - Migrations must stay additive (expand, then contract): during a deploy the old and new versions share one database.
+
+## Global limits and restarts (task 3.7, Req 38.19, 38.22, 38.23)
+
+Where each global limit keeps its state, and what a Render restart does to it. Every rejection reports the store in `error.limit.store`.
+
+| Global limit                 | Store                                                                                                   | Survives Render restart | Protection after restart                                          |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------- | ----------------------- | ----------------------------------------------------------------- |
+| Concurrent Examination slots | Database lease rows                                                                                     | Yes                     | Slots held by live work stay held. Orphaned slots free after TTL. |
+| Active execution job slots   | Database lease rows                                                                                     | Yes                     | Same as above.                                                    |
+| Gemini requests per day      | Database counter (conditional upsert, task 3.8)                                                         | Yes                     | Daily cap unchanged.                                              |
+| Gemini requests per minute   | Database fixed-window counter (task 3.8)                                                                | Yes                     | Per-minute cap unchanged.                                         |
+| Session creation rate        | Database count of Sessions created in the last 60 s of database time, plus the active Session cap (200) | Yes                     | Creation budget unchanged.                                        |
+| Overall request rate         | Process memory (sliding 60 s window, one window per process)                                            | No (resets)             | Best-effort burst control only.                                   |
+
+Rejections:
+
+- `POST /sessions` for a token with no active Session: 429 `RATE_LIMITED` (`session_creation_rate`, `SESSION_CREATE_PER_MINUTE`, default 10), 503 `CAPACITY` (`active_sessions`, `MAX_ACTIVE_SESSIONS`, default 200) or 503 `CAPACITY` (`storage`, `pg_database_size` above `DB_SIZE_GUARD_MB`, default 800; `limit` is in MB). Checked inside the create transaction under the global advisory lock, after the resume lookup, so resuming an active Session is never rejected.
+- Any route except `/health/*`: 429 `RATE_LIMITED` (`overall_request_rate`, `store: memory`, `REQUEST_WINDOW_PER_MINUTE`, default 120). CORS preflights end before the window and are not counted.
+- Retry-After: the 503s send `RETRY_AFTER_SECONDS` (30). The creation-rate 429 sends the seconds until enough counted creations leave the 60 s window; the request-window 429 sends the seconds until its oldest admitted request leaves the window (both at least 1).
+
+The overall request window is **not a security boundary**. It resets on every restart and is shared by all clients, because trust proxy is off in P0 and the client IP cannot be read safely (D-19). Worst case after a restart: one additional window of overall requests (120) is admitted. No database-backed limit (Gemini per minute and per day, Session creation budget, active Session cap, storage guard, slot leases, per-Session execution quota) is reset.
