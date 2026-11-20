@@ -79,3 +79,10 @@ Concepts learned while building Sanitarium Chaos. Newest at the bottom. Add an e
 **Guard on by default.** SessionGuard is registered globally, so every new route needs an active Session unless it is marked `@PublicRoute()` (health) or `@SessionTokenOnly()` (`POST /sessions`). Forgetting a decorator then fails closed with a 401 instead of leaking data.
 **Resume first, under one lock.** Session creation takes a transaction-scoped advisory lock, then looks for an active Session with the same token hash before inserting anything. A repeat or a race returns the existing Session and writes no rows, and the lock is released automatically when the transaction ends.
 **Let the database keep time.** Expiry, the activity throttle and the quota window are all computed with `now()` in SQL. The tests expire a Session with `now() - interval '1 minute'` instead of faking a clock.
+
+## 2026-11-20: tasks 1.12 to 1.15
+
+**Look for the secret everywhere it could leak.** Property 16 sends each random token not only in the header but also in a body field, the `url` field, a path segment, the query string and an oversized body, then searches every captured log line, response body and response header for it. It also checks the full hash never appears in logs (only its first 8 characters may).
+**Race on purpose.** Property 18 starts a real listening server and fires several `POST /sessions` calls for one token at the same time. The advisory lock lets exactly one return 201 and the rest 200, and the Session still has exactly three Patients with one Treatment_State each. It uses 50 runs because each run makes up to about 20 real requests.
+**"Rejected" means "nothing changed".** Property 19 snapshots every Patient and Treatment_State column before and after each bad request (extra fields, bad ids, bodies over 16 KB) and requires them to be identical, not only the error status.
+**404 must look like "missing".** Property 20 compares the 404 for another Session's Patient with the 404 for an id that exists nowhere. If they differed, a stranger could tell which ids are in use.

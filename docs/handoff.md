@@ -29,7 +29,8 @@ Also know about `docs/learning-log.md`: the running log of concepts the user has
 
 ## Phase 1 status
 
-- Done: 1.1 to 1.11, 1.16. (1.12 to 1.15 are queued, not done.)
+- Done: 1.1 to 1.16.
+- 1.12 to 1.15: Properties 16, 18, 19, 20 pass against PostgreSQL 16 (`apps/backend/test/integration/*.property.int.test.ts`). No code bugs found. Property 18 uses `numRuns: 50` (each run makes up to about 20 concurrent HTTP requests). Scope notes: Properties 18 and 20 cover only the endpoints that exist so far; add Apply Treatment and Reset to Property 18, and the Examination and Finding endpoints to Property 20, when Phase 2 adds them.
 - 1.2: migration `0001_init` exists (the first real migration; the next Render deploy applies it to Neon). Verify Cure code must insert the VerificationAttempt row before its ExecutionResults in one transaction (FK `execution_result.verification_id`). Deviations are recorded in design 5.2.
 - 1.4: env is validated by `validateEnv` in `apps/backend/src/config/env.schema.ts` (pure, used for Property 36 in task 1.6). Startup refuses on invalid env. Local run: `node --env-file=apps/backend/.env apps/backend/dist/main.js`. The local `.env` needs `FRONTEND_ORIGIN` (and `NODE_ENV=development` for an `http://localhost` origin). Render env needs no changes, but `FRONTEND_ORIGIN` must have no trailing slash.
 - 1.5 design points:
@@ -69,7 +70,7 @@ Also know about `docs/learning-log.md`: the running log of concepts the user has
 
 ## Next
 
-1.12 (Property 16: only the token hash is stored and logged material never contains the token).
+1.17 (Awakening state machine and screen).
 
 ## Environment
 
@@ -79,7 +80,7 @@ Also know about `docs/learning-log.md`: the running log of concepts the user has
 - uv 0.13.9 at `D:/Tools/uv/bin`.
 - Playwright Chromium is installed into `node_modules`. Run the export gate locally with `PLAYWRIGHT_BROWSERS_PATH=0`.
 - The VPN blocks Postgres port 5432, so migrations cannot run against Neon locally. The runtime adapter (WebSocket on 443) works.
-- Docker is available. The local integration DB uses `TEST_DB_PORT=15432` and `TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:15432/sanitarium_test` (ports 5432 and 55432 refuse to bind). Commands: `pnpm db:test:up`, `pnpm test:integration`, `pnpm db:test:down`.
+- Docker is available. The local integration DB uses `TEST_DB_PORT=15432` and `TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:15432/sanitarium_test` (ports 5432 and 55432 refuse to bind). Commands: `pnpm db:local:up` and `pnpm test:integration:local` (they run `scripts/test/with-local-db.mjs`, which sets those two variables only when unset, so no shell env syntax is needed), `pnpm db:test:down`. CI keeps using `pnpm db:test:up` / `pnpm test:integration` on port 5432.
 - Disk: C: about 7 GB free, D: about 1.8 GB free.
 
 ## Kiro usage so far (for the write-up, task 6.6)

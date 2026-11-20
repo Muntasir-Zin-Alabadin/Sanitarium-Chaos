@@ -6,15 +6,19 @@
     },
     "1.12 Write property test for Property 16: Only the token hash is stored and logged material never contains the token": {
       "status": "passed",
-      "lastRunTimestamp": 1795132894569
+      "lastRunTimestamp": 1795134604195
     },
     "1.13 Write property test for Property 18: Every Session holds exactly three distinct seeded Patients": {
       "status": "passed",
-      "lastRunTimestamp": 1795133066357
+      "lastRunTimestamp": 1795134605283
     },
     "1.14 Write property test for Property 19: Invalid and extra input is rejected without side effects": {
       "status": "passed",
-      "lastRunTimestamp": 1795133675334
+      "lastRunTimestamp": 1795134605709
+    },
+    "1.15 Write property test for Property 20: Sessions are isolated": {
+      "status": "passed",
+      "lastRunTimestamp": 1795134606423
     }
   },
   "executionHistory": {

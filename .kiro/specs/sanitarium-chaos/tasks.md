@@ -180,21 +180,21 @@ Hard rules of the plan: the deployed journey must work end to end with fallbacks
     - _Requirements: 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 5.1, 5.5, 5.10, 5.11, 5.12, 6.1, 6.2, 6.3, 6.4, 6.9, 20.1, 20.2, 25.8_
     - _Design: 3.4, 4.1 endpoints 3 to 7_
 
-  - [ ] 1.12 Write property test for Property 16: Only the token hash is stored and logged material never contains the token
+  - [x] 1.12 Write property test for Property 16: Only the token hash is stored and logged material never contains the token
     - **Property 16: Only the token hash is stored and logged material never contains the token**
     - Capture log output, error bodies and headers.
     - **Validates: Requirements 2.8, 20.3**
 
-  - [ ] 1.13 Write property test for Property 18: Every Session holds exactly three distinct seeded Patients
+  - [x] 1.13 Write property test for Property 18: Every Session holds exactly three distinct seeded Patients
     - **Property 18: Every Session holds exactly three distinct seeded Patients**
     - Real PostgreSQL, concurrent interleavings (small `numRuns`).
     - **Validates: Requirements 2.3, 2.4, 2.5, 2.10, 5.1, 5.10, 5.11, 6.1, 6.2, 6.15**
 
-  - [ ] 1.14 Write property test for Property 19: Invalid and extra input is rejected without side effects
+  - [x] 1.14 Write property test for Property 19: Invalid and extra input is rejected without side effects
     - **Property 19: Invalid and extra input is rejected without side effects**
     - **Validates: Requirements 6.3, 6.4, 6.9, 25.8**
 
-  - [ ] 1.15 Write property test for Property 20: Sessions are isolated
+  - [x] 1.15 Write property test for Property 20: Sessions are isolated
     - **Property 20: Sessions are isolated**
     - **Validates: Requirements 20.1, 20.2**
 
