@@ -197,3 +197,7 @@ Concepts learned while building Sanitarium Chaos. Newest at the bottom. Add an e
 ## 2026-11-21: lease properties
 
 **Property 23: bracket the database clock.** The test runs random sequences of acquire, renew, release, reclaim, keep-alive renewal, restart (a fresh LeaseService on the same database) and waiting, with a 200 ms TTL. Before and after each step it reads `SELECT now()`. A lease whose expiry is before the first read is certainly expired and must be reclaimable and unrenewable; one whose expiry is after the second read is certainly alive and must survive. Expiries between the two reads may go either way, and the in-memory model then adopts what the database did. It uses 40 runs because each run waits on real TTLs (about 27 s). No bug was found.
+
+## 2026-11-21: property 9 counterexample
+
+**Find the broken link before fixing.** Property 9 failed on `{"":{"__proto__":null}}`. A one-off check of that exact payload showed the write itself threw: Prisma's JSON serializer rebuilds each object by assignment, and assigning `__proto__ = null` changes the prototype instead of adding a key, which then crashes its own type check. The raw read, the executor input and the test helpers were all fine. The earlier fix rewrote the payload after `createMany`, but `createMany` still received the payload and crashed first. Now `createMany` stores a `{}` placeholder and the exact `JSON.stringify` text is written right after in the same transaction, so the payload never passes through Prisma's serializer.

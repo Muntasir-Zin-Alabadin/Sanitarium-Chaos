@@ -15,6 +15,9 @@
 // Bug found and fixed (task 2.26): Prisma's Json input serializer dropped own `__proto__`
 // keys on write ({"":{"__proto__":{}}} was stored as {"":{}}). Writers now follow the
 // `createMany` with `exactPayloadStatement` (test-case.mapper), which the fixture also uses.
+// Second bug (seed -393839682, {"":{"__proto__":null}}): the same serializer threw a
+// TypeError on an own `__proto__: null`, so `createMany` failed before the exact write.
+// `testCaseData` now stores a `{}` placeholder and never hands the payload to Prisma.
 import { randomBytes, randomUUID } from 'node:crypto';
 import fc from 'fast-check';
 import {

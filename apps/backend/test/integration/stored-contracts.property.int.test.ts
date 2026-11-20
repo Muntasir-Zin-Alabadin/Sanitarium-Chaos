@@ -36,7 +36,11 @@ import {
   type JsonValue,
 } from '@sanitarium/contracts';
 import request from 'supertest';
-import { toTestCaseView, testCaseData } from '../../src/examination/test-case.mapper';
+import {
+  exactPayloadStatement,
+  toTestCaseView,
+  testCaseData,
+} from '../../src/examination/test-case.mapper';
 import {
   executionResultData,
   toExecutionResultView,
@@ -228,10 +232,14 @@ describeWithDatabase('Property 8 (stored contracts round-trip)', () => {
         });
         const examinationId = exam.id;
 
-        // TestCase: the orchestrator's write path (createMany with testCaseData).
-        await prisma.testCase.createMany({
-          data: [testCaseData(testCase, { sessionId, examinationId })],
-        });
+        // TestCase: the orchestrator's write path (createMany with testCaseData, which stores
+        // a `{}` placeholder, then exactPayloadStatement in the same transaction).
+        await prisma.$transaction([
+          prisma.testCase.createMany({
+            data: [testCaseData(testCase, { sessionId, examinationId })],
+          }),
+          exactPayloadStatement(prisma, [testCase]),
+        ]);
         const tcRow = await prisma.testCase.findUniqueOrThrow({ where: { id: testCase.id } });
         expect(TestCase.parse(toTestCaseView(tcRow))).toEqual(testCase);
 

@@ -1,12 +1,19 @@
 // Persistence mapping of TestCases (design 3.5.2, 5.2). The write side stores the given
 // object's payload as is: an own `__proto__` key must survive for exact replay (Verify Cure,
-// Property 9), and a Zod parse copy would drop it. Prisma's Json serializer also drops it,
-// so writers follow `createMany` with `exactPayloadStatement`. The read side returns contract-shaped
+// Property 9), and a Zod parse copy would drop it. Prisma's Json serializer mishandles it,
+// so `createMany` stores a `{}` placeholder and `exactPayloadStatement` writes the payload. The read side returns contract-shaped
 // objects; the enclosing view is parsed with its strict contracts schema.
 import type { TestCase } from '@sanitarium/contracts';
 
 import type { Prisma, PrismaClient } from '../generated/prisma/client';
 
+/**
+ * The `createMany` row of one TestCase. The payload column gets the placeholder `{}`: the
+ * payload never passes through Prisma's Json input serializer, which mishandles an own
+ * `__proto__` key (it drops `{"__proto__":{}}` and throws a TypeError on
+ * `{"__proto__":null}`, found by Property 9). `exactPayloadStatement` writes the payload in
+ * the same transaction and must always follow.
+ */
 export function testCaseData(
   testCase: TestCase,
   owner: { readonly sessionId: string; readonly examinationId: string },
@@ -18,7 +25,7 @@ export function testCaseData(
     ordinal: testCase.ordinal,
     name: testCase.name,
     category: testCase.category,
-    payload: testCase.payload as Prisma.InputJsonObject,
+    payload: {},
     purpose: testCase.purpose,
     securityConcern: testCase.securityConcern,
     expectedOutcome: testCase.expectedOutcome,
@@ -28,10 +35,10 @@ export function testCaseData(
 }
 
 /**
- * Rewrites the stored payloads from their `JSON.stringify` text, which keeps own `__proto__`
- * keys. Prisma's Json input serializer drops an own `__proto__` key (found by Property 9,
- * task 2.26), so `createMany` alone does not store the Original_Payload exactly. Run it in
- * the same transaction, right after the `createMany` of `testCaseData` rows.
+ * Writes the stored payloads from their `JSON.stringify` text, which keeps own `__proto__`
+ * keys. Prisma's Json input serializer mishandles an own `__proto__` key (found by
+ * Property 9), so `testCaseData` rows carry a `{}` placeholder. Run it in the same
+ * transaction, right after the `createMany` of `testCaseData` rows.
  */
 export function exactPayloadStatement(
   client: Pick<PrismaClient, '$executeRaw'>,
