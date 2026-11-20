@@ -201,3 +201,7 @@ Concepts learned while building Sanitarium Chaos. Newest at the bottom. Add an e
 ## 2026-11-21: property 9 counterexample
 
 **Find the broken link before fixing.** Property 9 failed on `{"":{"__proto__":null}}`. A one-off check of that exact payload showed the write itself threw: Prisma's JSON serializer rebuilds each object by assignment, and assigning `__proto__ = null` changes the prototype instead of adding a key, which then crashes its own type check. The raw read, the executor input and the test helpers were all fine. The earlier fix rewrote the payload after `createMany`, but `createMany` still received the payload and crashed first. Now `createMany` stores a `{}` placeholder and the exact `JSON.stringify` text is written right after in the same transaction, so the payload never passes through Prisma's serializer.
+
+## 2026-11-21: task 3.3 (Property 24, lease ownership under concurrency)
+
+**Testing races with bounds instead of one exact answer.** When several processes ask for slots at the same moment, the winner order is random, so the test cannot predict which acquire succeeds. It checks bounds instead: every acquire up to the slots free at the start must succeed, and no more than the free slots plus the slots released in the same round may be granted. Separate Prisma clients (separate connection pools) stand in for separate processes, and the per-kind advisory lock is what keeps the count from overshooting.

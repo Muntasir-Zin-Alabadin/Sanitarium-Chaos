@@ -293,7 +293,9 @@ Chosen as the most conservative spec-consistent option; change if you disagree.
 
 ## Next
 
-Next task: 3.3 (Property 24: ownership and slot limit under concurrency), then 3.4 (wire leases into the orchestrator).
+Next task: 3.4 (Examination run controller: wire leases into the orchestrator, deadline, renewal, abort, finalize).
+
+- 3.3 done (2026-11-21): Property 24 passes in `test/integration/lease-ownership.property.int.test.ts` (50 runs, about 25 s with setup; no bug found). Three LeaseService instances, each on its own Prisma client and pool, race rounds of acquire, renew, release (owner, forged token, another lease's token, former owner), reclaim and live counts via Promise.all; seeded expired rows use `now() - 5 s`. The oracle: grants per kind lie between min(acquires, free slots) and min(acquires, free slots + owner releases in the round), and the table equals the model after each round. Not covered yet: the clause "after any Examination outcome the lease is released by its owner" needs the orchestrator from 3.4; add it to this property (or the 3.4 drills) then.
 
 - 3.2 done (2026-11-21): Property 23 passes in `test/integration/lease-reclaim.property.int.test.ts` (40 runs, 200 ms TTL, about 27 s; no bug found).
 - Property 9 counterexample fixed (2026-11-21, seed -393839682, `{"":{"__proto__":null}}`): Prisma's Json input serializer threw a TypeError on an own `__proto__: null`, so `createMany` failed before `exactPayloadStatement` ran (in the orchestrator, an AI payload like that would have made the Examination INTERRUPTED). `testCaseData` now stores a `{}` placeholder; the payload reaches the database only through `exactPayloadStatement`, which must always follow in the same transaction. The read path keeps the key. Property 8 now uses the same two-step write path. Unit and integration suites green.

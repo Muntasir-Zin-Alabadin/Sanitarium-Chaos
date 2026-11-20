@@ -422,7 +422,7 @@ Hard rules of the plan: the deployed journey must work end to end with fallbacks
     - **Property 23: Lease reclaim depends only on database time and renewal**
     - **Validates: Requirements 38.13, 38.15**
 
-  - [ ] 3.3 Write property test for Property 24: Leases honor ownership and the slot limit under concurrency
+  - [x] 3.3 Write property test for Property 24: Leases honor ownership and the slot limit under concurrency
     - **Property 24: Leases honor ownership and the slot limit under concurrency**
     - Real PostgreSQL, small `numRuns`.
     - **Validates: Requirements 38.10, 38.16, 38.17**
