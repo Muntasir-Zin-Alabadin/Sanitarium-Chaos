@@ -234,14 +234,22 @@ describeWithDatabase('Property 23 (lease reclaim by database time)', () => {
               const handle = pickAny(step.pick);
               if (handle === undefined) break;
               const owned = held.has(handle.id);
+              const row = rows.get(handle.id);
               const released = await service.release(handle);
-              // The owner deletes its row (expired or not); a former owner deletes nothing.
-              expect(released).toBe(owned);
-              if (owned) {
+              const t1 = await after();
+              // Release deletes the row carrying this owner token while it still exists
+              // (expired or not) and nothing otherwise. A handle lost to a refused renew
+              // still matches its expired, not yet reclaimed row; deleting that row is
+              // what a reclaim would do. A handle whose row was released or reclaimed
+              // deletes nothing.
+              expect(released).toBe(row !== undefined);
+              if (row !== undefined) {
+                // A lost handle can only release a row that is expired in database time.
+                if (!owned) expect(row.expiresAt).toBeLessThanOrEqual(t1);
                 rows.delete(handle.id);
                 loseHandle(handle.id);
               }
-              await sync(t0, await after(), []);
+              await sync(t0, t1, []);
               break;
             }
             case 'reclaim': {
@@ -323,7 +331,21 @@ describeWithDatabase('Property 23 (lease reclaim by database time)', () => {
         }
       }),
       // Each run waits on real 200 ms TTLs in database time; 40 runs keep it under 90 s.
-      { numRuns: 40 },
+      {
+        numRuns: 40,
+        // Regression: release by a handle whose renew was refused while its expired row
+        // still exists (the full-suite flake: a late renew made this path load-dependent).
+        examples: [
+          [
+            [
+              { op: 'acquire', kind: 'EXAMINATION' },
+              { op: 'advance', ms: 260 },
+              { op: 'renew', pick: 0 },
+              { op: 'release', pick: 0 },
+            ],
+          ],
+        ],
+      },
     );
     // The renewal clause must have been exercised, not only skipped or lost to load.
     expect(keepAliveSurvivals).toBeGreaterThan(0);
