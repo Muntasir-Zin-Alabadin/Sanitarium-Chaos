@@ -474,7 +474,7 @@ Hard rules of the plan: the deployed journey must work end to end with fallbacks
     - **Property 22: Cleanup never deletes active Sessions and respects its bounds**
     - **Validates: Requirements 4.2, 4.3, 4.5, 4.7, 20.4**
 
-  - [ ] 3.13 Write property test for Property 32: Stored text is truncated exactly at its limit and history is retained by count
+  - [x] 3.13 Write property test for Property 32: Stored text is truncated exactly at its limit and history is retained by count
     - **Property 32: Stored text is truncated exactly at its limit and history is retained by count**
     - **Validates: Requirements 7.5, 15.7, 25.4, 25.5**
 

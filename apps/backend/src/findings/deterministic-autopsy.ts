@@ -15,6 +15,8 @@ import {
   type Severity,
   type SourceContext,
   type TestCategory,
+  DEFAULT_LIMITS,
+  utf8ByteLength,
 } from '@sanitarium/contracts';
 
 import { truncateUtf8 } from '../execution/truncate';
@@ -64,10 +66,28 @@ const LIMITS = {
   commentary: 400,
 } as const;
 
+type Clip = (text: string, max: number) => string;
+
 /** Clips by UTF-8 bytes, which also bounds the UTF-16 length the schema counts. */
-function clip(text: string, max: number): string {
-  return truncateUtf8(text, max).text;
-}
+const clip: Clip = (text, max) => truncateUtf8(text, max).text;
+
+/**
+ * Clips so the field's JSON-escaped UTF-8 size is at most `max` (a quote or newline costs
+ * 2 bytes, a control character 6). An escaped character is never smaller than its UTF-8
+ * form, so this also satisfies `clip`. With every field bounded this way the serialized
+ * report stays far below 16 KB (Property 32): the field limits add up to 8400 bytes.
+ */
+const clipEscaped: Clip = (text, max) => {
+  let size = 0;
+  let end = 0;
+  for (const char of text) {
+    const escaped = utf8ByteLength(JSON.stringify(char)) - 2;
+    if (size + escaped > max) break;
+    size += escaped;
+    end += char.length;
+  }
+  return text.slice(0, end);
+};
 
 function expectedText(expected: ExpectedOutcome): string {
   return expected.kind === 'REJECT_CLIENT_ERROR'
@@ -150,44 +170,49 @@ export function deterministicAutopsy(input: AutopsyInput): AutopsyReport {
     ? `Rule-based interpretation: the recorded evidence matches the primary weakness of this Patient, "${seed.primaryVulnerability.title}". ${seed.primaryVulnerability.triggerDescription} The recommended treatment targets this weakness only.`
     : `Rule-based interpretation: rule ${finding.ruleId} classified this result as ${failureClass}. This finding is not the primary weakness of this Patient, so the recommended treatment does not cover it.`;
 
-  const codeExample =
-    input.sourceContext === null
-      ? { before: NO_SOURCE_CONTEXT, after: FRAMEWORK_SUGGESTION, isExactPatch: false }
-      : finding.isPrimary
-        ? {
-            before: clip(input.sourceContext.before, LIMITS.code),
-            after: clip(input.sourceContext.after, LIMITS.code),
-            isExactPatch: true,
-          }
-        : {
-            before: clip(input.sourceContext.before, LIMITS.code),
-            after: FRAMEWORK_SUGGESTION,
-            isExactPatch: false,
-          };
-
   const commentary =
     failureClass === 'UNEXPECTED_CRASH'
       ? `Chart note: telemetry flatlined on the ${input.category} test. Unhandled server error observed.`
       : `Chart note: ${failureClass} recorded on the ${input.category} test.`;
 
-  return AutopsyReport.parse({
-    probableRootCause: clip(
+  const build = (cut: Clip): AutopsyReport => ({
+    probableRootCause: cut(
       finding.isPrimary
         ? seed.autopsyTemplate.rootCause
         : fill(CLASS_ROOT_CAUSE[failureClass], input),
       LIMITS.rootCause,
     ),
-    evidence: evidence.slice(0, 6).map((line) => clip(line, LIMITS.evidence)),
-    interpretation: clip(interpretation, LIMITS.interpretation),
+    evidence: evidence.slice(0, 6).map((line) => cut(line, LIMITS.evidence)),
+    interpretation: cut(interpretation, LIMITS.interpretation),
     severity: finding.severity,
     confidence: finding.confidence,
-    remediation: clip(
+    remediation: cut(
       finding.isPrimary ? seed.autopsyTemplate.remediation : CLASS_REMEDIATION[failureClass],
       LIMITS.remediation,
     ),
-    codeExample,
-    forensicCommentary: clip(commentary, LIMITS.commentary),
+    codeExample:
+      input.sourceContext === null
+        ? { before: NO_SOURCE_CONTEXT, after: FRAMEWORK_SUGGESTION, isExactPatch: false }
+        : finding.isPrimary
+          ? {
+              before: cut(input.sourceContext.before, LIMITS.code),
+              after: cut(input.sourceContext.after, LIMITS.code),
+              isExactPatch: true,
+            }
+          : {
+              before: cut(input.sourceContext.before, LIMITS.code),
+              after: FRAMEWORK_SUGGESTION,
+              isExactPatch: false,
+            },
+    forensicCommentary: cut(commentary, LIMITS.commentary),
     source: 'DETERMINISTIC_FALLBACK',
     fallbackReason: input.fallbackReason,
   });
+
+  // Byte clipping keeps every normal report unchanged. Text full of characters that JSON
+  // escapes (quotes, newlines, control characters) can still push the serialized report
+  // past 16 KB; then every field is clipped by its escaped size instead of failing.
+  const report = build(clip);
+  const fits = utf8ByteLength(JSON.stringify(report)) <= DEFAULT_LIMITS.autopsyReportMaxBytes;
+  return AutopsyReport.parse(fits ? report : build(clipEscaped));
 }
