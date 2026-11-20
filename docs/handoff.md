@@ -146,6 +146,22 @@ Also know about `docs/learning-log.md`: the running log of concepts the user has
   - Backend: new env `DATABASE_DRIVER` (`neon` default, `pg` refused when NODE_ENV=production), `createRuntimeAdapter` in `src/prisma/create-prisma-client.ts` loads `@prisma/adapter-pg` by dynamic import only on the `pg` path (it stays a devDependency). `.env.example` documents it.
   - CI: new job `e2e` (postgres:16 service on 5432, `E2E_DATABASE_ADMIN_URL`, `PLAYWRIGHT_BROWSERS_PATH=0`, installs Chromium, runs `pnpm e2e:local`, uploads traces on failure). Not yet observed running on GitHub (no push in this task).
 
+## Phase 3 status
+
+- 3.1 done (2026-11-21). `LeaseService` (`src/lease/lease.service.ts`), `LeaseModule` (imported by AppModule so the startup reclaim runs; not used by the orchestrator yet, task 3.4).
+  - API: `acquire(kind, refId = null): LeaseHandle | null` (null means all slots held: the caller answers 503 CAPACITY), `renew(handle): LeaseHandle | null` (null means lost), `release(handle): boolean`, `reclaimExpired(kind?): number`. `LeaseHandle = { id, kind, ownerToken, expiresAt }`; `kind` is `'EXAMINATION' | 'JOB'`. Pure helpers `newOwnerToken()` (16 random bytes hex), `leaseLimit(config, kind)` (MAX_CONCURRENT_EXAMINATIONS, MAX_ACTIVE_JOBS), `leaseLockKey(kind)` (`lease:<kind>`).
+  - SQL follows design 3.13: acquire is one TX_OPTIONS transaction with `pg_advisory_xact_lock(hashtext('lease:' || kind))`, lazy `DELETE ... expires_at <= now()`, conditional `INSERT ... SELECT ... WHERE count < limit`. TTL `LEASE_TTL_MS / 1000` seconds via `make_interval(secs => ...)`. Only acquire is retried (`withDbRetry`, `markWrite()` before the DELETE, so only the lock step is retried); renew, release and reclaim are single writes, not retried.
+  - Startup reclaim: `onApplicationBootstrap` starts `reclaimExpired()` in the background (exposed as `startupReclaim`, never rejects) so a waking database never delays or fails startup; a failure logs only the error name.
+  - Tests: unit `src/lease/lease.service.test.ts` (token format and uniqueness, limits, lock keys, startup reclaim failure is swallowed and not leaked); integration `test/integration/lease.int.test.ts` (acquire to the limit then null, per-kind limits, TTL applied by the database, renew owner only and no renew after release, release owner only, short-TTL reclaim by database time with no resurrection, `reclaimExpired` keeps unexpired rows, startup reclaim through the full app).
+  - Not done here: orphan interruption (`RUNNING` without unexpired lease becomes INTERRUPTED) and the reclaim on `GET /examinations/:id` are task 3.4.
+
+## Decisions to review (task 3.1)
+
+1. Startup reclaim runs in the background instead of being awaited in `onApplicationBootstrap`, so Nest finishes startup even when Neon is still waking (task text: never block startup).
+2. `markWrite()` is called right after the advisory lock, so a connection error during the DELETE or INSERT is not retried, even though the transaction would have rolled back. Stricter than needed, matches the "retry only before writes" rule literally.
+3. `LeaseModule` is imported by AppModule now (needed for the startup reclaim), while the orchestrator wiring waits for 3.4.
+4. The owner token is a plain field of `LeaseHandle`; callers must not log the handle. 3.4 should log only `id` and `kind`.
+
 ## Decisions to review (task 1.20 code)
 
 1. Zod `jitless` is set for every consumer of `@sanitarium/contracts`, the Backend too (no environment detection). Parse results are the same; the Backend loses only Zod's compiled fast path, which is not measurable at our payload sizes.
@@ -276,6 +292,8 @@ Chosen as the most conservative spec-consistent option; change if you disagree.
 - Every task report ends with "What we learned"; those lessons go into `docs/learning-log.md`.
 
 ## Next
+
+Next task: 3.2 (Property 23: lease reclaim depends only on database time and renewal), then 3.3 (Property 24) and 3.4 (wire leases into the orchestrator).
 
 Remaining in Phase 2:
 

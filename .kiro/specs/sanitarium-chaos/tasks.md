@@ -413,7 +413,7 @@ Hard rules of the plan: the deployed journey must work end to end with fallbacks
     - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 3. Phase 3: Limits, leases and restart safety (D9 to D10)
-  - [ ] 3.1 LeaseService
+  - [x] 3.1 LeaseService
     - Implement acquire (advisory xact lock per kind, lazy reclaim by DB time, count under limit, random 128-bit owner token), conditional renew, owner-checked release and reclaim, using the SQL of design 3.13. Reclaim also runs at startup.
     - _Requirements: 38.6, 38.10, 38.13, 38.15, 38.16, 38.17, 38.24_
     - _Design: 3.13_
