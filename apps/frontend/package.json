@@ -11,7 +11,9 @@
     "lint": "eslint .",
     "test": "jest --passWithNoTests",
     "test:unit": "jest --passWithNoTests",
-    "gate:export": "node gate/check-export.mjs"
+    "gate:export": "node gate/check-export.mjs",
+    "build:local": "node scripts/with-local-env.mjs build",
+    "gate:export:local": "node scripts/with-local-env.mjs gate"
   },
   "dependencies": {
     "@emotion/cache": "^11.14.0",

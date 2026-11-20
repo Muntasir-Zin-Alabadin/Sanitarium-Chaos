@@ -13,6 +13,23 @@ export const theme = createTheme({
     divider: tokens.border,
   },
   components: {
+    MuiCssBaseline: {
+      styleOverrides: {
+        // Visible keyboard focus ring (ui-ux.md): 2 px healthy green, 2 px offset.
+        ':focus-visible': { outline: `2px solid ${tokens.healthy}`, outlineOffset: '2px' },
+      },
+    },
+    MuiButtonBase: {
+      styleOverrides: {
+        // ButtonBase resets the outline, so set the ring on its focus-visible class too.
+        root: {
+          '&.Mui-focusVisible': {
+            outline: `2px solid ${tokens.healthy}`,
+            outlineOffset: '2px',
+          },
+        },
+      },
+    },
     MuiPaper: {
       styleOverrides: {
         // Dark-mode Paper adds a white overlay gradient by default; keep the

@@ -205,18 +205,18 @@ Hard rules of the plan: the deployed journey must work end to end with fallbacks
     - _Requirements: 2.1, 2.2, 22.1, 22.2, 22.3, 21.12_
     - _Design: 4.3.1, 4.3.2_
 
-  - [ ] 1.17 Awakening state machine and screen
+  - [x] 1.17 Awakening state machine and screen
     - Implement a pure reducer for the gate states of design 3.10 (CHECKING, WAKING, FAILED, READY, SESSION_INIT, CAPACITY, ACTIVE), the probe classification (200 ready; network error, timeout, 429, 502, 503, 504 waking), backoff `1 s x 1.6^n` capped at 8 s with jitter, max total wait 120 s, Retry control and diagnostics (target origin, last error category, attempts, elapsed).
     - Build the Awakening screen with the text "Awakening Facility Telemetry Systems..." and the three rotating messages; static text under reduced motion.
     - The facility UI mounts only after ACTIVE.
     - _Requirements: 21.1, 21.2, 21.3, 21.4, 21.5, 21.6, 21.7, 21.10, 21.13, 21.14_
     - _Design: 3.10_
 
-  - [ ] 1.18 Write property test for Property 34: The Awakening machine backs off within bounds and classifies waking correctly
+  - [x] 1.18 Write property test for Property 34: The Awakening machine backs off within bounds and classifies waking correctly
     - **Property 34: The Awakening machine backs off within bounds and classifies waking correctly**
     - **Validates: Requirements 21.5, 21.6, 21.13**
 
-  - [ ] 1.19 SessionBootstrap, minimal facility UI and help stub
+  - [x] 1.19 SessionBootstrap, minimal facility UI and help stub
     - Implement `SessionBootstrap` (token, `POST /sessions`, 401 recovery with notice, capacity notice with Retry-After backoff), a minimal `FacilityShell` listing the three Patients with an Admit button (state only, `?patient=` mirrored), and a `/help/` stub with the simulation limitation text of Req 37.6.
     - Use `labelForExecutionMode` only; no use of the word "real".
     - _Requirements: 2.7, 6.1, 21.13, 27.4, 37.6_

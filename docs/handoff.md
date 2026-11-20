@@ -29,7 +29,7 @@ Also know about `docs/learning-log.md`: the running log of concepts the user has
 
 ## Phase 1 status
 
-- Done: 1.1 to 1.16.
+- Done: 1.1 to 1.19.
 - 1.12 to 1.15: Properties 16, 18, 19, 20 pass against PostgreSQL 16 (`apps/backend/test/integration/*.property.int.test.ts`). No code bugs found. Property 18 uses `numRuns: 50` (each run makes up to about 20 concurrent HTTP requests). Scope notes: Properties 18 and 20 cover only the endpoints that exist so far; add Apply Treatment and Reset to Property 18, and the Examination and Finding endpoints to Property 20, when Phase 2 adds them.
 - 1.2: migration `0001_init` exists (the first real migration; the next Render deploy applies it to Neon). Verify Cure code must insert the VerificationAttempt row before its ExecutionResults in one transaction (FK `execution_result.verification_id`). Deviations are recorded in design 5.2.
 - 1.4: env is validated by `validateEnv` in `apps/backend/src/config/env.schema.ts` (pure, used for Property 36 in task 1.6). Startup refuses on invalid env. Local run: `node --env-file=apps/backend/.env apps/backend/dist/main.js`. The local `.env` needs `FRONTEND_ORIGIN` (and `NODE_ENV=development` for an `http://localhost` origin). Render env needs no changes, but `FRONTEND_ORIGIN` must have no trailing slash.
@@ -61,6 +61,30 @@ Also know about `docs/learning-log.md`: the running log of concepts the user has
   - `PatientsModule` hosts `SessionController` too (SessionView embeds PatientViews; avoids a module cycle).
 - Docker Desktop must be running before `pnpm db:test:up` (it was stopped on 2026-11-20 and had to be started).
 
+- 1.17 to 1.19 (frontend):
+  - Pure Awakening reducer `apps/frontend/src/state/awakening.ts` (`gateReducer`, events carry `now` and `random`). The store's `gate` slice is its state; `dispatchGate(event)` applies it (`setGateStatus` is gone). Property 34 in `awakening.property.test.ts` passes (100 runs).
+  - Components: `FacilityApp` (single polite live region) > `AwakeningGate` (probe and wait timers) > `SessionBootstrap` (token load or replace, `POST /sessions`, `?patient=` restore) > `FacilityShell` (three Patient cards, Admit = state plus `?patient=`). Help page uses `labelForExecutionMode`.
+  - Later API callers must pass failures to `reportApiFailure(appStore, error, deps)` (`src/state/gate-actions.ts`): 401 `SESSION_EXPIRED` starts a new Session with a new token and the notice; network, timeout, 502, 504 and non-capacity 503 return to WAKING.
+  - Removed gate-era scaffolds `ClientStateBootstrap`, `PatientQueryEcho`, `StoredVisitNotice`. The export gate (`gate/check-export.mjs`, 48 checks) now routes the API origin in Playwright: aborted (Awakening screen, reduced motion static) and a synthetic awake Backend (facility UI, token stored and resumed, Admit mirrors `?patient=`).
+  - Local runs without env syntax: `pnpm --filter frontend build:local` and `pnpm --filter frontend gate:export:local` (`scripts/with-local-env.mjs` sets `NEXT_PUBLIC_API_BASE_URL=https://example.invalid` and `PLAYWRIGHT_BROWSERS_PATH=0` only when unset).
+  - Focus ring (2 px healthy, 2 px offset) added to the theme (CssBaseline and ButtonBase).
+
+## Decisions to review (tasks 1.17 to 1.19)
+
+Chosen as the most conservative spec-consistent option; change if you disagree.
+
+1. Jitter versus "delays non-decreasing" (Property 34): each backoff delay is `min(8 s, 1 s x 1.6^n x (0.8 to 1.2))`, then raised to at least the previous delay. Jitter therefore acts during growth; at the cap the delays settle at 8 s.
+2. Retry-After on readiness probes is honored for 429 only (design 3.10); a readiness 503 uses the normal backoff.
+3. The last wait of a cycle is cut to the time left in the 120 s budget. If that cut makes it shorter than the backoff or a 429 Retry-After, the machine goes to FAILED after the wait without another probe, so Retry-After is never violated and the total wait never exceeds 120 s.
+4. Session creation failures after a successful probe (502, 504, network, non-capacity 503, 500, 400) continue the same 120 s cycle, so a Backend that answers readiness but fails `POST /sessions` ends in FAILED instead of looping.
+5. Capacity backoff (Session 429 or 503 `CAPACITY`): `Retry-After` (default 30 s, minimum 1 s) x 1.6^k, capped at 120 s (a longer Retry-After still wins), plus 0 to 20 % upward jitter. The capacity notice has no Retry button and no time limit; it retries by itself.
+6. A readiness 200 whose body fails the contracts schema counts as "unexpected" waking, not READY.
+7. "Your previous session expired" is also shown when a token loaded from storage needed a new Session (`POST /sessions` returned `created: true`), not only after a 401.
+8. Admit is client state only (task text). `POST /patients/:id/admit` is not called yet, so Admission does not touch Session activity; wire it in the Phase 2 Patient workspace if wanted (Req 3.5).
+9. `?patient=` is restored only if it is one of the Session's three Patients; any other value is removed from the address bar.
+10. Under reduced motion the three Awakening messages are shown together as a static list; otherwise one message changes every 4 s.
+11. Offline (`navigator.onLine === false`) uses the 8 s capped delay at once.
+
 ## Working agreement (2026-11-20)
 
 - Commit and push after a group of tasks, not after each task.
@@ -70,7 +94,7 @@ Also know about `docs/learning-log.md`: the running log of concepts the user has
 
 ## Next
 
-1.17 (Awakening state machine and screen).
+1.20 (Render deployment of both services). It needs the user: Render dashboard and Static Site setup, env vars (`NEXT_PUBLIC_API_BASE_URL`, `FRONTEND_ORIGIN`), and checking the deployed URLs.
 
 ## Environment
 

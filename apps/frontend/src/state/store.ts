@@ -2,25 +2,16 @@ import type { PatientView, SessionView } from '@sanitarium/contracts';
 import { useStore } from 'zustand';
 import { createStore } from 'zustand/vanilla';
 import type { TokenPersistence, TokenState } from '@/lib/session/token-store';
+import { gateReducer, initialGateState, type GateEvent, type GateState } from './awakening';
 import { mirrorSelectionToUrl } from './selection-url';
 
-// Zustand store skeleton (design 4.3.1): slices gate, session, patients, selection.
-// The examination, findings, treatment and verification slices, and the pure gate
-// reducer (task 1.17), are added by later tasks.
+// Zustand store (design 4.3.1): slices gate, session, patients, selection. The gate slice
+// is the state of the pure Awakening reducer (./awakening.ts). The examination, findings,
+// treatment and verification slices are added by later tasks.
 
-/** Awakening gate states (design 3.10). */
-export type GateStatus =
-  | 'CHECKING'
-  | 'WAKING'
-  | 'FAILED'
-  | 'READY'
-  | 'SESSION_INIT'
-  | 'CAPACITY'
-  | 'ACTIVE';
+export type { GateStatus } from './awakening';
 
-export interface GateSlice {
-  status: GateStatus;
-}
+export type GateSlice = GateState;
 
 export interface SessionSlice {
   /** Held in memory only; the token store owns persistence. Never rendered or logged. */
@@ -45,9 +36,12 @@ export interface AppState {
   session: SessionSlice;
   patients: PatientsSlice;
   selection: SelectionSlice;
-  setGateStatus(status: GateStatus): void;
+  /** Applies one Awakening event through the pure reducer. */
+  dispatchGate(event: GateEvent): void;
   setToken(state: TokenState, options?: { previousExpired?: boolean }): void;
   setSessionView(view: SessionView): void;
+  /** Shows or clears the "Your previous session expired" notice. */
+  setPreviousExpired(previousExpired: boolean): void;
   setPatients(patients: readonly PatientView[]): void;
   /** Sets the selection; `mirror` (default true) writes `?patient=` with replaceState. */
   selectPatient(patientId: string | null, options?: { mirror?: boolean }): void;
@@ -55,12 +49,16 @@ export interface AppState {
 
 export function createAppStore() {
   return createStore<AppState>()((set) => ({
-    gate: { status: 'CHECKING' },
+    gate: initialGateState(),
     session: { token: null, persistence: null, view: null, previousExpired: false },
     patients: { ids: [], byId: {} },
     selection: { patientId: null },
 
-    setGateStatus: (status) => set({ gate: { status } }),
+    dispatchGate: (event) =>
+      set((s) => {
+        const gate = gateReducer(s.gate, event);
+        return gate === s.gate ? s : { gate };
+      }),
     setToken: (state, options) =>
       set((s) => ({
         session: {
@@ -75,6 +73,8 @@ export function createAppStore() {
       set((s) => ({ session: { ...s.session, view } }));
       set(patientsState(view.patients));
     },
+    setPreviousExpired: (previousExpired) =>
+      set((s) => ({ session: { ...s.session, previousExpired } })),
     setPatients: (patients) => set(patientsState(patients)),
     selectPatient: (patientId, options) => {
       set({ selection: { patientId } });
