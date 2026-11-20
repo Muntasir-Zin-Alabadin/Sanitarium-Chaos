@@ -71,7 +71,7 @@ Also know about `docs/learning-log.md`: the running log of concepts the user has
 
 ## Phase 2 status
 
-- Done: 2.1 to 2.20 (2.16 to 2.20 on 2026-11-21). 2.1 to 2.5: Unit tests, Property 13 (unit, 100 runs) and Property 14 (integration against PostgreSQL 16, 100 runs) pass. No seed/design mismatch was found: all 27 rows of design 3.5.6 match the seeds in both states.
+- Done: 2.1 to 2.21 (2.16 to 2.21 on 2026-11-21). 2.1 to 2.5: Unit tests, Property 13 (unit, 100 runs) and Property 14 (integration against PostgreSQL 16, 100 runs) pass. No seed/design mismatch was found: all 27 rows of design 3.5.6 match the seeds in both states.
 - 2.1: `simulate(seed, payload, treatmentState)` in `apps/backend/src/demo-lab/sim-engine.ts`. Pure and total over any value; returns `SimOutcome { status, body, flatline, stackTrace, matchedVulnerabilityId }`. Response bodies: validation 400 `{ error: 'VALIDATION_FAILED', details: [{ field, message }] }` (field `body` for a non-object body), 413 `{ error: 'PAYLOAD_TOO_LARGE', message }`, 401 `{ error: 'INVALID_CREDENTIALS', message }`, leak 400 `{ error: 'DATABASE_ERROR', detail }`. Exported `triggerMatches(seed, payload)` too.
 - 2.3: port `apps/backend/src/execution/executor.port.ts` (`Executor`, `ExecutionRequest`, `PatientRef`, `ExecutionResultDraft` = `ExecutionResult` minus `id`, `examinationId`, `testCaseId`, `createdAt`). `DemoLabExecutor` (`src/demo-lab/demo-lab.executor.ts`, provided and exported by `DemoLabModule`) reads `treatment_state` scoped by `patientId` and `sessionId` with `withDbRetry` on every call, throws `TreatmentStateNotFoundError` for a Patient outside the Session and `signal.reason` if the signal is already aborted. It records header `content-type: application/json; charset=utf-8`, and truncates the body to 8 KB and the stack to 4 KB with `truncateUtf8` (`src/execution/truncate.ts`). The orchestrator (2.16) adds ids and `createdAt` when it persists the draft.
 - 2.5: `src/demo-lab/seed-results.test.ts`. Since 2.7 it also asserts `classify(...)` equals the design class of every row in both states, and the count of non-VALID_REJECTION findings per Patient (3 untreated, 2 treated, design 3.5.6).
@@ -92,6 +92,21 @@ Also know about `docs/learning-log.md`: the running log of concepts the user has
   - Properties 10 (100 runs), 11 (30 runs, concurrency) and 12 (100 runs) pass against PostgreSQL 16: `test/integration/treatment-model.property.int.test.ts`, `treatment-concurrency.property.int.test.ts`, `reset-history.property.int.test.ts`. Examples in `treatment.int.test.ts` (idempotent apply, reset no-op, 409 while RUNNING, prune to 50, 400/404/401 inputs). No code bug found.
   - Property 18 now also races apply and reset; Patient rows must stay unchanged in every case, Treatment_State rows only when no treatment op ran. Property 20 now also covers treatment and reset with B's token (A optionally treated first) and checks A's Treatment_States and ResetEvents are unchanged. Still to add to Property 20: Finding endpoints (autopsy 2.21, verify-cure 2.23).
   - Property 12 inserts AutopsyReport and VerificationAttempt history rows directly (placeholder `report` JSON), because those services arrive in 2.21 and 2.23.
+
+- 2.21 done (2026-11-21). `FindingsModule` (`src/findings/`, imported by AppModule; imports SessionModule, DemoLabModule): `AutopsyService.getOrCreate`, `FindingViewService`, `FindingsController`. Endpoints `POST /findings/:id/autopsy` (EmptyBodyDto, 200 `AutopsyView`, touches activity) and `GET /findings/:id` (200 `FindingDetailView`). Params `FindingIdParams` (`src/http/dto/finding.dto.ts`). Pure `deterministicAutopsy(input)` in `src/findings/deterministic-autopsy.ts` (primary: `seed.autopsyTemplate` plus `seed.sourceContext` as exact patch; others: per-class root cause and remediation text plus a NestJS framework suggestion, `isExactPatch: false`; no source context: `isExactPatch: false`). Mappers `toFindingView` / `toAutopsyView` / `autopsyReportData` (`finding-view.mapper.ts`) and `toTestCaseView` / `testCaseData` (`src/examination/test-case.mapper.ts`) are now shared with the Examination view and orchestrator. `baseline-match.ts` also exports `matchesExpectedResponse` (content type and body assertions without the status) for Verify Cure.
+  - VALID_REJECTION gives 400 `NOT_APPLICABLE` before any write. A repeat returns the stored row; a concurrent loser of the unique `finding_id` insert reads and returns the winner's row.
+  - Seam for 4.9: `AutopsyService.generate` (Gemini call, AUTOPSY_MAX_MS deadline, "time budget" skip; the deterministic report is the fallback).
+  - Tests: unit `src/findings/deterministic-autopsy.test.ts`; integration `test/integration/findings.int.test.ts` (exact patch equals `GET /patients/:id` source context, repeat and concurrent requests give one row, VALID_REJECTION 400 with no row, 400/404/401 inputs). Property 20 now covers `requestAutopsy` and `getFinding` with A's primary finding id (A optionally requests its Autopsy first) and checks no AutopsyReport is written by B. Still to add to Property 20: verify-cure (2.23).
+
+## Decisions to review (task 2.21)
+
+1. The fallback reason of the P0 report is `NOT_CONFIGURED` (no Gemini gateway yet), stored in the report and the `fallback_reason` column.
+2. `GET /findings/:id` returns `verifications: []` until Verify Cure (2.23) maps stored attempts into `VerificationView`.
+3. Primary findings use the seed template's root cause and remediation for every class (design 3.7.6), including the Profile S1 path (known role echoed), whose template text describes the crash.
+4. A non-primary finding with source context shows the seed's `before` code next to the framework suggestion (`isExactPatch: false`).
+5. Evidence lines: deterministic observation, Classifier justification, observed vs expected status, the first line of the synthetic stack (flatline only) and, for the primary finding, the template's evidence hint. The Original_Payload is never included.
+6. The source context comes from the seed registry, not the Patient row's copy (they are equal for seed version 1).
+7. A Patient with no seed key (P1 external) gets 400 `NOT_APPLICABLE`; unreachable in P0, untested.
 
 ## Decisions to review (tasks 2.17 to 2.20)
 
@@ -161,7 +176,7 @@ Chosen as the most conservative spec-consistent option; change if you disagree.
 
 ## Next
 
-2.21. Still open in Phase 1: 1.20 to 1.22 (Render deployment of both services, cold start, Phase 1 gate). They need the user: Render dashboard and Static Site setup, env vars (`NEXT_PUBLIC_API_BASE_URL`, `FRONTEND_ORIGIN`), and checking the deployed URLs.
+2.22 (Property 8: stored contracts round-trip). Still open in Phase 1: 1.20 to 1.22 (Render deployment of both services, cold start, Phase 1 gate). They need the user: Render dashboard and Static Site setup, env vars (`NEXT_PUBLIC_API_BASE_URL`, `FRONTEND_ORIGIN`), and checking the deployed URLs.
 
 ## Environment
 

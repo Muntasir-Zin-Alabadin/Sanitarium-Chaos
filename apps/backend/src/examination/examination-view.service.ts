@@ -10,9 +10,11 @@ import { Injectable } from '@nestjs/common';
 import { ExaminationSummary, ExaminationView } from '@sanitarium/contracts';
 
 import { toExecutionResultView } from '../execution/execution-result.mapper';
+import { toFindingView } from '../findings/finding-view.mapper';
 import { ApiException, GENERIC_MESSAGES as M } from '../http/api-exception';
 import { withDbRetry } from '../prisma/db-retry';
 import { PrismaService } from '../prisma/prisma.service';
+import { toTestCaseView } from './test-case.mapper';
 
 @Injectable()
 export class ExaminationViewService {
@@ -79,47 +81,9 @@ export class ExaminationViewService {
       executedCount: exam.executedCount,
       notExecutedCount: exam.notExecutedCount,
       ...(baseline === undefined ? {} : { baseline: toExecutionResultView(baseline) }),
-      testCases: testCases.map((tc) => ({
-        id: tc.id,
-        ordinal: tc.ordinal,
-        name: tc.name,
-        category: tc.category,
-        payload: tc.payload,
-        purpose: tc.purpose,
-        securityConcern: tc.securityConcern,
-        expectedOutcome: tc.expectedOutcome,
-        source: tc.source,
-        ...(tc.aiNote === null ? {} : { aiNote: tc.aiNote }),
-      })),
+      testCases: testCases.map(toTestCaseView),
       results: adversarial.map(toExecutionResultView),
-      findings: sortedFindings.map((f) => ({
-        id: f.id,
-        examinationId: f.examinationId,
-        testCaseId: f.testCaseId,
-        resultId: f.resultId,
-        failureClass: f.failureClass,
-        ruleId: f.ruleId,
-        severity: f.severity,
-        confidence: f.confidence,
-        justification: f.justification,
-        expected: f.expected,
-        actual: f.actual,
-        deterministicObservation: f.deterministicObservation,
-        ...(f.aiInterpretation === null ? {} : { aiInterpretation: f.aiInterpretation }),
-        isPrimary: f.isPrimary,
-        resetEpoch: f.resetEpoch,
-        beforeReset: f.resetEpoch < currentEpoch,
-        ...(f.autopsyReport === null
-          ? {}
-          : {
-              autopsy: {
-                id: f.autopsyReport.id,
-                findingId: f.autopsyReport.findingId,
-                report: f.autopsyReport.report,
-                createdAt: f.autopsyReport.createdAt.toISOString(),
-              },
-            }),
-      })),
+      findings: sortedFindings.map((f) => toFindingView(f, currentEpoch)),
     });
   }
 

@@ -340,7 +340,7 @@ Hard rules of the plan: the deployed journey must work end to end with fallbacks
     - **Property 12: Reset restores the initial state and preserves history**
     - **Validates: Requirements 19.1, 19.2, 19.4**
 
-  - [ ] 2.21 AutopsyService (deterministic) and endpoints
+  - [x] 2.21 AutopsyService (deterministic) and endpoints
     - Implement rule-based AutopsyReport generation from the Classifier rule, the finding evidence and `seed.autopsyTemplate` plus `sourceContext` before/after (exact patch for Demo_Lab, `isExactPatch` false without source context), one report per finding (repeat returns the stored one), `POST /findings/:id/autopsy` (400 `NOT_APPLICABLE` for VALID_REJECTION), `GET /findings/:id`. Deterministic observation and AI interpretation stored in separate fields. The Gemini path is added in 4.9.
     - _Requirements: 14.4, 15.2, 15.3, 15.4, 15.5, 15.6, 15.7, 15.9, 15.12_
     - _Design: 3.7.7, 4.1 endpoints 12 and 13_

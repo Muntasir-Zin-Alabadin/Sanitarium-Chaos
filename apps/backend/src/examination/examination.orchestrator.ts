@@ -47,6 +47,7 @@ import { isUniqueViolation } from '../prisma/prisma-errors';
 import { PrismaService } from '../prisma/prisma.service';
 import { matchesExpectedBaseline } from './baseline-match';
 import { ExaminationViewService } from './examination-view.service';
+import { testCaseData } from './test-case.mapper';
 
 export interface ExaminationOutcome {
   /** 200 for a terminal Examination, 202 for a RUNNING one (idempotent repeat). */
@@ -282,20 +283,7 @@ export class ExaminationOrchestrator {
       planned = generation.testCases.length;
       await this.prisma.$transaction([
         this.prisma.testCase.createMany({
-          data: generation.testCases.map((tc) => ({
-            id: tc.id,
-            sessionId,
-            examinationId,
-            ordinal: tc.ordinal,
-            name: tc.name,
-            category: tc.category,
-            payload: tc.payload as Prisma.InputJsonObject,
-            purpose: tc.purpose,
-            securityConcern: tc.securityConcern,
-            expectedOutcome: tc.expectedOutcome,
-            source: tc.source,
-            aiNote: tc.aiNote ?? null,
-          })),
+          data: generation.testCases.map((tc) => testCaseData(tc, { sessionId, examinationId })),
         }),
         this.prisma.examination.update({
           where: { id: examinationId },

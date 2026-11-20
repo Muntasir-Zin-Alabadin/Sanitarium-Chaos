@@ -3,6 +3,7 @@ import type { DestinationStream } from 'pino';
 import { AppController } from './app.controller';
 import { type AppConfig, AppConfigModule } from './config/app-config';
 import { ExaminationModule } from './examination/examination.module';
+import { FindingsModule } from './findings/findings.module';
 import { HealthModule } from './health/health.module';
 import { createRootLogger } from './logging/logger';
 import { AppLoggingModule } from './logging/logging.module';
@@ -31,6 +32,7 @@ export class AppModule {
         PatientsModule,
         ExaminationModule,
         TreatmentModule,
+        FindingsModule,
       ],
       controllers: [AppController],
     };

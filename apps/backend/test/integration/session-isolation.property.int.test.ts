@@ -1,8 +1,8 @@
-// Property 20 against PostgreSQL 16 (tasks 1.15, 2.16; design 4.1, 9; Req 20.1, 20.2).
-// Each case creates two fresh Sessions A and B; A runs one Examination.
+// Property 20 against PostgreSQL 16 (tasks 1.15, 2.16, 2.17, 2.21; design 4.1, 9; Req 20.1,
+// 20.2). Each case creates two fresh Sessions A and B; A runs one Examination.
 //
-// Scope note: Patient, Examination, treatment and reset endpoints are covered. Finding
-// endpoints (autopsy, verify-cure) must be added to ID_ENDPOINTS when they land.
+// Scope note: Patient, Examination, treatment, reset, autopsy and finding endpoints are
+// covered. verify-cure must be added to ID_ENDPOINTS when it lands (task 2.23).
 import { randomBytes, randomUUID } from 'node:crypto';
 import fc from 'fast-check';
 import request from 'supertest';
@@ -22,14 +22,19 @@ const ID_ENDPOINTS = [
   'continueExamination',
   'applyTreatment',
   'resetPatient',
+  'requestAutopsy',
+  'getFinding',
 ] as const;
 type IdEndpoint = (typeof ID_ENDPOINTS)[number];
 
-/** Endpoints whose identifier is an Examination id; the others take a Patient id. */
+/** Endpoints whose identifier is an Examination id. */
 const EXAMINATION_ID_ENDPOINTS: ReadonlySet<IdEndpoint> = new Set([
   'getExamination',
   'continueExamination',
 ]);
+
+/** Endpoints whose identifier is a Finding id; the remaining ones take a Patient id. */
+const FINDING_ID_ENDPOINTS: ReadonlySet<IdEndpoint> = new Set(['requestAutopsy', 'getFinding']);
 
 /** Endpoints with no identifier, called with B's token: they must return none of A's data. */
 const LIST_ENDPOINTS = ['getSession', 'listPatients', 'resumeSession'] as const;
@@ -41,6 +46,8 @@ const caseArb = fc.record({
   aAdmitsFirst: fc.boolean(),
   // A treats its Patient after the Examination, so B's reset attempt would have an effect.
   aTreats: fc.boolean(),
+  // A requests the Autopsy of its primary finding first, so B's reads would expose it.
+  aAutopsies: fc.boolean(),
   idCalls: fc.array(fc.constantFrom(...ID_ENDPOINTS), { minLength: 1, maxLength: 4 }),
   listCalls: fc.array(fc.constantFrom(...LIST_ENDPOINTS), { maxLength: 3 }),
   // A well-formed id owned by nobody, for the "identical to missing" comparison.
@@ -95,6 +102,10 @@ describeWithDatabase('Property 20 (Session isolation)', () => {
         return request(server).post(`/patients/${id}/treatment`).set(HEADER, token).send({});
       case 'resetPatient':
         return request(server).post(`/patients/${id}/reset`).set(HEADER, token).send({});
+      case 'requestAutopsy':
+        return request(server).post(`/findings/${id}/autopsy`).set(HEADER, token).send({});
+      case 'getFinding':
+        return request(server).get(`/findings/${id}`).set(HEADER, token);
     }
   }
 
@@ -133,7 +144,17 @@ describeWithDatabase('Property 20 (Session isolation)', () => {
         }
         const exam = await callWithId('startExamination', a.token, target);
         expect(exam.status).toBe(200);
-        const examinationId = (exam.body as { id: string }).id;
+        const examBody = exam.body as {
+          id: string;
+          findings: { id: string; isPrimary: boolean }[];
+        };
+        const examinationId = examBody.id;
+        // Every seed's fallback set has exactly one primary finding (an Autopsy target).
+        const findingId = examBody.findings.find((f) => f.isPrimary)!.id;
+        if (c.aAutopsies) {
+          expect((await callWithId('requestAutopsy', a.token, findingId)).status).toBe(200);
+        }
+        const aAutopsyCount = c.aAutopsies ? 1 : 0;
         if (c.aTreats) {
           expect((await callWithId('applyTreatment', a.token, target)).status).toBe(200);
         }
@@ -142,8 +163,12 @@ describeWithDatabase('Property 20 (Session isolation)', () => {
           orderBy: { patientId: 'asc' },
         });
         const idFor = (endpoint: IdEndpoint): string =>
-          EXAMINATION_ID_ENDPOINTS.has(endpoint) ? examinationId : target;
-        const aIds = [a.sessionId, ...a.patientIds, examinationId];
+          EXAMINATION_ID_ENDPOINTS.has(endpoint)
+            ? examinationId
+            : FINDING_ID_ENDPOINTS.has(endpoint)
+              ? findingId
+              : target;
+        const aIds = [a.sessionId, ...a.patientIds, examinationId, findingId];
         const expectNoDataOfA = (res: request.Response): void => {
           for (const id of aIds) {
             expect(res.text).not.toContain(id);
@@ -185,6 +210,15 @@ describeWithDatabase('Property 20 (Session isolation)', () => {
           }),
         ).toEqual(aTreatments);
         expect(await db().prisma.resetEvent.count({ where: { sessionId: a.sessionId } })).toBe(0);
+        // B's autopsy calls stored no report in either Session.
+        expect(await db().prisma.autopsyReport.count({ where: { sessionId: a.sessionId } })).toBe(
+          aAutopsyCount,
+        );
+        expect(await db().prisma.autopsyReport.count({ where: { sessionId: b.sessionId } })).toBe(
+          0,
+        );
+        const ownFinding = await callWithId('getFinding', a.token, findingId);
+        expect(ownFinding.status).toBe(200);
       }),
     );
   }, 600_000);

@@ -25,7 +25,7 @@ export type ReadonlyBodyAssertion =
     }
   | { readonly path: string; readonly equalsPayloadPath: string };
 
-type ReadonlyExpectedBaseline = {
+export type ReadonlyExpectedBaseline = {
   readonly status: ExpectedBaseline['status'];
   readonly contentType: ExpectedBaseline['contentType'];
   readonly bodyAssertions: readonly ReadonlyBodyAssertion[];
@@ -79,16 +79,24 @@ function contentTypeOf(headers: Readonly<Record<string, string>>): string {
   return '';
 }
 
+/** The response behavior part of the Expected_Baseline: content type and every assertion. */
+export function matchesExpectedResponse(
+  result: BaselineResult,
+  expected: Omit<ReadonlyExpectedBaseline, 'status'>,
+  payload: unknown,
+): boolean {
+  if (!contentTypeOf(result.headers).toLowerCase().includes(expected.contentType.toLowerCase())) {
+    return false;
+  }
+  const body = parseBody(result.body);
+  return expected.bodyAssertions.every((assertion) => assertionHolds(assertion, body, payload));
+}
+
 /** True when the result satisfies the Expected_Baseline (status, content type, assertions). */
 export function matchesExpectedBaseline(
   result: BaselineResult,
   expected: ReadonlyExpectedBaseline,
   payload: unknown,
 ): boolean {
-  if (result.status !== expected.status) return false;
-  if (!contentTypeOf(result.headers).toLowerCase().includes(expected.contentType.toLowerCase())) {
-    return false;
-  }
-  const body = parseBody(result.body);
-  return expected.bodyAssertions.every((assertion) => assertionHolds(assertion, body, payload));
+  return result.status === expected.status && matchesExpectedResponse(result, expected, payload);
 }

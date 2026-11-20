@@ -35,6 +35,7 @@ export const GENERIC_MESSAGES = {
   EXAMINATION_IN_PROGRESS: 'An Examination is running for this Patient. Try again when it ends.',
   NOT_BASELINE_FAILED: 'Only an Examination whose baseline failed can be continued.',
   TREATMENT_NOT_APPLICABLE: 'Only the AI code suggestion is available for this Patient.',
+  AUTOPSY_NOT_APPLICABLE: 'A valid rejection has no Autopsy.',
   RATE_LIMITED: 'Too many requests. Try again later.',
   NOT_READY: 'The service is not ready. Try again later.',
   INTERNAL_ERROR: 'An unexpected internal error occurred.',
