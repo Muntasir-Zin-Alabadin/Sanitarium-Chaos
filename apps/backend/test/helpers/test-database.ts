@@ -99,23 +99,45 @@ function assertSafeName(databaseName: string): void {
   }
 }
 
+/**
+ * Same retry policy as the production `scripts/migrate-retry.mjs` (design 3.2.2, D-7):
+ * up to 5 attempts, 3 s apart, and only when the output looks like a connection error.
+ * Many Jest workers starting at once against one Docker PostgreSQL can make the CLI see
+ * P1001 for a moment; a failing migration is never retried.
+ */
+export const MIGRATE_RETRY = { attempts: 5, backoffMs: 3000 } as const;
+const MIGRATE_CONNECTION_ERROR = /P1001|P1002|ETIMEDOUT|ECONNRESET|Can't reach database server/i;
+
+/** True when `prisma migrate deploy` output shows a connection-class failure. */
+export function isMigrateConnectionError(output: string): boolean {
+  return MIGRATE_CONNECTION_ERROR.test(output);
+}
+
 /** Runs `prisma migrate deploy` against `url` (passed as DATABASE_URL_UNPOOLED, never logged). */
 export async function migrateDeploy(url: string): Promise<void> {
   const prismaCli = require.resolve('prisma/build/index.js', { paths: [BACKEND_ROOT] });
-  try {
-    await execFileAsync(process.execPath, [prismaCli, 'migrate', 'deploy'], {
-      cwd: BACKEND_ROOT,
-      env: { ...process.env, DATABASE_URL_UNPOOLED: url },
-      timeout: 60_000,
-    });
-  } catch (error) {
-    const output = error as { stdout?: string; stderr?: string };
-    throw new Error(
-      `prisma migrate deploy failed:\n${output.stdout ?? ''}\n${output.stderr ?? ''}`.replaceAll(
-        url,
-        '<test database url>',
-      ),
-    );
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      await execFileAsync(process.execPath, [prismaCli, 'migrate', 'deploy'], {
+        cwd: BACKEND_ROOT,
+        env: { ...process.env, DATABASE_URL_UNPOOLED: url },
+        timeout: 60_000,
+      });
+      return;
+    } catch (error) {
+      const output = error as { stdout?: string; stderr?: string };
+      const text = `${output.stdout ?? ''}\n${output.stderr ?? ''}`;
+      if (attempt < MIGRATE_RETRY.attempts && isMigrateConnectionError(text)) {
+        await new Promise((resolve) => setTimeout(resolve, MIGRATE_RETRY.backoffMs));
+        continue;
+      }
+      throw new Error(
+        `prisma migrate deploy failed after ${attempt} attempt(s):\n${text}`.replaceAll(
+          url,
+          '<test database url>',
+        ),
+      );
+    }
   }
 }
 

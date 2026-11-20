@@ -182,6 +182,12 @@ Also know about `docs/learning-log.md`: the running log of concepts the user has
 5. The 429 message is "The execution quota of this session is used up. Try again after the quota window resets." `windowSeconds` is the fixed 24 h (no env variable; design 3.2.3 lists none).
 6. Autopsy reserves nothing (design 3.11: no request is executed).
 
+## Decisions to review (Property 23 stabilization)
+
+1. A keepAlive renewal that the database refuses because the test process ran late is now accepted (the lease really had expired by `now()`) instead of failing the run. The survival claim is kept by the non-vacuity counter, not by every keepAlive step.
+2. TTL stays 200 ms (a longer TTL would double the runtime of the `advance` steps). The 100 ms slack is a real-time margin only for the counter, not for any assertion.
+3. The migrate retry policy is duplicated in TypeScript (`MIGRATE_RETRY`, `isMigrateConnectionError`) instead of importing the `.mjs` script into Jest.
+
 ## Decisions to review (task 3.4)
 
 1. The JOB lease is acquired after generation and before the TestCases are persisted (design 3.11 order). A job-slot rejection on START deletes the new Examination row and its baseline result, so a retry with the same clientRequestId starts fresh; on CONTINUE the row goes back to BASELINE_FAILED. Alternative: mark it INTERRUPTED, but then a same-clientRequestId retry would return that row instead of running.
@@ -369,7 +375,7 @@ Still open in Phase 1: 1.20 to 1.22 (Render deployment of both services, cold st
 
 ## Open follow-ups
 
-- Property 23 (`test/integration/lease-reclaim.property.int.test.ts`) is timing-flaky under full-suite load (2026-11-21): 1 counterexample in 4 full `pnpm test:integration:local` runs (seed -1381118329, path 34:2:10:14; it passes when replayed, alone or in the full suite), plus 1 P1001 during its migrate setup. The lease code is not suspected. Likely cause: the `keepAlive` step's real-time margin (80 ms sleep against a 200 ms TTL, about 60 ms of slack before the first renewal) is exceeded when 15 Jest workers share the Docker DB. Suggested fix: a wider keepAlive guard or a larger TTL for that step. Not changed yet; the failing assertion line was not captured.
+- Resolved 2026-11-21: the Property 23 flake (seed -1381118329, path 34:2:10:14, plus one P1001 in its migrate setup). Cause: the test, not the lease code. Every Property 23 assertion is bracketed by database clock reads except the old `keepAlive` step, which assumed that `sleep(80)` plus the renew round trip finishes within about 60 ms of slack before the lease expired; under 15 Jest workers on one Docker PostgreSQL that real-time assumption broke, the lease expired by database time, and `expect(renewed).not.toBeNull()` failed (correct lease behavior, wrong oracle). FC_SEED replay is not available through a pnpm script, so this was reasoned from the counterexample and the code. Fix: keepAlive brackets every renewal like the `renew` step (expiry before the bracket must be refused, after it must be extended), waits at most until 100 ms before the current expiry, loops until a `SELECT now(), EXISTS(...)` probe shows database time past the original expiry, and a counter requires at least one keepAlive that outlived its TTL across the 40 runs (no vacuous pass). The P1001: `migrateDeploy` in `test/helpers/test-database.ts` now retries like the production `scripts/migrate-retry.mjs` (5 attempts, 3 s, connection-class output only). Two full `pnpm test:integration:local` runs green after the fix.
 
 - Read the Gemini free-tier RPM and RPD for `gemini-2.5-flash` in Google AI Studio (gate V-4).
 - Check whether `gemini-2.5-flash` is still a current model.

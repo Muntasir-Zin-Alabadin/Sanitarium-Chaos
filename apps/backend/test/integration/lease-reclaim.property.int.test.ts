@@ -6,6 +6,8 @@
 // two database clock reads (t0 before, t1 after); an expiry before t0 is certainly past and
 // one after t1 is certainly ahead at the moment the statement ran. Expiries inside the
 // bracket may go either way, and the model then adopts what the database did.
+// keepAlive brackets every renewal the same way (no assumption about how fast the test
+// process runs), and a counter requires that some keepAlive did outlive its original TTL.
 import fc from 'fast-check';
 import type { Logger } from 'pino';
 import {
@@ -21,6 +23,10 @@ import { describeWithDatabase, useTestDatabase } from '../helpers/test-database'
 const TTL_MS = 200;
 const RENEW_INTERVAL_MS = 80;
 const LIMIT = 3;
+/** keepAlive renews at least this long before the current expiry (database time). */
+const KEEPALIVE_SLACK_MS = 100;
+/** Enough rounds to pass one TTL even when renewals run late (about 4 are needed). */
+const KEEPALIVE_MAX_ROUNDS = 8;
 
 /** A 200 ms TTL that still satisfies the startup invariants (design 3.9). */
 const SHORT_TTL_ENV = {
@@ -102,6 +108,16 @@ describeWithDatabase('Property 23 (lease reclaim by database time)', () => {
   // keeps "certainly expired" and "certainly unexpired" true whatever the sub-ms rounding.
   const before = async (): Promise<number> => (await dbClock()) - 2;
   const after = async (): Promise<number> => (await dbClock()) + 2;
+
+  /** Database time and whether the lease row exists, read in one statement. */
+  const probeLease = async (id: string): Promise<{ now: number; present: boolean }> => {
+    const [row] = await prisma().$queryRaw<{ now: Date; present: boolean }[]>`
+      SELECT now() AS now, EXISTS (SELECT 1 FROM lease WHERE id = ${id}::uuid) AS present`;
+    return { now: row!.now.getTime(), present: row!.present };
+  };
+
+  /** keepAlive steps that showed a lease alive past its original expiry (non-vacuity). */
+  let keepAliveSurvivals = 0;
 
   const readRows = (): Promise<LeaseRow[]> =>
     prisma().$queryRaw<LeaseRow[]>`
@@ -241,26 +257,50 @@ describeWithDatabase('Property 23 (lease reclaim by database time)', () => {
               break;
             }
             case 'keepAlive': {
-              // The owner renews once per renewal interval for longer than one TTL.
+              // The owner renews about once per renewal interval until database time is
+              // past the lease's original expiry. Every renewal is bracketed by database
+              // clock reads like the `renew` step, so the oracle stays exact however late
+              // a loaded machine runs the renewal: an expiry before the bracket must be
+              // refused, one after it must be extended. The wait before each renewal
+              // leaves KEEPALIVE_SLACK_MS before the current expiry, so on a normal
+              // machine every renewal lands in time and the lease outlives its TTL.
               const handle = pickHeld(step.pick);
               if (handle === undefined) break;
-              const original = rows.get(handle.id)!.expiresAt;
-              // Only a lease that will still be unexpired at the first renewal tick.
-              if (original - t0 < RENEW_INTERVAL_MS + 60) break;
+              const row = rows.get(handle.id)!;
+              const original = row.expiresAt;
               let current = handle;
-              for (let round = 0; round < 3; round += 1) {
-                await sleep(RENEW_INTERVAL_MS);
+              for (let round = 0; round < KEEPALIVE_MAX_ROUNDS; round += 1) {
+                const probe = await probeLease(handle.id);
+                // Never gone while unexpired in database time.
+                if (row.expiresAt > probe.now + 2) expect(probe.present).toBe(true);
+                if (probe.now > original + 2) {
+                  // Database time is certainly past the original expiry: alive here
+                  // means the renewals kept it alive (Req 38.13, 38.15).
+                  if (probe.present && row.expiresAt > probe.now + 2) keepAliveSurvivals += 1;
+                  break;
+                }
+                const wait = Math.min(
+                  RENEW_INTERVAL_MS,
+                  row.expiresAt - probe.now - KEEPALIVE_SLACK_MS,
+                );
+                await sleep(Math.max(0, wait));
+                const r0 = await before();
                 const renewed = await service.renew(current);
-                expect(renewed).not.toBeNull();
-                current = renewed!;
+                const r1 = await after();
+                if (row.expiresAt < r0) expect(renewed).toBeNull();
+                if (row.expiresAt > r1) expect(renewed).not.toBeNull();
+                if (renewed === null) {
+                  loseHandle(handle.id);
+                  break;
+                }
+                const expiresAt = renewed.expiresAt.getTime();
+                expect(expiresAt).toBeGreaterThanOrEqual(r0 + TTL_MS - 1);
+                expect(expiresAt).toBeLessThanOrEqual(r1 + TTL_MS + 1);
+                row.expiresAt = expiresAt;
+                current = renewed;
+                held.set(handle.id, renewed);
               }
-              const t1 = await after();
-              // It outlived its original expiry and is still unexpired in database time.
-              expect(t1).toBeGreaterThan(original);
-              expect(current.expiresAt.getTime()).toBeGreaterThan(t1);
-              rows.get(handle.id)!.expiresAt = current.expiresAt.getTime();
-              held.set(handle.id, current);
-              await sync(t0, t1, []);
+              await sync(t0, await after(), []);
               break;
             }
             case 'advance': {
@@ -285,5 +325,7 @@ describeWithDatabase('Property 23 (lease reclaim by database time)', () => {
       // Each run waits on real 200 ms TTLs in database time; 40 runs keep it under 90 s.
       { numRuns: 40 },
     );
+    // The renewal clause must have been exercised, not only skipped or lost to load.
+    expect(keepAliveSurvivals).toBeGreaterThan(0);
   }, 180_000);
 });

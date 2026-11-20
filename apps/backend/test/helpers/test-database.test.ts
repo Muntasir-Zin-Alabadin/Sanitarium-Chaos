@@ -1,4 +1,9 @@
-import { databaseUrl, newDatabaseName, parseAdminUrl } from './test-database';
+import {
+  databaseUrl,
+  isMigrateConnectionError,
+  newDatabaseName,
+  parseAdminUrl,
+} from './test-database';
 
 describe('test database helpers', () => {
   it('accepts a loopback PostgreSQL URL and swaps only the database name', () => {
@@ -16,6 +21,15 @@ describe('test database helpers', () => {
   it('refuses other schemes and malformed URLs', () => {
     expect(() => parseAdminUrl('mysql://localhost/db')).toThrow(/postgresql:\/\//);
     expect(() => parseAdminUrl('not a url')).toThrow(/not a valid URL/);
+  });
+
+  it('retries migrate only for connection-class output, like scripts/migrate-retry.mjs', () => {
+    expect(isMigrateConnectionError("Error: P1001: Can't reach database server at localhost")).toBe(
+      true,
+    );
+    expect(isMigrateConnectionError('connect ECONNRESET 127.0.0.1:15432')).toBe(true);
+    expect(isMigrateConnectionError('Error: P3009 migrate found failed migrations')).toBe(false);
+    expect(isMigrateConnectionError('ERROR: syntax error at or near "TABL"')).toBe(false);
   });
 
   it('generates unique identifier-safe database names', () => {
