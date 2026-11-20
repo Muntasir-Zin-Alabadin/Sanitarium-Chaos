@@ -345,7 +345,7 @@ Hard rules of the plan: the deployed journey must work end to end with fallbacks
     - _Requirements: 14.4, 15.2, 15.3, 15.4, 15.5, 15.6, 15.7, 15.9, 15.12_
     - _Design: 3.7.7, 4.1 endpoints 12 and 13_
 
-  - [ ] 2.22 Write property test for Property 8: Stored contracts round-trip
+  - [x] 2.22 Write property test for Property 8: Stored contracts round-trip
     - **Property 8: Stored contracts round-trip**
     - TestCase, AutopsyReport, ExecutionResult through the real database.
     - **Validates: Requirements 10.8, 15.2, 32.3.7**

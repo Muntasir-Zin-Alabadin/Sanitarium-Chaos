@@ -17,14 +17,24 @@ import {
   VerificationAssertionId,
   VerifyResult,
 } from './enums';
-import { JsonObjectSchema, JsonValueSchema, jsonByteLength, utf8ByteLength } from './json';
+import {
+  JsonObjectSchema,
+  JsonValueSchema,
+  jsonByteLength,
+  storedText,
+  utf8ByteLength,
+} from './json';
 
 // Domain contracts (design 3.5.2, 3.7.7, 3.8, 5.2). Every object is strict:
-// unknown properties are rejected, never stripped.
+// unknown properties are rejected, never stripped. Stored contracts (TestCase,
+// ExecutionResult, AutopsyReport) only admit values PostgreSQL stores unchanged (Property 8):
+// storable text, and integers within the `integer` column range.
 
 export const Id = z.uuid();
 export const IsoDateTime = z.iso.datetime();
-const NonNegativeInt = z.number().int().min(0);
+/** Largest value of a PostgreSQL `integer` column. */
+export const PG_INT_MAX = 2_147_483_647;
+const NonNegativeInt = z.number().int().min(0).max(PG_INT_MAX);
 
 /** Expected outcome, computed only by Outcome_Rules (Req 8.12, 14.8). */
 export const ExpectedOutcome = z.discriminatedUnion('kind', [
@@ -49,14 +59,14 @@ export const TestCase = z
   .object({
     id: Id,
     ordinal: z.number().int().min(1).max(DEFAULT_LIMITS.testCasesMax),
-    name: z.string().min(1).max(80),
+    name: storedText(80, 1),
     category: TestCategory,
     payload: TestCasePayload,
-    purpose: z.string().max(240),
-    securityConcern: z.string().max(240),
+    purpose: storedText(240),
+    securityConcern: storedText(240),
     expectedOutcome: ExpectedOutcome,
     source: GenSource,
-    aiNote: z.string().max(300).optional(), // shown as "AI NOTE (UNTRUSTED)", never read by the Classifier
+    aiNote: storedText(300).optional(), // shown as "AI NOTE (UNTRUSTED)", never read by the Classifier
   })
   .strict();
 export type TestCase = z.infer<typeof TestCase>;
@@ -65,7 +75,7 @@ export const ExecutionResultMeta = z
   .object({
     executorKind: ExecutorKind,
     executionMode: ExecutionMode,
-    matchedVulnerabilityId: z.string().max(80).nullable(),
+    matchedVulnerabilityId: storedText(64).nullable(), // column varchar(64)
     treatmentState: TreatmentKind,
     treatmentVersion: NonNegativeInt,
     resetEpoch: NonNegativeInt,
@@ -80,12 +90,12 @@ export const ExecutionResult = z
     testCaseId: Id.nullable(),
     kind: ExecutionKind,
     status: z.number().int().min(100).max(599),
-    body: z.string().max(DEFAULT_LIMITS.responseBodyMaxBytes),
+    body: storedText(DEFAULT_LIMITS.responseBodyMaxBytes),
     bodyTruncated: z.boolean(),
-    headers: z.record(z.string(), z.string()), // allowlist: content-type only in the Demo_Lab
+    headers: z.record(storedText(), storedText()), // allowlist: content-type only in the Demo_Lab
     latencyMs: z.number().min(0),
     flatline: z.boolean(),
-    stackTrace: z.string().max(DEFAULT_LIMITS.stackTraceMaxBytes).nullable(), // synthetic, sanitized
+    stackTrace: storedText(DEFAULT_LIMITS.stackTraceMaxBytes).nullable(), // synthetic, sanitized
     meta: ExecutionResultMeta,
     createdAt: IsoDateTime,
   })
@@ -139,8 +149,8 @@ export type Finding = z.infer<typeof Finding>;
 
 export const AutopsyCodeExample = z
   .object({
-    before: z.string().max(2000),
-    after: z.string().max(2000),
+    before: storedText(2000),
+    after: storedText(2000),
     isExactPatch: z.boolean(),
   })
   .strict();
@@ -148,14 +158,14 @@ export const AutopsyCodeExample = z
 /** Stored AutopsyReport (design 3.7.7). Serialized size at most 16 KB. */
 export const AutopsyReport = z
   .object({
-    probableRootCause: z.string().max(600),
-    evidence: z.array(z.string().max(300)).max(6),
-    interpretation: z.string().max(800),
+    probableRootCause: storedText(600),
+    evidence: z.array(storedText(300)).max(6),
+    interpretation: storedText(800),
     severity: Severity,
     confidence: Confidence,
-    remediation: z.string().max(800),
+    remediation: storedText(800),
     codeExample: AutopsyCodeExample.optional(),
-    forensicCommentary: z.string().max(400),
+    forensicCommentary: storedText(400),
     source: GenSource,
     fallbackReason: FallbackReason.nullable(),
   })

@@ -1,4 +1,24 @@
-import { JsonObjectSchema, JsonValueSchema, utf8ByteLength } from './json';
+import { JsonObjectSchema, JsonValueSchema, isStorableText, utf8ByteLength } from './json';
+
+describe('isStorableText', () => {
+  it.each([
+    ['', true],
+    ['plain', true],
+    ['😀 pair', true],
+    ['a\u0000b', false],
+    ['\ud800', false],
+    ['x\udc00', false],
+    ['\udc00\ud800', false],
+  ])('%j is storable: %p', (text, storable) => {
+    expect(isStorableText(text)).toBe(storable);
+  });
+
+  it('rejects unstorable JSON strings and keys (Property 8)', () => {
+    expect(JsonValueSchema.safeParse(['ok', '\u0000']).success).toBe(false);
+    expect(JsonObjectSchema.safeParse({ '\ud800': 1 }).success).toBe(false);
+    expect(JsonObjectSchema.safeParse({ ok: '😀' }).success).toBe(true);
+  });
+});
 
 describe('utf8ByteLength', () => {
   it.each([

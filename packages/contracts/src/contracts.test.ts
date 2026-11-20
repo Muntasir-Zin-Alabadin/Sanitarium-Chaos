@@ -17,6 +17,7 @@ import {
   HealthLiveView,
   HealthReadyView,
   NotCoveredView,
+  PG_INT_MAX,
   PatientDetail,
   PatientView,
   ResetPatientResponse,
@@ -393,5 +394,32 @@ describe('labelForExecutionMode', () => {
     expect(labelForExecutionMode(undefined)).toBe('EXECUTION MODE UNKNOWN');
     expect(labelForExecutionMode(null)).toBe('EXECUTION MODE UNKNOWN');
     expect(labelForExecutionMode()).toBe('EXECUTION MODE UNKNOWN');
+  });
+});
+
+describe('stored contracts admit only storable values (Property 8)', () => {
+  it('rejects text PostgreSQL cannot store unchanged', () => {
+    expect(TestCase.safeParse({ ...testCase, name: 'a\u0000' }).success).toBe(false);
+    expect(TestCase.safeParse({ ...testCase, payload: { k: '\ud800' } }).success).toBe(false);
+    expect(ExecutionResult.safeParse({ ...executionResult, body: '\udc00' }).success).toBe(false);
+    expect(AutopsyReport.safeParse({ ...autopsyReport, evidence: ['\u0000'] }).success).toBe(false);
+  });
+
+  it('bounds matchedVulnerabilityId by its varchar(64) column', () => {
+    const withId = (id: string) => ({
+      ...executionResult,
+      meta: { ...executionResult.meta, matchedVulnerabilityId: id },
+    });
+    expect(ExecutionResult.safeParse(withId('V'.repeat(64))).success).toBe(true);
+    expect(ExecutionResult.safeParse(withId('V'.repeat(65))).success).toBe(false);
+  });
+
+  it('bounds counters by the integer column range', () => {
+    const withVersion = (treatmentVersion: number) => ({
+      ...executionResult,
+      meta: { ...executionResult.meta, treatmentVersion },
+    });
+    expect(ExecutionResult.safeParse(withVersion(PG_INT_MAX)).success).toBe(true);
+    expect(ExecutionResult.safeParse(withVersion(PG_INT_MAX + 1)).success).toBe(false);
   });
 });

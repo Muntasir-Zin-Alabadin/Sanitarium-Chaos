@@ -71,7 +71,7 @@ Also know about `docs/learning-log.md`: the running log of concepts the user has
 
 ## Phase 2 status
 
-- Done: 2.1 to 2.21 (2.16 to 2.21 on 2026-11-21). 2.1 to 2.5: Unit tests, Property 13 (unit, 100 runs) and Property 14 (integration against PostgreSQL 16, 100 runs) pass. No seed/design mismatch was found: all 27 rows of design 3.5.6 match the seeds in both states.
+- Done: 2.1 to 2.22 (2.16 to 2.22 on 2026-11-21). 2.1 to 2.5: Unit tests, Property 13 (unit, 100 runs) and Property 14 (integration against PostgreSQL 16, 100 runs) pass. No seed/design mismatch was found: all 27 rows of design 3.5.6 match the seeds in both states.
 - 2.1: `simulate(seed, payload, treatmentState)` in `apps/backend/src/demo-lab/sim-engine.ts`. Pure and total over any value; returns `SimOutcome { status, body, flatline, stackTrace, matchedVulnerabilityId }`. Response bodies: validation 400 `{ error: 'VALIDATION_FAILED', details: [{ field, message }] }` (field `body` for a non-object body), 413 `{ error: 'PAYLOAD_TOO_LARGE', message }`, 401 `{ error: 'INVALID_CREDENTIALS', message }`, leak 400 `{ error: 'DATABASE_ERROR', detail }`. Exported `triggerMatches(seed, payload)` too.
 - 2.3: port `apps/backend/src/execution/executor.port.ts` (`Executor`, `ExecutionRequest`, `PatientRef`, `ExecutionResultDraft` = `ExecutionResult` minus `id`, `examinationId`, `testCaseId`, `createdAt`). `DemoLabExecutor` (`src/demo-lab/demo-lab.executor.ts`, provided and exported by `DemoLabModule`) reads `treatment_state` scoped by `patientId` and `sessionId` with `withDbRetry` on every call, throws `TreatmentStateNotFoundError` for a Patient outside the Session and `signal.reason` if the signal is already aborted. It records header `content-type: application/json; charset=utf-8`, and truncates the body to 8 KB and the stack to 4 KB with `truncateUtf8` (`src/execution/truncate.ts`). The orchestrator (2.16) adds ids and `createdAt` when it persists the draft.
 - 2.5: `src/demo-lab/seed-results.test.ts`. Since 2.7 it also asserts `classify(...)` equals the design class of every row in both states, and the count of non-VALID_REJECTION findings per Patient (3 untreated, 2 treated, design 3.5.6).
@@ -97,6 +97,14 @@ Also know about `docs/learning-log.md`: the running log of concepts the user has
   - VALID_REJECTION gives 400 `NOT_APPLICABLE` before any write. A repeat returns the stored row; a concurrent loser of the unique `finding_id` insert reads and returns the winner's row.
   - Seam for 4.9: `AutopsyService.generate` (Gemini call, AUTOPSY_MAX_MS deadline, "time budget" skip; the deterministic report is the fallback).
   - Tests: unit `src/findings/deterministic-autopsy.test.ts`; integration `test/integration/findings.int.test.ts` (exact patch equals `GET /patients/:id` source context, repeat and concurrent requests give one row, VALID_REJECTION 400 with no row, 400/404/401 inputs). Property 20 now covers `requestAutopsy` and `getFinding` with A's primary finding id (A optionally requests its Autopsy first) and checks no AutopsyReport is written by B. Still to add to Property 20: verify-cure (2.23).
+
+- 2.22 done (2026-11-21). Property 8 passes (100 runs) against PostgreSQL 16: `test/integration/stored-contracts.property.int.test.ts` writes a TestCase (`testCaseData` + `createMany`, the orchestrator path), an ExecutionResult (`executionResultData`) and an AutopsyReport (`autopsyReportData`), reads the rows, maps them (`toTestCaseView`, `toExecutionResultView`, `toAutopsyView`), parses with the strict schemas and compares deep-equal. Bugs found and fixed in `packages/contracts`: the schemas accepted text PostgreSQL cannot store unchanged (U+0000, lone surrogates), counters above the `integer` range, and a `matchedVulnerabilityId` of 65 to 80 characters (column varchar(64)). New exports `isStorableText`, `storedText(max, min)`, `PG_INT_MAX`; JSON strings and keys, TestCase, ExecutionResult and AutopsyReport text use `storedText`; `NonNegativeInt` is capped at `PG_INT_MAX`. AI items with such text are now discarded by the strict parse (Phase 4).
+
+## Decisions to review (task 2.22)
+
+1. "Round-trip" covers values the contract schema produced (`Schema.parse` output). Zod drops an own `__proto__` key, so such a key is not part of a valid value; the generators may emit one and the original is the parsed copy. Exact storage of a raw `__proto__` payload key for replay stays with Property 9 (2.26).
+2. JSON numbers exclude -0 (JSON has no negative zero); ExecutionResult `id` and `createdAt` come from the inserted row, all other fields from the generated draft.
+3. Fix location: the contracts schemas (the validation boundary), not the mappers. Finding and VerificationAttempt text fields were not changed (deterministic content).
 
 ## Decisions to review (task 2.21)
 
@@ -176,7 +184,7 @@ Chosen as the most conservative spec-consistent option; change if you disagree.
 
 ## Next
 
-2.22 (Property 8: stored contracts round-trip). Still open in Phase 1: 1.20 to 1.22 (Render deployment of both services, cold start, Phase 1 gate). They need the user: Render dashboard and Static Site setup, env vars (`NEXT_PUBLIC_API_BASE_URL`, `FRONTEND_ORIGIN`), and checking the deployed URLs.
+2.23 (VerificationService and `POST /findings/:id/verify-cure`). Still open in Phase 1: 1.20 to 1.22 (Render deployment of both services, cold start, Phase 1 gate). They need the user: Render dashboard and Static Site setup, env vars (`NEXT_PUBLIC_API_BASE_URL`, `FRONTEND_ORIGIN`), and checking the deployed URLs.
 
 ## Environment
 
