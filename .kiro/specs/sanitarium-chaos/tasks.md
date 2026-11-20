@@ -285,31 +285,31 @@ Hard rules of the plan: the deployed journey must work end to end with fallbacks
     - **Property 5: A server error is not escalated without an evidence rule**
     - **Validates: Requirements 14.7**
 
-  - [ ] 2.10 Fallback_Generator
+  - [x] 2.10 Fallback_Generator
     - Implement `fallbackTests(seed)` returning the nine deterministic TestCases from `seed.fallbackPayloads` with the name/purpose/concern templates of design 3.7.6, ids from uuid v5 of `examinationId + category`, no `aiNote`, fixed order. Deep-copy payloads (no shared references with the baseline).
     - _Requirements: 8.3, 8.8, 9.7_
     - _Design: 3.7.6_
 
-  - [ ] 2.11 Write property test for Property 28: The Fallback_Generator is deterministic and complete
+  - [x] 2.11 Write property test for Property 28: The Fallback_Generator is deterministic and complete
     - **Property 28: The Fallback_Generator is deterministic and complete**
     - **Validates: Requirements 8.3, 9.4, 9.7**
 
-  - [ ] 2.12 `acceptAiTests` and TestGenerator (fallback path)
+  - [x] 2.12 `acceptAiTests` and TestGenerator (fallback path)
     - Implement the pure `acceptAiTests(raw, seed)` of design 3.7.3 (strict item parse, discard reasons, `payloadJson` parse, depth/length/size limits, dedupe, attach `expectedOutcome` from OutcomeRules, cap 10, top up from the Fallback_Generator when fewer than 8 or categories missing, per-case `source`).
     - Implement `TestGenerator.generate` returning the fallback set (`DETERMINISTIC_FALLBACK`, reason `NOT_CONFIGURED`) while no Gemini gateway exists yet; the gateway is added in 4.6 and 4.7.
     - _Requirements: 8.2, 8.4, 8.5, 8.6, 8.7, 8.9, 8.10, 8.11, 8.12, 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.8_
     - _Design: 3.7.3_
 
-  - [ ] 2.13 Write property test for Property 1: Generated test sets are valid
+  - [x] 2.13 Write property test for Property 1: Generated test sets are valid
     - **Property 1: Generated test sets are valid**
     - Mix of valid, invalid, oversized, over-nested, duplicate AI items with fallback.
     - **Validates: Requirements 8.2, 8.3, 8.4, 8.5, 8.7, 10.5, 10.6**
 
-  - [ ] 2.14 Write property test for Property 2: Baseline payload is never mutated
+  - [x] 2.14 Write property test for Property 2: Baseline payload is never mutated
     - **Property 2: Baseline payload is never mutated**
     - **Validates: Requirements 8.6**
 
-  - [ ] 2.15 Write property test for Property 3: Expected outcomes come only from Outcome_Rules
+  - [x] 2.15 Write property test for Property 3: Expected outcomes come only from Outcome_Rules
     - **Property 3: Expected outcomes come only from Outcome_Rules**
     - **Validates: Requirements 5.7, 8.9, 8.10, 8.11, 8.12, 10.8, 14.8**
 

@@ -35,7 +35,9 @@ const payloadArb: fc.Arbitrary<Record<string, unknown>> = fc
     fc.dictionary(fc.constantFrom(...PRIVILEGED), scalarArb, { maxKeys: 3 }),
     fc.dictionary(fc.string({ minLength: 1, maxLength: 6 }), scalarArb, { maxKeys: 3 }),
   )
-  .map(([privileged, other]) => Object.fromEntries([...Object.entries(other), ...Object.entries(privileged)]));
+  .map(([privileged, other]) =>
+    Object.fromEntries([...Object.entries(other), ...Object.entries(privileged)]),
+  );
 
 const SQL_SNIPPETS = [
   'unterminated quoted string at or near "x\'" (SQLSTATE 42601)',
@@ -62,7 +64,12 @@ function bodyArb(payload: Record<string, unknown>): fc.Arbitrary<string> {
     });
   return fc.oneof(
     { weight: 4, arbitrary: echoArb },
-    { weight: 2, arbitrary: fc.constantFrom(...SQL_SNIPPETS).map((d) => JSON.stringify({ error: 'DATABASE_ERROR', detail: d })) },
+    {
+      weight: 2,
+      arbitrary: fc
+        .constantFrom(...SQL_SNIPPETS)
+        .map((d) => JSON.stringify({ error: 'DATABASE_ERROR', detail: d })),
+    },
     { weight: 1, arbitrary: echoArb.map((text) => text.slice(0, Math.max(0, text.length - 3))) }, // truncated
     { weight: 2, arbitrary: fc.jsonValue({ maxDepth: 3 }).map((v) => JSON.stringify(v)) },
     { weight: 1, arbitrary: fc.string({ maxLength: 40 }) },
@@ -89,19 +96,14 @@ export function classifierCaseArb(
       payload: payloadArb,
       status,
       flatline,
-      privilegedKeys: fc.oneof(
-        fc.constantFrom(...seedKeys),
-        fc.subarray(PRIVILEGED),
-      ),
+      privilegedKeys: fc.oneof(fc.constantFrom(...seedKeys), fc.subarray(PRIVILEGED)),
     })
     .chain((c) =>
-      bodyArb(c.payload).map(
-        (body): ClassifierCase => ({
-          testCase: { category: c.category, expectedOutcome: c.expectedOutcome, payload: c.payload },
-          result: { status: c.status, body, flatline: c.flatline },
-          privilegedKeys: c.privilegedKeys,
-        }),
-      ),
+      bodyArb(c.payload).map((body): ClassifierCase => ({
+        testCase: { category: c.category, expectedOutcome: c.expectedOutcome, payload: c.payload },
+        result: { status: c.status, body, flatline: c.flatline },
+        privilegedKeys: c.privilegedKeys,
+      })),
     );
 }
 
@@ -131,7 +133,8 @@ export function oracleS1(c: ClassifierCase): boolean {
   const payload = testCase.payload as Record<string, unknown>;
   return c.privilegedKeys.some(
     (key) =>
-      Object.prototype.hasOwnProperty.call(payload, key) && findsKeyValue(parsed, key, payload[key]),
+      Object.prototype.hasOwnProperty.call(payload, key) &&
+      findsKeyValue(parsed, key, payload[key]),
   );
 }
 

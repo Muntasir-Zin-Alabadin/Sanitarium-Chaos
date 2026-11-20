@@ -12,7 +12,11 @@ describe('classify (design 3.5.5 rule table)', () => {
   it('S1: MASS_ASSIGNMENT 2xx echoing a sent privileged key is POTENTIAL_SECURITY_ISSUE', () => {
     const out = classify(
       { category: 'MASS_ASSIGNMENT', expectedOutcome: REJECT, payload: { role: 'admin' } },
-      { status: 200, body: body({ status: 'UPDATED', profile: { role: 'admin' } }), flatline: false },
+      {
+        status: 200,
+        body: body({ status: 'UPDATED', profile: { role: 'admin' } }),
+        flatline: false,
+      },
       SEED,
     );
     expect(out).toMatchObject({
@@ -136,8 +140,8 @@ describe('classify (design 3.5.5 rule table)', () => {
   });
 
   it('treats a truncated (non-JSON) body as no echo evidence', () => {
-    expect(echoedPrivilegedKey({ role: 'admin' }, '{"profile":{"role":"adm', SEED.privilegedKeys)).toBe(
-      null,
-    );
+    expect(
+      echoedPrivilegedKey({ role: 'admin' }, '{"profile":{"role":"adm', SEED.privilegedKeys),
+    ).toBe(null);
   });
 });

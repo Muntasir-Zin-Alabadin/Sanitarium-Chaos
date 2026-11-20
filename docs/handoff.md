@@ -71,10 +71,29 @@ Also know about `docs/learning-log.md`: the running log of concepts the user has
 
 ## Phase 2 status
 
-- Done: 2.1 to 2.5 (2026-11-20). Unit tests, Property 13 (unit, 100 runs) and Property 14 (integration against PostgreSQL 16, 100 runs) pass. No seed/design mismatch was found: all 27 rows of design 3.5.6 match the seeds in both states.
+- Done: 2.1 to 2.15 (2026-11-20). 2.1 to 2.5: Unit tests, Property 13 (unit, 100 runs) and Property 14 (integration against PostgreSQL 16, 100 runs) pass. No seed/design mismatch was found: all 27 rows of design 3.5.6 match the seeds in both states.
 - 2.1: `simulate(seed, payload, treatmentState)` in `apps/backend/src/demo-lab/sim-engine.ts`. Pure and total over any value; returns `SimOutcome { status, body, flatline, stackTrace, matchedVulnerabilityId }`. Response bodies: validation 400 `{ error: 'VALIDATION_FAILED', details: [{ field, message }] }` (field `body` for a non-object body), 413 `{ error: 'PAYLOAD_TOO_LARGE', message }`, 401 `{ error: 'INVALID_CREDENTIALS', message }`, leak 400 `{ error: 'DATABASE_ERROR', detail }`. Exported `triggerMatches(seed, payload)` too.
 - 2.3: port `apps/backend/src/execution/executor.port.ts` (`Executor`, `ExecutionRequest`, `PatientRef`, `ExecutionResultDraft` = `ExecutionResult` minus `id`, `examinationId`, `testCaseId`, `createdAt`). `DemoLabExecutor` (`src/demo-lab/demo-lab.executor.ts`, provided and exported by `DemoLabModule`) reads `treatment_state` scoped by `patientId` and `sessionId` with `withDbRetry` on every call, throws `TreatmentStateNotFoundError` for a Patient outside the Session and `signal.reason` if the signal is already aborted. It records header `content-type: application/json; charset=utf-8`, and truncates the body to 8 KB and the stack to 4 KB with `truncateUtf8` (`src/execution/truncate.ts`). The orchestrator (2.16) adds ids and `createdAt` when it persists the draft.
-- 2.5: `src/demo-lab/seed-results.test.ts`. Note for 2.7: each table row carries its design class (`cls`); the test asserts only the evidence (status, flatline, matchedVulnerabilityId, SQL-like text, no privileged echo). Add `classify(...)` equals `cls` there, and the "2 non-VALID_REJECTION findings per Patient after treatment" count (design 3.5.6), when the Classifier exists.
+- 2.5: `src/demo-lab/seed-results.test.ts`. Since 2.7 it also asserts `classify(...)` equals the design class of every row in both states, and the count of non-VALID_REJECTION findings per Patient (3 untreated, 2 treated, design 3.5.6).
+- 2.6 to 2.15 done (2026-11-20). Properties 1, 2, 3, 4, 5 and 28 pass (unit, 100 runs each). No code bug found by the properties; one unit test exposed a wrong discard reason (an over-long `payloadJson` was reported as `invalid_item`), fixed to `payload_too_large`.
+- 2.6: `expectedFor(category, seed)` in `src/generation/outcome-rules.ts` (own-property read of `seed.contract`, default `NO_SERVER_ERROR`, returns a fresh object).
+- 2.7: `classify(testCase, result, seed)` in `src/classification/classifier.ts`. Input types carry only category, expectedOutcome, payload / status, body, flatline / privilegedKeys, so AI notes and `meta` cannot be read. The orchestrator (2.16) sets `isPrimary` from `meta.matchedVulnerabilityId === seed.primaryVulnerability.id`.
+- 2.10: `fallbackTests(seed, examinationId)` in `src/generation/fallback-generator.ts`; ids from `uuidV5` (`src/generation/uuid-v5.ts`, node:crypto SHA-1, checked against the Python-docs and `www.example.com` DNS vectors; no uuid package). Payloads deep-copied with `cloneJson`.
+- 2.12: `acceptAiTests(raw, seed, examinationId)` in `src/generation/accept-ai-tests.ts` returns `{ testCases, source (AI_GENERATED | MIXED | DETERMINISTIC_FALLBACK), fallbackReason, discards [{ ordinal, reason }] }` (matches `GenerationView`). Strict schemas in `src/generation/raw-tests.schema.ts`. `TestGenerator` (`src/generation/test-generator.ts`, `GenerationModule`) returns the fallback with `NOT_CONFIGURED`; `GenerationModule` is not imported by AppModule yet (2.16 does). `labelForGenSource` added to contracts.
+- Note for 2.16: TestCase payloads can carry an own `__proto__` key (kept for exact replay). Zod record parsing drops that key, so persist the object returned by the generator, not a `TestCase.parse` copy; use `TestCase.safeParse` only as a check.
+
+## Decisions to review (tasks 2.6 to 2.15)
+
+1. Classifier rule S1 reads the TestCase payload. "Body echoes a privileged key" means some object in the parsed body has a privileged key that the payload sent, with an equal value. Without the payload, every Profile 2xx would match, because the success body always contains the default `role: "viewer"`. Req 14.2 names only the expected outcome and the ExecutionResult; the payload is TestCase evidence, not AI text. A truncated or non-JSON body gives no S1 evidence.
+2. C3 and C4 apply to any status below 400 (design: 2xx or 3xx), so the table is total over 100 to 599. The Demo_Lab never returns 1xx.
+3. S2 checks the response body only, not the stack trace.
+4. `acceptAiTests` takes `examinationId` as a third argument (design: `raw, seed`) to build ids: AI items `uuidV5("<examinationId>:AI:<raw index>")`, fallback items `uuidV5("<examinationId>:<category>")`, fixed project namespace in `uuid-v5.ts`.
+5. Coverage top-up: when the fallback is used and the missing categories do not fit under 10, later AI items of categories that appear more than once are dropped (reason `dropped_for_coverage`). Design 3.7.3 only says "top up"; without this, Property 1 ("covers all nine categories whenever the fallback is used") fails for, say, 9 AI items over 6 categories.
+6. Zero accepted items gives the full fallback with `INVALID_OUTPUT`. A MIXED or AI_GENERATED set has `fallbackReason: null`.
+7. Item limits: discard `ordinal` is the 0-based raw index; a `payloadJson` over 4096 characters is `payload_too_large`; object keys count toward the 2048-character string limit; depth counts the top-level object as 1 (max 5); non-finite numbers (`1e999`) are discarded; `RawTestItem.name` requires at least 1 character (TestCase needs a name).
+8. AI payloads keep an own `__proto__` key as an ordinary key (exact replay, Property 9 later). See the 2.16 note above.
+9. The fallback name `{field}` is derived from the payload and the baseline (first missing baseline key for MISSING_REQUIRED, else the first new or changed key), so the seeds needed no new field.
+10. `TestGenerator.generate` takes `{ seed, examinationId }` only; signal and remaining budget come with the Gemini gateway (4.6, 4.7).
 
 ## Decisions to review (tasks 2.1 to 2.5)
 
@@ -110,7 +129,7 @@ Chosen as the most conservative spec-consistent option; change if you disagree.
 
 ## Next
 
-2.6 (OutcomeRules). Still open in Phase 1: 1.20 to 1.22 (Render deployment of both services, cold start, Phase 1 gate). They need the user: Render dashboard and Static Site setup, env vars (`NEXT_PUBLIC_API_BASE_URL`, `FRONTEND_ORIGIN`), and checking the deployed URLs.
+2.16 (ExaminationOrchestrator and endpoints). Still open in Phase 1: 1.20 to 1.22 (Render deployment of both services, cold start, Phase 1 gate). They need the user: Render dashboard and Static Site setup, env vars (`NEXT_PUBLIC_API_BASE_URL`, `FRONTEND_ORIGIN`), and checking the deployed URLs.
 
 ## Environment
 

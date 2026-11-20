@@ -35,6 +35,22 @@
     "2.9 Write property test for Property 5: A server error is not escalated without an evidence rule": {
       "status": "passed",
       "lastRunTimestamp": 1795166837415
+    },
+    "2.11 Write property test for Property 28: The Fallback_Generator is deterministic and complete": {
+      "status": "passed",
+      "lastRunTimestamp": 1795167606900
+    },
+    "2.13 Write property test for Property 1: Generated test sets are valid": {
+      "status": "passed",
+      "lastRunTimestamp": 1795167605982
+    },
+    "2.14 Write property test for Property 2: Baseline payload is never mutated": {
+      "status": "passed",
+      "lastRunTimestamp": 1795167604072
+    },
+    "2.15 Write property test for Property 3: Expected outcomes come only from Outcome_Rules": {
+      "status": "passed",
+      "lastRunTimestamp": 1795167604904
     }
   },
   "executionHistory": {
