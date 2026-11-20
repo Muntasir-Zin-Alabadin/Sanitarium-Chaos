@@ -466,7 +466,7 @@ Hard rules of the plan: the deployed journey must work end to end with fallbacks
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 25.5_
     - _Design: 3.4, 5.4_
 
-  - [ ] 3.11 Write property test for Property 21: Activity and expiry follow database time
+  - [x] 3.11 Write property test for Property 21: Activity and expiry follow database time
     - **Property 21: Activity and expiry follow database time**
     - **Validates: Requirements 3.2, 3.3, 3.6, 3.7, 25.3**
 

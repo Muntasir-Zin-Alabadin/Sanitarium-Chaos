@@ -95,6 +95,10 @@
     "3.5 Write property test for Property 31: The Examination pipeline keeps its invariants under faults and slow clocks": {
       "status": "passed",
       "lastRunTimestamp": 1795206030494
+    },
+    "3.11 Write property test for Property 21: Activity and expiry follow database time": {
+      "status": "passed",
+      "lastRunTimestamp": 1795214863338
     }
   },
   "executionHistory": {
