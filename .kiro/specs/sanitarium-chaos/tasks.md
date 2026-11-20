@@ -355,15 +355,15 @@ Hard rules of the plan: the deployed journey must work end to end with fallbacks
     - _Requirements: 18.1, 18.2, 18.3, 18.4, 18.5, 18.6, 18.9, 18.10, 18.12, 37.5_
     - _Design: 3.8_
 
-  - [ ] 2.24 Write property test for Property 6: Verify Cure passes if and only if all assertions pass
+  - [x] 2.24 Write property test for Property 6: Verify Cure passes if and only if all assertions pass
     - **Property 6: Verify Cure passes if and only if all assertions pass**
     - **Validates: Requirements 18.4, 18.5**
 
-  - [ ] 2.25 Write property test for Property 7: Verify Cure is scoped to the Primary_Vulnerability
+  - [x] 2.25 Write property test for Property 7: Verify Cure is scoped to the Primary_Vulnerability
     - **Property 7: Verify Cure is scoped to the Primary_Vulnerability**
     - **Validates: Requirements 18.10, 18.12**
 
-  - [ ] 2.26 Write property test for Property 9: Replay uses the stored Original_Payload
+  - [x] 2.26 Write property test for Property 9: Replay uses the stored Original_Payload
     - **Property 9: Replay uses the stored Original_Payload**
     - **Validates: Requirements 6.7, 16.7, 18.1**
 

@@ -63,6 +63,18 @@
     "2.20 Write property test for Property 12: Reset restores the initial state and preserves history": {
       "status": "passed",
       "lastRunTimestamp": 1795171922794
+    },
+    "2.24 Write property test for Property 6: Verify Cure passes if and only if all assertions pass": {
+      "status": "passed",
+      "lastRunTimestamp": 1795180551929
+    },
+    "2.25 Write property test for Property 7: Verify Cure is scoped to the Primary_Vulnerability": {
+      "status": "passed",
+      "lastRunTimestamp": 1795180876336
+    },
+    "2.26 Write property test for Property 9: Replay uses the stored Original_Payload": {
+      "status": "passed",
+      "lastRunTimestamp": 1795180877328
     }
   },
   "executionHistory": {

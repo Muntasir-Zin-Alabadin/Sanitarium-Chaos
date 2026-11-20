@@ -47,7 +47,7 @@ import { isUniqueViolation } from '../prisma/prisma-errors';
 import { PrismaService } from '../prisma/prisma.service';
 import { matchesExpectedBaseline } from './baseline-match';
 import { ExaminationViewService } from './examination-view.service';
-import { testCaseData } from './test-case.mapper';
+import { exactPayloadStatement, testCaseData } from './test-case.mapper';
 
 export interface ExaminationOutcome {
   /** 200 for a terminal Examination, 202 for a RUNNING one (idempotent repeat). */
@@ -285,6 +285,7 @@ export class ExaminationOrchestrator {
         this.prisma.testCase.createMany({
           data: generation.testCases.map((tc) => testCaseData(tc, { sessionId, examinationId })),
         }),
+        exactPayloadStatement(this.prisma, generation.testCases),
         this.prisma.examination.update({
           where: { id: examinationId },
           data: {

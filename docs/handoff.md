@@ -105,6 +105,9 @@ Also know about `docs/learning-log.md`: the running log of concepts the user has
   - Seam for 3.6: `VerificationService.reserveExecutions()` (no-op; add the Session id and the 429 there, before any execution).
   - Tests: unit `src/verification/verify-assertions.test.ts` (each seed PASS when treated, FAIL on A1 to A3 untreated, STATE_STABLE, non-JSON body, empty list); integration `test/integration/verification.int.test.ts` (per seed FAIL then PASS, rows and evidence links, `GET /findings/:id` lists both, findings unchanged, NOT_COVERED writes nothing, 404 other Session, 400/401 inputs). Property 20 now covers `verifyCure` (A optionally verifies first; checks no attempt or evidence row is written by B). Properties 6, 7, 9 are tasks 2.24 to 2.26.
 
+- 2.24 to 2.26 done (2026-11-21). Property 6 (unit, `src/verification/overall-verdict.property.test.ts`), Property 7 (`test/integration/verify-not-covered.property.int.test.ts`) and Property 9 (`test/integration/verify-replay-payload.property.int.test.ts`) pass, 100 runs each. Properties 7 and 9 spy `DemoLabExecutor.execute` with call-through; shared fixture `test/helpers/finding-fixture.ts` inserts a TestCase (orchestrator write path), its result and a finding.
+  - Bug found by Property 9 and fixed: Prisma's Json input serializer drops own `__proto__` keys on write (`{"":{"__proto__":{}}}` was stored as `{"":{}}`), so the Original_Payload was not stored exactly. New `exactPayloadStatement` in `src/examination/test-case.mapper.ts` rewrites `test_case.payload` from `JSON.stringify` text (one `UPDATE ... FROM unnest(...)`); the orchestrator runs it in the same batch transaction right after `createMany`. Every TestCase writer must do the same. Reads keep the key (the driver uses JSON.parse). `unnest` of array parameters through `adapter-neon` is unverified (covered by gate V-6 only for transactions); check it on the next deploy.
+
 ## Decisions to review (task 2.23)
 
 1. `notCovered` lists the other findings of the same Examination with `isPrimary = false` and a class other than VALID_REJECTION, ordered by TestCase ordinal (a valid rejection is not a weakness to cover).
@@ -199,7 +202,7 @@ Chosen as the most conservative spec-consistent option; change if you disagree.
 
 ## Next
 
-2.24 (Property 6: Verify Cure passes if and only if all assertions pass; test `overallVerdict` in `src/verification/verify-assertions.ts`). Still open in Phase 1: 1.20 to 1.22 (Render deployment of both services, cold start, Phase 1 gate). They need the user: Render dashboard and Static Site setup, env vars (`NEXT_PUBLIC_API_BASE_URL`, `FRONTEND_ORIGIN`), and checking the deployed URLs.
+2.27 (Frontend examination flow and results views). Still open in Phase 1: 1.20 to 1.22 (Render deployment of both services, cold start, Phase 1 gate). They need the user: Render dashboard and Static Site setup, env vars (`NEXT_PUBLIC_API_BASE_URL`, `FRONTEND_ORIGIN`), and checking the deployed URLs.
 
 ## Environment
 

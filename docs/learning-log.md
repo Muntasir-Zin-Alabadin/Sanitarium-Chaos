@@ -133,3 +133,7 @@ Concepts learned while building Sanitarium Chaos. Newest at the bottom. Add an e
 ## 2026-11-21: task 2.23
 
 **Proof needs a before and an after.** Verify Cure replays the exact payload stored in the TestCase row and sends the valid baseline, then checks six assertions (replay status 400, no crash, a validation body naming the field, baseline status, baseline body, same treatment version for both requests). PASS only when all six hold. Before treatment the three replay checks fail; after treatment all pass. The attempt row is inserted first and its two results after, in one transaction, because each result points to its attempt.
+
+## 2026-11-21: tasks 2.24 to 2.26
+
+**Check the stored bytes, not the object you sent.** Property 9 stores random payloads, reads the raw `payload::text` from PostgreSQL and compares it with what the executor received during Verify Cure. It failed at once on `{"":{"__proto__":{}}}`: the row held `{"":{}}`. Prisma's JSON serializer rebuilds objects, and assigning to `__proto__` sets the prototype instead of adding a key, so the key silently vanished on write. The fix writes the payload column from `JSON.stringify` text in the same transaction; the replay then received exactly the stored value.
