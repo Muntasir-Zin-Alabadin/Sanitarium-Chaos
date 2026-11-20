@@ -450,7 +450,7 @@ Hard rules of the plan: the deployed journey must work end to end with fallbacks
     - _Requirements: 2.11, 25.3, 25.9, 38.1, 38.3, 38.8, 38.11, 38.21, 38.22, 38.25_
     - _Design: 3.4, 3.13, 11_
 
-  - [ ] 3.8 GeminiBudget
+  - [x] 3.8 GeminiBudget
     - Implement `GeminiBudget.tryConsume()` with the single conditional upsert of design 3.7.5 (Pacific-time day key, UTC minute key, consumed before the call, never refunded; zero rows means `RATE_LIMIT`).
     - _Requirements: 9.6, 38.5, 38.6, 38.19, 38.20, 38.24_
     - _Design: 3.7.5_

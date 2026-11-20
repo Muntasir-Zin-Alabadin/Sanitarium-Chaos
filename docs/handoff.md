@@ -179,6 +179,17 @@ Also know about `docs/learning-log.md`: the running log of concepts the user has
   - `createTestConfig` now raises SESSION_CREATE_PER_MINUTE, MAX_ACTIVE_SESSIONS and REQUEST_WINDOW_PER_MINUTE (`TEST_LIMIT_DEFAULTS` in `test/helpers/test-config.ts`), so Property 31 and the other suites need no per-test override; limit tests set them back via overrides. The e2e journey runs with production defaults and passes.
   - Tests: unit `src/http/request-window.test.ts`; integration `test/integration/session-creation-limits.int.test.ts` (rate 429 with metadata and Retry-After from database time, nothing written, resume 200, aged creation admits again; active cap 503, resume at capacity, expiry frees a place; storage guard with `DB_SIZE_GUARD_MB=1` gives 503 and still serves resume and `GET /session`; request window 429 then recovery with a manual clock, `POST /sessions` blocked before any DB work, health exempt; CORS headers on every rejection; restart resets only the window while the creation budget persists). `docs/deployment.md` has the Req 38.19 table and the restart exposure.
 
+- 3.8 done (2026-11-21). `GeminiBudget` and `GeminiBudgetModule` (`src/gemini/gemini-budget.ts`, imported by AppModule; the Phase 4 gateway imports the module).
+  - `tryConsume(): Promise<GeminiAdmission>`: the single conditional upsert of design 3.7.5 on `gemini_quota` (day key `to_char(now() AT TIME ZONE 'America/Los_Angeles', 'YYYY-MM-DD')`, minute key `to_char(date_trunc('minute', now() AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI')`, caps GEMINI_MAX_PER_DAY and GEMINI_MAX_PER_MINUTE). Admitted: `{ admitted: true, dayKey, minuteKey, dayCount, minuteCount }` (counts after this call). Zero rows: `{ admitted: false, reason: 'RATE_LIMIT' }` (frozen `GEMINI_RATE_LIMITED`), logged as `limiter.reject gemini` with `limit: gemini_budget, store: database`. No refund method exists. Not retried (it is a write). A database error propagates; Phase 4 must treat it as a Gemini failure (fallback, reason to decide: see decision 2 below).
+  - Tests: unit `src/gemini/gemini-budget.test.ts` (row mapping, RATE_LIMIT as a value, caps passed to the statement); integration `test/integration/gemini-budget.int.test.ts` (per-minute cap with database keys, per-day cap in a new minute, minute rollover, Pacific day rollover with the old row untouched, 20 concurrent calls admit exactly 5 on a fresh day, two instances racing the day cap admit exactly the remainder, a restarted instance continues from the stored counts). Rows for a past minute or day are written with keys computed in SQL from `now() - interval`; tests that count to a cap first wait (process sleep, at most about 10 s) until the database minute has 10 s left, so a real minute boundary cannot fall inside the test.
+
+## Decisions to review (task 3.8)
+
+1. GeminiBudget lives in its own module (`src/gemini/`) and is wired into AppModule now, although nothing calls it until Phase 4 (same choice as LeaseModule in 3.1).
+2. A database error in `tryConsume()` is thrown, not mapped to RATE_LIMIT. Phase 4 must still make no provider call and pick the fallback reason (suggestion: `RATE_LIMIT`, since the budget could not be confirmed; `PROVIDER_ERROR` would be misleading because no provider was called). Needs a choice before 4.6.
+3. The admission result carries the keys and counts after the call (useful for tests and logs); the caller needs only `admitted`.
+4. The design's fixed minute window can admit up to 2x the per-minute cap across a minute boundary; kept as designed (design 3.7.5 accepts it, a provider 429 then becomes a RATE_LIMIT fallback).
+
 ## Decisions to review (task 3.7)
 
 1. The request window is one window per process for all clients (no per-IP key; trust proxy stays off, D-19). One busy visitor can therefore 429 everyone for up to a minute; the database-backed limits remain the real protection.
@@ -351,7 +362,7 @@ Chosen as the most conservative spec-consistent option; change if you disagree.
 
 ## Next
 
-Next task: 3.8 (GeminiBudget: one conditional upsert per call on `gemini_quota`, Pacific-time day key, UTC minute key, consumed before the call, never refunded; zero rows means `RATE_LIMIT`). Then 3.9 (Property 25, which also covers the 3.7 Session creation budget across simulated restarts).
+Next task: 3.9 (Property 25: model-based sequences over the execution quota, the Session creation budget and GeminiBudget with simulated restarts). Then 3.10.
 
 - 3.3 done (2026-11-21): Property 24 passes in `test/integration/lease-ownership.property.int.test.ts` (50 runs, about 25 s with setup; no bug found). Three LeaseService instances, each on its own Prisma client and pool, race rounds of acquire, renew, release (owner, forged token, another lease's token, former owner), reclaim and live counts via Promise.all; seeded expired rows use `now() - 5 s`. The oracle: grants per kind lie between min(acquires, free slots) and min(acquires, free slots + owner releases in the round), and the table equals the model after each round. Not covered yet: the clause "after any Examination outcome the lease is released by its owner" needs the orchestrator from 3.4; add it to this property (or the 3.4 drills) then.
 

@@ -4,6 +4,7 @@ import { AppController } from './app.controller';
 import { type AppConfig, AppConfigModule } from './config/app-config';
 import { ExaminationModule } from './examination/examination.module';
 import { FindingsModule } from './findings/findings.module';
+import { GeminiBudgetModule } from './gemini/gemini-budget';
 import { HealthModule } from './health/health.module';
 import { LeaseModule } from './lease/lease.module';
 import { RequestWindowModule } from './http/request-window';
@@ -32,6 +33,7 @@ export class AppModule {
         RequestWindowModule.forRoot(),
         HealthModule,
         LeaseModule,
+        GeminiBudgetModule,
         SessionModule,
         PatientsModule,
         ExaminationModule,
