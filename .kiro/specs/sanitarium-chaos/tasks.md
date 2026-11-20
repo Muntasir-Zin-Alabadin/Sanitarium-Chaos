@@ -241,27 +241,27 @@ Hard rules of the plan: the deployed journey must work end to end with fallbacks
     - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 2. Phase 2: Full Demo_Lab journey with deterministic fallbacks (D5 to D8)
-  - [ ] 2.1 SimEngine
+  - [x] 2.1 SimEngine
     - Implement the pure, total `simulate(seed, payload, treatmentState)` with the ordered rule kinds of design 3.5.3 (`bodyObject`, `maxBodyBytes`, `required`, `type`, `range`, `maxLength`, `pattern`, `unknownKeys`, `leakOnPattern`, `primaryVulnerability`, `success`), using `Object.hasOwn` and null-prototype copies only (no `Object.assign` on parsed input).
     - Only `primaryVulnerability` reads Treatment_State. Produce the fixed synthetic stack traces and numeric substitution of design 3.5.6.
     - _Requirements: 5.4, 5.9, 12.4, 12.9_
     - _Design: 3.5.3, 3.5.6_
 
-  - [ ] 2.2 Write property test for Property 13: Treatment affects only the trigger condition
+  - [x] 2.2 Write property test for Property 13: Treatment affects only the trigger condition
     - **Property 13: Treatment affects only the trigger condition**
     - **Validates: Requirements 5.9, 12.10, 17.3, 17.11, 18.2**
 
-  - [ ] 2.3 DemoLabExecutor and Executor port
+  - [x] 2.3 DemoLabExecutor and Executor port
     - Implement the `Executor` port and `DemoLabExecutor`: read `treatment_state` (state, version, reset_epoch) on every call, call `simulate`, measure latency, set `executionMode = DIRECT_SERVICE_INVOCATION` from the class itself, record `matchedVulnerabilityId` and treatment meta, truncate body (8 KB) and stack (4 KB) with truncation flag, never throw for simulated faults, no network socket, no Demo_Lab HTTP route.
     - _Requirements: 11.1, 11.2, 11.3, 12.1, 12.2, 12.3, 12.5, 12.8, 12.9, 12.10, 37.1, 37.2_
     - _Design: 3.5.1, 3.5.2_
 
-  - [ ] 2.4 Write property test for Property 14: The simulation is total and never faults the process
+  - [x] 2.4 Write property test for Property 14: The simulation is total and never faults the process
     - **Property 14: The simulation is total and never faults the process**
     - Arbitrary JSON including `__proto__` keys, any seed and Treatment_State.
     - **Validates: Requirements 11.1, 11.3, 12.4, 12.5, 12.9, 37.1**
 
-  - [ ] 2.5 Table-driven seed results test
+  - [x] 2.5 Table-driven seed results test
     - Test the 27 category payloads (3 Patients x 9 categories) in both VULNERABLE and TREATED states against the expected status and class tables of design 3.5.6. Assert Baseline matches Expected_Baseline for all three seeds, and exactly one primary finding per Patient.
     - _Requirements: 5.7, 5.9, 7.4, 17.11, 18.11_
     - _Design: 3.5.6_

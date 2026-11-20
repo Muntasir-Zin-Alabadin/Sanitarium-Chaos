@@ -69,6 +69,22 @@ Also know about `docs/learning-log.md`: the running log of concepts the user has
   - Local runs without env syntax: `pnpm --filter frontend build:local` and `pnpm --filter frontend gate:export:local` (`scripts/with-local-env.mjs` sets `NEXT_PUBLIC_API_BASE_URL=https://example.invalid` and `PLAYWRIGHT_BROWSERS_PATH=0` only when unset).
   - Focus ring (2 px healthy, 2 px offset) added to the theme (CssBaseline and ButtonBase).
 
+## Phase 2 status
+
+- Done: 2.1 to 2.5 (2026-11-20). Unit tests, Property 13 (unit, 100 runs) and Property 14 (integration against PostgreSQL 16, 100 runs) pass. No seed/design mismatch was found: all 27 rows of design 3.5.6 match the seeds in both states.
+- 2.1: `simulate(seed, payload, treatmentState)` in `apps/backend/src/demo-lab/sim-engine.ts`. Pure and total over any value; returns `SimOutcome { status, body, flatline, stackTrace, matchedVulnerabilityId }`. Response bodies: validation 400 `{ error: 'VALIDATION_FAILED', details: [{ field, message }] }` (field `body` for a non-object body), 413 `{ error: 'PAYLOAD_TOO_LARGE', message }`, 401 `{ error: 'INVALID_CREDENTIALS', message }`, leak 400 `{ error: 'DATABASE_ERROR', detail }`. Exported `triggerMatches(seed, payload)` too.
+- 2.3: port `apps/backend/src/execution/executor.port.ts` (`Executor`, `ExecutionRequest`, `PatientRef`, `ExecutionResultDraft` = `ExecutionResult` minus `id`, `examinationId`, `testCaseId`, `createdAt`). `DemoLabExecutor` (`src/demo-lab/demo-lab.executor.ts`, provided and exported by `DemoLabModule`) reads `treatment_state` scoped by `patientId` and `sessionId` with `withDbRetry` on every call, throws `TreatmentStateNotFoundError` for a Patient outside the Session and `signal.reason` if the signal is already aborted. It records header `content-type: application/json; charset=utf-8`, and truncates the body to 8 KB and the stack to 4 KB with `truncateUtf8` (`src/execution/truncate.ts`). The orchestrator (2.16) adds ids and `createdAt` when it persists the draft.
+- 2.5: `src/demo-lab/seed-results.test.ts`. Note for 2.7: each table row carries its design class (`cls`); the test asserts only the evidence (status, flatline, matchedVulnerabilityId, SQL-like text, no privileged echo). Add `classify(...)` equals `cls` there, and the "2 non-VALID_REJECTION findings per Patient after treatment" count (design 3.5.6), when the Classifier exists.
+
+## Decisions to review (tasks 2.1 to 2.5)
+
+1. `matchedVulnerabilityId` is set whenever the primary rule sees its trigger, in both states, including the untreated Profile known-role pass-through. If a later rule then decides (for example a 400 on `displayName` type, or the 200 S1 echo), that result still carries the id, so `isPrimary` will be true (design 3.5.6: "is in the trigger set, so isPrimary is true"). A payload rejected before the primary rule (body not an object, over 1024 bytes, required field missing) gets no id.
+2. Property 13's trigger clause ("VULNERABLE yields the Flatline, TREATED yields the treated 400") is tested only for payloads that reach the primary rule. A triggering payload stopped by an earlier rule (for example `password: null` with no `username`) gets the same earlier-rule result in both states. This follows the ordered rule list of design 3.5.3 and Req 5.9.
+3. Profile MASS_ASSIGNMENT: the 3.5.6 table says "add `role:"superadmin"`", but the seed and design 3.5.4 use the exact triggering payload `{"displayName":"Dr. Synthetic","role":"superadmin"}` as the fallback test. Kept the triggering payload (both give 500 then 400).
+4. `ExecutionRequest.payload` accepts any (readonly) JSON value instead of only a JSON object (design 3.5.2), so the executor is total over every JSON value (Property 14) and frozen seed payloads can be passed without casts.
+5. Payload values the engine echoes are copied through a JSON round trip. A value with no JSON form is left out of the echo; a payload that cannot be serialized at all gets 413 from the size rule. Only parsed JSON reaches the engine in practice.
+6. The stack trace is truncated to 4 KB without a separate flag (the contract has only `bodyTruncated`). The fixed synthetic stacks are far below 4 KB.
+
 ## Decisions to review (tasks 1.17 to 1.19)
 
 Chosen as the most conservative spec-consistent option; change if you disagree.
@@ -94,7 +110,7 @@ Chosen as the most conservative spec-consistent option; change if you disagree.
 
 ## Next
 
-1.20 (Render deployment of both services). It needs the user: Render dashboard and Static Site setup, env vars (`NEXT_PUBLIC_API_BASE_URL`, `FRONTEND_ORIGIN`), and checking the deployed URLs.
+2.6 (OutcomeRules). Still open in Phase 1: 1.20 to 1.22 (Render deployment of both services, cold start, Phase 1 gate). They need the user: Render dashboard and Static Site setup, env vars (`NEXT_PUBLIC_API_BASE_URL`, `FRONTEND_ORIGIN`), and checking the deployed URLs.
 
 ## Environment
 

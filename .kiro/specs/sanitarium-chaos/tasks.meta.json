@@ -23,6 +23,14 @@
     "1.18 Write property test for Property 34: The Awakening machine backs off within bounds and classifies waking correctly": {
       "status": "passed",
       "lastRunTimestamp": 1795135495078
+    },
+    "2.2 Write property test for Property 13: Treatment affects only the trigger condition": {
+      "status": "passed",
+      "lastRunTimestamp": 1795165483978
+    },
+    "2.4 Write property test for Property 14: The simulation is total and never faults the process": {
+      "status": "passed",
+      "lastRunTimestamp": 1795166096807
     }
   },
   "executionHistory": {
