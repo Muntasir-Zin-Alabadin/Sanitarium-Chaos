@@ -320,23 +320,23 @@ Hard rules of the plan: the deployed journey must work end to end with fallbacks
     - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5, 7.9, 7.12, 8.1, 11.2, 14.5, 20.5, 25.8, 29.6_
     - _Design: 3.11, 3.5.7, 4.1 endpoints 8 to 11_
 
-  - [ ] 2.17 TreatmentService and endpoints
+  - [x] 2.17 TreatmentService and endpoints
     - Implement apply (idempotent, `FOR UPDATE`, version increment, 409 while an Examination is RUNNING) and reset (no-op when already VULNERABLE, `ResetEvent` insert, `reset_epoch` increment, history untouched) as in design 3.8, and `POST /patients/:patientId/treatment` and `POST /patients/:patientId/reset`.
     - Prune ResetEvents above 50 per Patient in the reset transaction.
     - _Requirements: 17.2, 17.3, 17.6, 17.7, 17.8, 17.9, 17.10, 17.13, 17.14, 19.1, 19.2, 19.3, 19.4, 19.7, 19.8, 25.5_
     - _Design: 3.8_
 
-  - [ ] 2.18 Write property test for Property 10: Treatment operations are idempotent and isolated
+  - [x] 2.18 Write property test for Property 10: Treatment operations are idempotent and isolated
     - **Property 10: Treatment operations are idempotent and isolated**
     - Model-based against an in-memory reference model.
     - **Validates: Requirements 5.4, 17.7, 17.8, 19.3**
 
-  - [ ] 2.19 Write property test for Property 11: Concurrent apply and reset serialize
+  - [x] 2.19 Write property test for Property 11: Concurrent apply and reset serialize
     - **Property 11: Concurrent apply and reset serialize**
     - Real PostgreSQL, small `numRuns`.
     - **Validates: Requirements 17.9**
 
-  - [ ] 2.20 Write property test for Property 12: Reset restores the initial state and preserves history
+  - [x] 2.20 Write property test for Property 12: Reset restores the initial state and preserves history
     - **Property 12: Reset restores the initial state and preserves history**
     - **Validates: Requirements 19.1, 19.2, 19.4**
 

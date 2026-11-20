@@ -3,12 +3,12 @@
 // Requests of one step run concurrently on a listening server, so the create-Session
 // transactions really race for the global advisory lock.
 //
-// Scope note: Apply Treatment and Reset do not exist yet (Phase 2 tasks). The interleavings
-// here cover create-Session, resume-Session, Admission and the reads. Add treatment and
-// reset operations to OPS when their endpoints land.
+// The interleavings cover create-Session, resume-Session, Admission, Apply Treatment (task
+// 2.17), Reset (task 2.17) and the reads.
 import { createHash, randomBytes } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
 import fc from 'fast-check';
+import { ApplyTreatmentResponse, ResetPatientResponse } from '@sanitarium/contracts';
 import request from 'supertest';
 import { PrismaService } from '../../src/prisma/prisma.service';
 import { describeWithDatabase, useTestDatabase } from '../helpers/test-database';
@@ -22,14 +22,22 @@ type Op =
   | { readonly kind: 'create' }
   | { readonly kind: 'getSession' }
   | { readonly kind: 'listPatients' }
-  | { readonly kind: 'admit'; readonly patient: number };
+  | { readonly kind: 'admit' | 'apply' | 'reset'; readonly patient: number };
+
+const patientOp = (kind: 'admit' | 'apply' | 'reset'): fc.Arbitrary<Op> =>
+  fc.nat({ max: 2 }).map((patient): Op => ({ kind, patient }));
 
 const opArb: fc.Arbitrary<Op> = fc.oneof(
   { weight: 3, arbitrary: fc.constant<Op>({ kind: 'create' }) },
   fc.constant<Op>({ kind: 'getSession' }),
   fc.constant<Op>({ kind: 'listPatients' }),
-  { weight: 2, arbitrary: fc.nat({ max: 2 }).map((patient): Op => ({ kind: 'admit', patient })) },
+  { weight: 2, arbitrary: patientOp('admit') },
+  { weight: 2, arbitrary: patientOp('apply') },
+  { weight: 2, arbitrary: patientOp('reset') },
 );
+
+/** Operations that need a Patient id (none exists before the first step). */
+const NEEDS_PATIENT: ReadonlySet<Op['kind']> = new Set(['admit', 'apply', 'reset']);
 
 const caseArb = fc.record({
   // An expired Session with the same token hash exists before the first step (Req 2.5 path).
@@ -77,6 +85,16 @@ describeWithDatabase('Property 18 (exactly three seeded Patients)', () => {
           .post(`/patients/${patientIds[op.patient]!}/admit`)
           .set(HEADER, token)
           .send({});
+      case 'apply':
+        return request(baseUrl)
+          .post(`/patients/${patientIds[op.patient]!}/treatment`)
+          .set(HEADER, token)
+          .send({});
+      case 'reset':
+        return request(baseUrl)
+          .post(`/patients/${patientIds[op.patient]!}/reset`)
+          .set(HEADER, token)
+          .send({});
     }
   }
 
@@ -94,7 +112,7 @@ describeWithDatabase('Property 18 (exactly three seeded Patients)', () => {
 
   // Feature: sanitarium-chaos, Property 18: Every Session holds exactly three distinct seeded Patients
   // **Validates: Requirements 2.3, 2.4, 2.5, 2.10, 5.1, 5.10, 5.11, 6.1, 6.2, 6.15**
-  it('keeps exactly three distinct seeded Patients with one Treatment_State each under concurrent create, resume and Admission', async () => {
+  it('keeps exactly three distinct seeded Patients with one Treatment_State each under concurrent create, resume, Admission, treatment and reset', async () => {
     const { prisma } = db();
     await fc.assert(
       fc.asyncProperty(caseArb, async ({ expiredRemnant, first, later }) => {
@@ -109,8 +127,8 @@ describeWithDatabase('Property 18 (exactly three seeded Patients)', () => {
             WHERE id = ${remnantId}::uuid`;
         }
 
-        // Step 1: no active Session yet; Admission has no Patient id to target, so skip it.
-        const firstOps = [first[0], ...first[1]].filter((op) => op.kind !== 'admit');
+        // Step 1: no active Session yet; Patient operations have no id to target, so skip them.
+        const firstOps = [first[0], ...first[1]].filter((op) => !NEEDS_PATIENT.has(op.kind));
         const firstResponses = await Promise.all(firstOps.map((op) => run(op, token, [])));
         const creates = firstResponses.filter((_, i) => firstOps[i]!.kind === 'create');
         // Exactly one concurrent create makes the Session (201); the others resume it (200).
@@ -128,17 +146,28 @@ describeWithDatabase('Property 18 (exactly three seeded Patients)', () => {
         const seeded = await snapshot(sessionId);
         const patientIds = seeded.patients.map((row) => (JSON.parse(row) as { id: string }).id);
 
-        // Later steps: resume and Admission change no Patient or Treatment_State field.
+        // Later steps: no operation changes a Patient field; resume and Admission also change
+        // no Treatment_State field, so Treatment_States are compared only without treatment ops.
+        let treated = false;
         for (const step of later) {
           const responses = await Promise.all(step.map((op) => run(op, token, patientIds)));
           for (const [i, res] of responses.entries()) {
             expect(res.status).toBe(200);
-            if (step[i]!.kind === 'create') {
+            const kind = step[i]!.kind;
+            if (kind === 'create') {
               expect(res.body).toMatchObject({ sessionId, created: false });
+            } else if (kind === 'apply') {
+              ApplyTreatmentResponse.parse(res.body);
+              treated = true;
+            } else if (kind === 'reset') {
+              ResetPatientResponse.parse(res.body);
+              treated = true;
             }
           }
         }
-        expect(await snapshot(sessionId)).toEqual(seeded);
+        const finalSnapshot = await snapshot(sessionId);
+        expect(finalSnapshot.patients).toEqual(seeded.patients);
+        if (!treated) expect(finalSnapshot.treatments).toEqual(seeded.treatments);
 
         // Exactly one Session row for the hash; the expired remnant (if any) is gone.
         const tokenHash = createHash('sha256').update(token, 'utf8').digest('hex');

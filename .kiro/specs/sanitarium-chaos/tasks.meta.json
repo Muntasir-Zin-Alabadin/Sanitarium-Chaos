@@ -51,6 +51,18 @@
     "2.15 Write property test for Property 3: Expected outcomes come only from Outcome_Rules": {
       "status": "passed",
       "lastRunTimestamp": 1795167604904
+    },
+    "2.18 Write property test for Property 10: Treatment operations are idempotent and isolated": {
+      "status": "passed",
+      "lastRunTimestamp": 1795171922247
+    },
+    "2.19 Write property test for Property 11: Concurrent apply and reset serialize": {
+      "status": "passed",
+      "lastRunTimestamp": 1795171922714
+    },
+    "2.20 Write property test for Property 12: Reset restores the initial state and preserves history": {
+      "status": "passed",
+      "lastRunTimestamp": 1795171922794
     }
   },
   "executionHistory": {

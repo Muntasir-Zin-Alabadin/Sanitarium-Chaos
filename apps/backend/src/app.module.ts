@@ -9,6 +9,7 @@ import { AppLoggingModule } from './logging/logging.module';
 import { PatientsModule } from './patients/patients.module';
 import { PrismaModule } from './prisma/prisma.service';
 import { SessionModule } from './session/session.module';
+import { TreatmentModule } from './treatment/treatment.module';
 
 export interface AppModuleOptions {
   /** Log destination. Defaults to stdout. Tests pass a capture stream. */
@@ -29,6 +30,7 @@ export class AppModule {
         SessionModule,
         PatientsModule,
         ExaminationModule,
+        TreatmentModule,
       ],
       controllers: [AppController],
     };

@@ -1,8 +1,8 @@
 // Property 20 against PostgreSQL 16 (tasks 1.15, 2.16; design 4.1, 9; Req 20.1, 20.2).
 // Each case creates two fresh Sessions A and B; A runs one Examination.
 //
-// Scope note: Patient and Examination endpoints are covered. Finding endpoints (autopsy,
-// verify-cure) and Patient treatment and reset must be added to ID_ENDPOINTS when they land.
+// Scope note: Patient, Examination, treatment and reset endpoints are covered. Finding
+// endpoints (autopsy, verify-cure) must be added to ID_ENDPOINTS when they land.
 import { randomBytes, randomUUID } from 'node:crypto';
 import fc from 'fast-check';
 import request from 'supertest';
@@ -20,6 +20,8 @@ const ID_ENDPOINTS = [
   'listExaminations',
   'getExamination',
   'continueExamination',
+  'applyTreatment',
+  'resetPatient',
 ] as const;
 type IdEndpoint = (typeof ID_ENDPOINTS)[number];
 
@@ -37,6 +39,8 @@ const caseArb = fc.record({
   bFirst: fc.boolean(),
   aPatient: fc.nat({ max: 2 }),
   aAdmitsFirst: fc.boolean(),
+  // A treats its Patient after the Examination, so B's reset attempt would have an effect.
+  aTreats: fc.boolean(),
   idCalls: fc.array(fc.constantFrom(...ID_ENDPOINTS), { minLength: 1, maxLength: 4 }),
   listCalls: fc.array(fc.constantFrom(...LIST_ENDPOINTS), { maxLength: 3 }),
   // A well-formed id owned by nobody, for the "identical to missing" comparison.
@@ -87,6 +91,10 @@ describeWithDatabase('Property 20 (Session isolation)', () => {
         return request(server).get(`/examinations/${id}`).set(HEADER, token);
       case 'continueExamination':
         return request(server).post(`/examinations/${id}/continue`).set(HEADER, token).send({});
+      case 'applyTreatment':
+        return request(server).post(`/patients/${id}/treatment`).set(HEADER, token).send({});
+      case 'resetPatient':
+        return request(server).post(`/patients/${id}/reset`).set(HEADER, token).send({});
     }
   }
 
@@ -126,6 +134,13 @@ describeWithDatabase('Property 20 (Session isolation)', () => {
         const exam = await callWithId('startExamination', a.token, target);
         expect(exam.status).toBe(200);
         const examinationId = (exam.body as { id: string }).id;
+        if (c.aTreats) {
+          expect((await callWithId('applyTreatment', a.token, target)).status).toBe(200);
+        }
+        const aTreatments = await db().prisma.treatmentState.findMany({
+          where: { sessionId: a.sessionId },
+          orderBy: { patientId: 'asc' },
+        });
         const idFor = (endpoint: IdEndpoint): string =>
           EXAMINATION_ID_ENDPOINTS.has(endpoint) ? examinationId : target;
         const aIds = [a.sessionId, ...a.patientIds, examinationId];
@@ -162,6 +177,14 @@ describeWithDatabase('Property 20 (Session isolation)', () => {
         // B's rejected calls created no Examination in either Session.
         expect(await db().prisma.examination.count({ where: { sessionId: b.sessionId } })).toBe(0);
         expect(await db().prisma.examination.count({ where: { sessionId: a.sessionId } })).toBe(1);
+        // B's treatment and reset calls changed no Treatment_State of A and wrote no ResetEvent.
+        expect(
+          await db().prisma.treatmentState.findMany({
+            where: { sessionId: a.sessionId },
+            orderBy: { patientId: 'asc' },
+          }),
+        ).toEqual(aTreatments);
+        expect(await db().prisma.resetEvent.count({ where: { sessionId: a.sessionId } })).toBe(0);
       }),
     );
   }, 600_000);

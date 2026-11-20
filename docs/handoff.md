@@ -71,7 +71,7 @@ Also know about `docs/learning-log.md`: the running log of concepts the user has
 
 ## Phase 2 status
 
-- Done: 2.1 to 2.16 (2.16 on 2026-11-21). 2.1 to 2.5: Unit tests, Property 13 (unit, 100 runs) and Property 14 (integration against PostgreSQL 16, 100 runs) pass. No seed/design mismatch was found: all 27 rows of design 3.5.6 match the seeds in both states.
+- Done: 2.1 to 2.20 (2.16 to 2.20 on 2026-11-21). 2.1 to 2.5: Unit tests, Property 13 (unit, 100 runs) and Property 14 (integration against PostgreSQL 16, 100 runs) pass. No seed/design mismatch was found: all 27 rows of design 3.5.6 match the seeds in both states.
 - 2.1: `simulate(seed, payload, treatmentState)` in `apps/backend/src/demo-lab/sim-engine.ts`. Pure and total over any value; returns `SimOutcome { status, body, flatline, stackTrace, matchedVulnerabilityId }`. Response bodies: validation 400 `{ error: 'VALIDATION_FAILED', details: [{ field, message }] }` (field `body` for a non-object body), 413 `{ error: 'PAYLOAD_TOO_LARGE', message }`, 401 `{ error: 'INVALID_CREDENTIALS', message }`, leak 400 `{ error: 'DATABASE_ERROR', detail }`. Exported `triggerMatches(seed, payload)` too.
 - 2.3: port `apps/backend/src/execution/executor.port.ts` (`Executor`, `ExecutionRequest`, `PatientRef`, `ExecutionResultDraft` = `ExecutionResult` minus `id`, `examinationId`, `testCaseId`, `createdAt`). `DemoLabExecutor` (`src/demo-lab/demo-lab.executor.ts`, provided and exported by `DemoLabModule`) reads `treatment_state` scoped by `patientId` and `sessionId` with `withDbRetry` on every call, throws `TreatmentStateNotFoundError` for a Patient outside the Session and `signal.reason` if the signal is already aborted. It records header `content-type: application/json; charset=utf-8`, and truncates the body to 8 KB and the stack to 4 KB with `truncateUtf8` (`src/execution/truncate.ts`). The orchestrator (2.16) adds ids and `createdAt` when it persists the draft.
 - 2.5: `src/demo-lab/seed-results.test.ts`. Since 2.7 it also asserts `classify(...)` equals the design class of every row in both states, and the count of non-VALID_REJECTION findings per Patient (3 untreated, 2 treated, design 3.5.6).
@@ -86,6 +86,22 @@ Also know about `docs/learning-log.md`: the running log of concepts the user has
   - Phase 3 seams (not built): orphan interruption, quota, EXAMINATION and JOB leases attach in `start`/`insertRunning`; EXAM_MAX_MS / JOB_MAX_MS abort the `AbortController` in `runPipeline`.
   - Property 20 now also covers `POST /examinations` (A's Patient id), `GET /patients/:id/examinations`, `GET /examinations/:id` and `POST /examinations/:id/continue` (A's Examination id); each case runs one Examination for A. Still to add: Finding endpoints, treatment and reset.
   - Integration tests: `test/integration/examination.int.test.ts` (full run per seed vs design 3.5.6 classes, BASELINE_FAILED then continue, idempotency 200/202, 409, client disconnect, 400/404/401 inputs). First run after `db:local:up` once failed two old suites with P1001 during migrate (container just started); the rerun was green.
+
+- 2.17 to 2.20 done (2026-11-21). `TreatmentService` (`src/treatment/treatment.service.ts`), `TreatmentController`, `TreatmentModule` (imported by AppModule; imports SessionModule, DemoLabModule). Endpoints `POST /patients/:patientId/treatment` (200 `ApplyTreatmentResponse`) and `POST /patients/:patientId/reset` (200 `ResetPatientResponse`), body `EmptyBodyDto`, params `PatientIdParams`, both call `SessionService.touch` after success.
+  - One interactive transaction each: `SELECT ... FROM treatment_state JOIN patient ... FOR UPDATE OF t` (404 if not in the Session; 400 `NOT_APPLICABLE` with `TREATMENT_NOT_APPLICABLE` when `seed_key` is null, P1 only), then 409 `EXAMINATION_IN_PROGRESS` if a RUNNING Examination exists, then the idempotent check. Apply sets `treatment_id = seed.treatment.id`; reset inserts the ResetEvent, sets VULNERABLE, version+1, reset_epoch+1, `treatment_id = NULL`, then prunes ResetEvents above `DEFAULT_LIMITS.resetEventsRetainedPerPatient` (50) for that Patient, oldest first. Responses are parsed with the strict contracts schemas.
+  - Properties 10 (100 runs), 11 (30 runs, concurrency) and 12 (100 runs) pass against PostgreSQL 16: `test/integration/treatment-model.property.int.test.ts`, `treatment-concurrency.property.int.test.ts`, `reset-history.property.int.test.ts`. Examples in `treatment.int.test.ts` (idempotent apply, reset no-op, 409 while RUNNING, prune to 50, 400/404/401 inputs). No code bug found.
+  - Property 18 now also races apply and reset; Patient rows must stay unchanged in every case, Treatment_State rows only when no treatment op ran. Property 20 now also covers treatment and reset with B's token (A optionally treated first) and checks A's Treatment_States and ResetEvents are unchanged. Still to add to Property 20: Finding endpoints (autopsy 2.21, verify-cure 2.23).
+  - Property 12 inserts AutopsyReport and VerificationAttempt history rows directly (placeholder `report` JSON), because those services arrive in 2.21 and 2.23.
+
+## Decisions to review (tasks 2.17 to 2.20)
+
+1. "Examination in progress" is any RUNNING row of the Patient (design 3.8 says "with unexpired lease"; leases arrive in Phase 3). Until orphan interruption exists, a RUNNING row left by a crash blocks treatment and reset for that Patient.
+2. Reset of a VULNERABLE Patient while an Examination runs answers 409, not `alreadyInitial` (design 3.8 runs the in-progress check before the no-op check; Req 19.8 has no exception).
+3. The ResetEvent retention (50) uses the contracts default `DEFAULT_LIMITS.resetEventsRetainedPerPatient`; no env variable was added (design 3.2.3 lists none).
+4. Prune order is `created_at DESC, id DESC`, so two events in the same millisecond keep a stable order.
+5. The non-Demo_Lab rejection (Req 17.10) is 400 `NOT_APPLICABLE` (design 4.1 row 14) and applies to reset too. It is unreachable in P0 and has no test.
+6. Property 11 uses 30 runs (each races up to 6 row-locking transactions); its oracle requires one ordering that explains every response (`already` flag and returned state) and the final row, which is stronger than the final row alone.
+7. Session activity is touched only after a successful apply or reset (a 404 or 409 is not activity), as Admission does.
 
 ## Decisions to review (task 2.16)
 
@@ -145,7 +161,7 @@ Chosen as the most conservative spec-consistent option; change if you disagree.
 
 ## Next
 
-2.17. Still open in Phase 1: 1.20 to 1.22 (Render deployment of both services, cold start, Phase 1 gate). They need the user: Render dashboard and Static Site setup, env vars (`NEXT_PUBLIC_API_BASE_URL`, `FRONTEND_ORIGIN`), and checking the deployed URLs.
+2.21. Still open in Phase 1: 1.20 to 1.22 (Render deployment of both services, cold start, Phase 1 gate). They need the user: Render dashboard and Static Site setup, env vars (`NEXT_PUBLIC_API_BASE_URL`, `FRONTEND_ORIGIN`), and checking the deployed URLs.
 
 ## Environment
 
