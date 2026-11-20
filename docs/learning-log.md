@@ -158,3 +158,7 @@ Concepts learned while building Sanitarium Chaos. Newest at the bottom. Add an e
 **RECOVERED needs evidence newer than the crash.** The telemetry line says "CURE VERIFIED FOR THE TESTED PAYLOAD" only when the newest Verify Cure attempt is PASS, it is newer than every recorded flatline, and the treatment has not changed since. A reset returns the line to "RESET, NO NEW TELEMETRY".
 **Modal dialogs trap focus for free.** MUI's Dialog keeps Tab inside the dialog, closes on Escape and returns focus to the button that opened it. The export gate presses Tab six times and checks that focus never leaves the dialog.
 **Clipboard only inside a click.** The copy buttons call `navigator.clipboard.writeText` from the click handler, never during render, so the static prerender never touches a browser-only API. The gate grants clipboard permission to headless Chromium and reads the text back.
+
+## 2026-11-21: task 2.31
+
+**Give the test decoys to ignore.** Property 37 renders the findings list and the Verify Cure panel with random reset epochs placed mostly just below, at and just above the Patient's current epoch, where an off-by-one (`<=` instead of `<`) would show. Every other field changes at random too: timestamps, treatment state and version, PASS or FAIL, and even a stored `beforeReset` flag that disagrees with the epochs. The "BEFORE RESET" chip must appear on exactly the items whose epoch is lower, and each attempt must show the treatment snapshot it stored. No bug was found.

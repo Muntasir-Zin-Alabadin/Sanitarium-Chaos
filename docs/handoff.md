@@ -71,7 +71,7 @@ Also know about `docs/learning-log.md`: the running log of concepts the user has
 
 ## Phase 2 status
 
-- Done: 2.1 to 2.30 (2.16 to 2.30 on 2026-11-21). 2.1 to 2.5: Unit tests, Property 13 (unit, 100 runs) and Property 14 (integration against PostgreSQL 16, 100 runs) pass. No seed/design mismatch was found: all 27 rows of design 3.5.6 match the seeds in both states.
+- Done: 2.1 to 2.31 (2.16 to 2.31 on 2026-11-21). 2.1 to 2.5: Unit tests, Property 13 (unit, 100 runs) and Property 14 (integration against PostgreSQL 16, 100 runs) pass. No seed/design mismatch was found: all 27 rows of design 3.5.6 match the seeds in both states.
 - 2.1: `simulate(seed, payload, treatmentState)` in `apps/backend/src/demo-lab/sim-engine.ts`. Pure and total over any value; returns `SimOutcome { status, body, flatline, stackTrace, matchedVulnerabilityId }`. Response bodies: validation 400 `{ error: 'VALIDATION_FAILED', details: [{ field, message }] }` (field `body` for a non-object body), 413 `{ error: 'PAYLOAD_TOO_LARGE', message }`, 401 `{ error: 'INVALID_CREDENTIALS', message }`, leak 400 `{ error: 'DATABASE_ERROR', detail }`. Exported `triggerMatches(seed, payload)` too.
 - 2.3: port `apps/backend/src/execution/executor.port.ts` (`Executor`, `ExecutionRequest`, `PatientRef`, `ExecutionResultDraft` = `ExecutionResult` minus `id`, `examinationId`, `testCaseId`, `createdAt`). `DemoLabExecutor` (`src/demo-lab/demo-lab.executor.ts`, provided and exported by `DemoLabModule`) reads `treatment_state` scoped by `patientId` and `sessionId` with `withDbRetry` on every call, throws `TreatmentStateNotFoundError` for a Patient outside the Session and `signal.reason` if the signal is already aborted. It records header `content-type: application/json; charset=utf-8`, and truncates the body to 8 KB and the stack to 4 KB with `truncateUtf8` (`src/execution/truncate.ts`). The orchestrator (2.16) adds ids and `createdAt` when it persists the draft.
 - 2.5: `src/demo-lab/seed-results.test.ts`. Since 2.7 it also asserts `classify(...)` equals the design class of every row in both states, and the count of non-VALID_REJECTION findings per Patient (3 untreated, 2 treated, design 3.5.6).
@@ -123,6 +123,8 @@ Also know about `docs/learning-log.md`: the running log of concepts the user has
   - Store slice `care` (`byFinding`: autopsy, verifications, notCovered, loaded, pending, error; `byPatient`: apply/reset pending, notice, error) plus `setPatientTreatment`, `updateFindingCare`, `updateTreatmentOp`. Actions in `src/state/care-actions.ts`: `requestAutopsy`, `loadFindingDetail` (`GET /findings/:id` once for the primary finding, silent on failure), `verifyCure` (appends the attempt and refreshes the Patient's Treatment_State from its snapshot when not older), `applyTreatment`, `resetPatient`, `careErrorText`, `copyToClipboard`. Failures go through `reportApiFailure` first; announcements use the single live region.
   - Components `src/components/care/`: `AutopsyPanel` (deterministic observation and interpretation blocks, root cause, remediation, evidence, `CodeCompare` with `CopyButton`), `TreatmentControls`, `ResetControl` (MUI Dialog), `VerifyCurePanel` (latest attempt: PASS/FAIL chip, before | after grid, assertion table stacked under 600 px, NOT COVERED list; history newest first with Treatment_State and BEFORE RESET). `FindingsList` gained optional `currentResetEpoch`, `selectedFindingId`, `onSelectAutopsy` (BEFORE RESET chip, "does not resolve" line, Open Autopsy button). `PatientWorkspace` wires them; the Autopsy panel defaults to the primary finding.
   - Tests: `src/lib/care/view-model.test.ts`, `src/state/care-actions.test.ts`, static-markup `src/components/care/care-panels.test.tsx`; fixtures `src/lib/care/__fixtures__/care.ts`. The export gate (95 checks) now answers Autopsy, `GET /findings/:id`, treatment, reset and verify-cure with a small synthetic Treatment_State and checks the full care flow (copy via clipboard, RECOVERED line, dialog focus trap, BEFORE RESET, no "real"/"secure", no scroll at 360 px).
+
+- 2.31 done (2026-11-21). Property 37 passes (100 runs), no bug found: `apps/frontend/src/components/care/before-reset.property.test.tsx` checks `isBeforeReset` and the rendered `FindingsList` and `VerifyCurePanel` markup (latest attempt and every history item) against a literal oracle. Item epochs cluster around the current epoch; timestamps, treatment state, version, result, failure class, primary flag and the recorded `beforeReset` flag vary as decoys. Each attempt must also show the snapshot sentence built from its stored snapshot (Req 19.6).
 
 ## Decisions to review (task 2.30)
 
@@ -240,7 +242,14 @@ Chosen as the most conservative spec-consistent option; change if you disagree.
 
 ## Next
 
-2.31 (Property 37: "BEFORE RESET" is determined by reset epochs; test `isBeforeReset` and the rendered markers). Still open in Phase 1: 1.20 to 1.22 (Render deployment of both services, cold start, Phase 1 gate). They need the user: Render dashboard and Static Site setup, env vars (`NEXT_PUBLIC_API_BASE_URL`, `FRONTEND_ORIGIN`), and checking the deployed URLs.
+Remaining in Phase 2:
+
+- 2.32 Kiro custom agents (`security-review`, `qa-journey`). Writing Kiro agent files always prompts the user for approval, so run it with the user present.
+- 2.33 Playwright journey on the local stack (backend without `GEMINI_API_KEY`, `out/` served statically) plus the CI job.
+- 2.34 Deploy and run the deployed journey; needs the user (Render dashboard, env vars, deployed URLs).
+- 2.35 Checkpoint, Phase 2 gate.
+
+Still open in Phase 1: 1.20 to 1.22 (Render deployment of both services, cold start, Phase 1 gate). They need the user: Render dashboard and Static Site setup, env vars (`NEXT_PUBLIC_API_BASE_URL`, `FRONTEND_ORIGIN`), and checking the deployed URLs.
 
 ## Environment
 

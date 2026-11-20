@@ -386,7 +386,7 @@ Hard rules of the plan: the deployed journey must work end to end with fallbacks
     - _Requirements: 15.8, 17.1, 17.4, 17.5, 17.11, 17.12, 18.7, 18.8, 18.11, 19.5, 19.6, 27.3, 37.5_
     - _Design: 4.3.3_
 
-  - [ ] 2.31 Write property test for Property 37: "BEFORE RESET" is determined by reset epochs
+  - [x] 2.31 Write property test for Property 37: "BEFORE RESET" is determined by reset epochs
     - **Property 37: "BEFORE RESET" is determined by reset epochs**
     - **Validates: Requirements 19.5, 19.6**
 
