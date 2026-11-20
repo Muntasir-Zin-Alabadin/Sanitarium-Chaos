@@ -284,13 +284,115 @@ function examinationView(patientId) {
   };
 }
 
+// Synthetic Autopsy and Verify Cure responses (task 2.30). Report text holds markup on
+// purpose so the gate can check that it renders as text.
+const AUTOPSY_ID = '99999999-9999-4999-8999-999999999991';
+const ATTEMPT_ID_PREFIX = '99999999-9999-4999-8999-0000000000';
+const CODE_BEFORE = 'transfer(dto) { return this.ledger.move(dto.amount); }';
+const CODE_AFTER = 'transfer(dto) { if (dto.amount < 1) throw new BadRequestException(); }';
+
+function treatmentView(state) {
+  return {
+    state: state.state,
+    version: state.version,
+    resetEpoch: state.resetEpoch,
+    treatmentTitle: 'Synthetic treatment',
+    resolves: 'One synthetic weakness',
+  };
+}
+
+function autopsyView(findingId) {
+  return {
+    id: AUTOPSY_ID,
+    findingId,
+    createdAt: new Date().toISOString(),
+    report: {
+      probableRootCause: 'Synthetic root cause <img src=x onerror=alert(3)>',
+      evidence: ['Synthetic evidence line'],
+      interpretation: 'Synthetic interpretation <script>alert(4)</script>',
+      severity: 'HIGH',
+      confidence: 'HIGH',
+      remediation: 'Synthetic remediation',
+      codeExample: { before: CODE_BEFORE, after: CODE_AFTER, isExactPatch: true },
+      forensicCommentary: 'Synthetic commentary',
+      source: 'DETERMINISTIC_FALLBACK',
+      fallbackReason: 'NOT_CONFIGURED',
+    },
+  };
+}
+
+function verificationView(index, findingId, state) {
+  const at = new Date().toISOString();
+  const pass = state.state === 'TREATED';
+  const exam = examinationView(PATIENT_IDS[0]);
+  const meta = {
+    executorKind: 'DEMO_LAB',
+    executionMode: 'DIRECT_SERVICE_INVOCATION',
+    matchedVulnerabilityId: null,
+    treatmentState: state.state,
+    treatmentVersion: state.version,
+    resetEpoch: state.resetEpoch,
+  };
+  const evidence = (n, kind, status, flatline) => ({
+    id: `${ATTEMPT_ID_PREFIX}${String(index * 3 + n).padStart(2, '0')}`,
+    examinationId: null,
+    testCaseId: kind === 'VERIFY_REPLAY' ? TC_IDS[0] : null,
+    kind,
+    status,
+    body: flatline ? UNTRUSTED_BODY : '{"error":"VALIDATION_FAILED"}',
+    bodyTruncated: false,
+    headers: { 'content-type': 'application/json; charset=utf-8' },
+    latencyMs: 1,
+    flatline,
+    stackTrace: null,
+    meta,
+    createdAt: at,
+  });
+  return {
+    id: `${ATTEMPT_ID_PREFIX}${String(90 + index).padStart(2, '0')}`,
+    findingId,
+    result: pass ? 'PASS' : 'FAIL',
+    assertions: [
+      {
+        id: 'REPLAY_STATUS',
+        expected: 'status 400',
+        observed: pass ? 'status 400' : 'status 500',
+        passed: pass,
+      },
+      { id: 'BASELINE_STATUS', expected: 'status 200', observed: 'status 200', passed: true },
+    ],
+    before: exam.results[0],
+    after: {
+      replay: evidence(1, 'VERIFY_REPLAY', pass ? 400 : 500, !pass),
+      baseline: evidence(2, 'VERIFY_BASELINE', 200, false),
+    },
+    treatmentSnapshot: { state: state.state, version: state.version, resetEpoch: state.resetEpoch },
+    executionModes: {
+      before: 'DIRECT_SERVICE_INVOCATION',
+      replay: 'DIRECT_SERVICE_INVOCATION',
+      baseline: 'DIRECT_SERVICE_INVOCATION',
+    },
+    // The gate lists the fixture's other finding so the NOT COVERED rendering is visible.
+    notCovered: [exam.findings[1]],
+    createdAt: at,
+    beforeReset: false,
+  };
+}
+
 /**
  * Routes every request to the API origin. `awake: false` aborts them like a sleeping
- * Backend; `awake: true` answers readiness and POST /sessions. Returns the seen tokens.
+ * Backend; `awake: true` answers readiness, POST /sessions, admit, POST /examinations and
+ * (task 2.30) Autopsy, finding detail, Apply Treatment, Reset and Verify Cure, keeping a
+ * small synthetic Treatment_State per Patient. Returns the seen tokens.
  */
 async function routeApi(context, { awake }) {
   const tokens = [];
   const sessions = new Set();
+  const treatments = new Map(
+    PATIENT_IDS.map((id) => [id, { state: 'VULNERABLE', version: 0, resetEpoch: 0 }]),
+  );
+  const attempts = [];
+  let autopsyRequested = false;
   await context.route(`${API_ORIGIN}/**`, async (route) => {
     const request = route.request();
     if (!awake) return route.abort('connectionrefused');
@@ -342,6 +444,56 @@ async function routeApi(context, { awake }) {
         contentType: 'application/json',
         body: JSON.stringify(examinationView(body.patientId)),
       });
+    }
+    const reply = (status, payload) =>
+      route.fulfill({
+        status,
+        headers: cors,
+        contentType: 'application/json',
+        body: JSON.stringify(payload),
+      });
+    const treat = /^\/patients\/([0-9a-f-]{36})\/(treatment|reset)$/.exec(pathname);
+    if (request.method() === 'POST' && treat !== null && treatments.has(treat[1])) {
+      const state = treatments.get(treat[1]);
+      if (treat[2] === 'treatment') {
+        const already = state.state === 'TREATED';
+        if (!already) Object.assign(state, { state: 'TREATED', version: state.version + 1 });
+        return reply(200, { alreadyApplied: already, treatment: treatmentView(state) });
+      }
+      const initial = state.state === 'VULNERABLE';
+      if (!initial) {
+        Object.assign(state, {
+          state: 'VULNERABLE',
+          version: state.version + 1,
+          resetEpoch: state.resetEpoch + 1,
+        });
+      }
+      return reply(200, { alreadyInitial: initial, treatment: treatmentView(state) });
+    }
+    const finding = /^\/findings\/([0-9a-f-]{36})(\/autopsy|\/verify-cure)?$/.exec(pathname);
+    if (finding !== null && finding[1] === FINDING_IDS[0]) {
+      const findingId = finding[1];
+      if (request.method() === 'POST' && finding[2] === '/autopsy') {
+        autopsyRequested = true;
+        return reply(200, autopsyView(findingId));
+      }
+      if (request.method() === 'POST' && finding[2] === '/verify-cure') {
+        const attempt = verificationView(
+          attempts.length,
+          findingId,
+          treatments.get(PATIENT_IDS[0]),
+        );
+        attempts.push(attempt);
+        return reply(200, attempt);
+      }
+      if (request.method() === 'GET' && finding[2] === undefined) {
+        const base = examinationView(PATIENT_IDS[0]).findings[0];
+        return reply(200, {
+          ...base,
+          ...(autopsyRequested ? { autopsy: autopsyView(findingId) } : {}),
+          verifications: attempts,
+        });
+      }
     }
     return route.fulfill({ status: 404, headers: cors, body: '' });
   });
@@ -458,6 +610,7 @@ async function checkFacility(page, tokens) {
   );
 
   await checkExamination(page);
+  await checkCare(page);
 
   await page.reload({ waitUntil: 'load' });
   await page
@@ -534,6 +687,160 @@ async function checkExamination(page) {
   await page.setViewportSize({ width: 1280, height: 800 });
 }
 
+const text = async (locator) => ((await locator.textContent()) ?? '').trim();
+
+/** Task 2.30: Autopsy, Apply Treatment, Verify Cure PASS and Reset with its dialog. */
+async function checkCare(page) {
+  const workspace = page.getByTestId('patient-workspace');
+  const autopsy = page.getByTestId('autopsy-panel');
+  check((await autopsy.count()) === 1, 'the Autopsy panel opens for the primary finding');
+  check(
+    (await page.getByRole('button', { name: 'APPLY RECOMMENDED TREATMENT' }).count()) === 0,
+    'no treatment control before the Autopsy exists',
+  );
+  await page.getByRole('button', { name: 'Request Autopsy' }).click();
+  await page
+    .getByTestId('autopsy-report')
+    .waitFor({ timeout: 10_000 })
+    .catch(() => undefined);
+  check(
+    (await page.getByTestId('autopsy-observation').count()) === 1 &&
+      (await page.getByTestId('autopsy-interpretation').count()) === 1,
+    'Autopsy shows the deterministic observation and the interpretation as separate blocks',
+  );
+  const source = await text(page.getByTestId('autopsy-source'));
+  check(source === 'Autopsy source: DETERMINISTIC FALLBACK', `Autopsy source label ("${source}")`);
+  check(
+    (await text(page.getByTestId('code-before'))) === CODE_BEFORE &&
+      (await text(page.getByTestId('code-after'))) === CODE_AFTER,
+    'before and after code render as text',
+  );
+  await page.getByTestId('copy-after').click();
+  const copied = await page
+    .getByTestId('copy-status')
+    .first()
+    .textContent({ timeout: 5_000 })
+    .catch(() => '');
+  const clip = await page.evaluate(() => navigator.clipboard.readText()).catch(() => '');
+  check(copied === 'Copied' && clip === CODE_AFTER, `copy button writes the code ("${copied}")`);
+  check(
+    (await workspace.locator('img, script').count()) === 0,
+    'no markup from Autopsy text reaches the DOM',
+  );
+
+  const apply = page.getByRole('button', { name: 'APPLY RECOMMENDED TREATMENT' });
+  check((await apply.count()) === 1, 'exactly one APPLY RECOMMENDED TREATMENT control');
+  const patch = await text(page.getByTestId('simulated-patch-notice'));
+  check(patch.startsWith('Simulated patch in the controlled Demo_Lab.'), 'simulated patch notice');
+  const resolves = await text(page.getByTestId('treatment-resolves'));
+  check(
+    resolves.includes('One synthetic weakness'),
+    `treatment names its weakness ("${resolves}")`,
+  );
+  check(
+    (await page.getByTestId('not-resolved').count()) === 0,
+    'a valid rejection is not listed as unresolved',
+  );
+  await apply.click();
+  await page
+    .getByTestId('treatment-notice')
+    .waitFor({ timeout: 10_000 })
+    .catch(() => undefined);
+  const notice = await text(page.getByTestId('treatment-notice'));
+  check(
+    notice.startsWith('Treatment applied'),
+    `apply confirmation from the response ("${notice}")`,
+  );
+  const state = await text(page.getByTestId('patient-treatment-state'));
+  check(state.includes('TREATED'), `Treatment_State refreshed in the store ("${state}")`);
+
+  await page.getByRole('button', { name: 'Verify Cure' }).click();
+  await page
+    .getByTestId('verify-latest')
+    .waitFor({ timeout: 10_000 })
+    .catch(() => undefined);
+  const result = await text(page.getByTestId('verify-result'));
+  check(
+    result === '✓PASS' || result === '✓ PASS',
+    `Verify Cure PASS with icon and text ("${result}")`,
+  );
+  const scope = await text(page.getByTestId('verify-scope'));
+  check(scope.startsWith('A PASS covers only the tested payload.'), 'Verify Cure scope notice');
+  const modes = await page.getByTestId('evidence-mode').allTextContents();
+  check(
+    modes.length === 3 && modes.every((m) => m === 'CONTROLLED IN-PROCESS SIMULATION'),
+    `before, replay and baseline evidence carry mode labels (${modes.join(' | ')})`,
+  );
+  check(
+    (await page.getByTestId('assertion-row').count()) === 2,
+    'Verify Cure lists each assertion',
+  );
+  const notCovered = await text(page.getByTestId('not-covered').first());
+  check(notCovered.includes('NOT COVERED BY THIS TREATMENT'), 'other findings say NOT COVERED');
+  const snapshot = await text(page.getByTestId('verify-snapshot'));
+  check(
+    snapshot.includes('TREATED (version 1'),
+    `attempt shows its Treatment_State ("${snapshot}")`,
+  );
+  const recovered = await text(page.getByTestId('telemetry-status'));
+  check(
+    recovered === 'Telemetry: CURE VERIFIED FOR THE TESTED PAYLOAD',
+    `telemetry line shows RECOVERED ("${recovered}")`,
+  );
+  const live = await text(page.getByTestId('live-region'));
+  check(live === 'Verify Cure PASS for the tested payload', `live region announces ("${live}")`);
+
+  await page.getByTestId('reset-button').click();
+  const dialog = page.getByRole('dialog');
+  await dialog.waitFor({ timeout: 5_000 }).catch(() => undefined);
+  check((await dialog.count()) === 1, 'Reset opens a confirm dialog');
+  let trapped = true;
+  for (let i = 0; i < 6; i += 1) {
+    await page.keyboard.press('Tab');
+    const inside = await page.evaluate(
+      () => document.querySelector('[role="dialog"]')?.contains(document.activeElement) ?? false,
+    );
+    trapped &&= inside;
+  }
+  check(trapped, 'the reset dialog traps keyboard focus');
+  await dialog.getByRole('button', { name: 'Confirm reset' }).click();
+  await page
+    .getByText('History was preserved', { exact: false })
+    .first()
+    .waitFor({ timeout: 10_000 })
+    .catch(() => undefined);
+  const resetNotice = await text(page.getByTestId('treatment-notice'));
+  check(resetNotice.includes('History was preserved'), `reset says history was preserved`);
+  const markers = await page.getByTestId('before-reset').count();
+  check(
+    markers >= 3,
+    `findings and attempts before the reset are marked BEFORE RESET (${markers})`,
+  );
+  const telemetry = await text(page.getByTestId('telemetry-status'));
+  check(
+    telemetry === 'Telemetry: RESET, NO NEW TELEMETRY',
+    `telemetry after reset ("${telemetry}")`,
+  );
+  const history = await text(page.getByTestId('verify-attempt').first());
+  check(
+    history.includes('TREATED (version 1'),
+    'past attempt keeps its Treatment_State after reset',
+  );
+
+  const polite = await page.locator('[aria-live="polite"]').count();
+  check(polite === 1, `exactly one polite aria-live region after the care flow (found ${polite})`);
+  const body = (await page.locator('body').innerText()) ?? '';
+  check(!/\breal\b/i.test(body), 'the care panels do not use the word "real"');
+  check(!/\bsecure\b/i.test(await workspace.innerText()), 'the workspace never says "secure"');
+
+  await page.setViewportSize({ width: 360, height: 800 });
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  check(overflow <= 0, `care panels: no horizontal scroll at 360 px (overflow ${overflow} px)`);
+  await page.setViewportSize({ width: 1280, height: 800 });
+}
+
 async function run() {
   const skipBuild = process.env.GATE_SKIP_BUILD === '1';
   if (!skipBuild && !runBuild()) return;
@@ -557,6 +864,7 @@ async function run() {
     await asleep.close();
 
     const awake = await browser.newContext({ javaScriptEnabled: true });
+    await awake.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: baseUrl });
     const tokens = await routeApi(awake, { awake: true });
     await checkPage(awake, baseUrl, `/?patient=${PATIENT_IDS[1]}`, (page) =>
       checkFacility(page, tokens),

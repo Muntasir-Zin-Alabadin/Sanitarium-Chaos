@@ -1,4 +1,13 @@
-import type { ExaminationView, FindingView, PatientView, SessionView } from '@sanitarium/contracts';
+import type {
+  AutopsyView,
+  ExaminationView,
+  FindingView,
+  NotCoveredView,
+  PatientView,
+  SessionView,
+  TreatmentView,
+  VerificationView,
+} from '@sanitarium/contracts';
 import { useStore } from 'zustand';
 import { createStore } from 'zustand/vanilla';
 import type { TokenPersistence, TokenState } from '@/lib/session/token-store';
@@ -6,8 +15,9 @@ import { gateReducer, initialGateState, type GateEvent, type GateState } from '.
 import { mirrorSelectionToUrl } from './selection-url';
 
 // Zustand store (design 4.3.1): slices gate, session, patients, selection, examination,
-// findings. The gate slice is the state of the pure Awakening reducer (./awakening.ts).
-// The treatment and verification slices are added by later tasks.
+// findings, care (Autopsy, Verify Cure, Apply Treatment and Reset). The gate slice is the
+// state of the pure Awakening reducer (./awakening.ts). Treatment_State lives on each
+// PatientView and is replaced from Backend responses only.
 
 export type { GateStatus } from './awakening';
 
@@ -50,6 +60,32 @@ export interface FindingsSlice {
   byId: Record<string, FindingView>;
 }
 
+/** Autopsy and Verify Cure state of one finding, from Backend responses only. */
+export interface FindingCareEntry {
+  autopsy: AutopsyView | null;
+  /** Verify Cure attempts, oldest first (`GET /findings/:id` order, then new attempts). */
+  verifications: VerificationView[];
+  /** Last Verify Cure answer for a non-primary finding (Req 18.12). */
+  notCovered: NotCoveredView | null;
+  /** `GET /findings/:id` was loaded (or attempted) once. */
+  loaded: boolean;
+  pending: 'autopsy' | 'verify' | 'load' | null;
+  error: string | null;
+}
+
+/** Apply Treatment and Reset state of one Patient. */
+export interface TreatmentOpEntry {
+  pending: 'apply' | 'reset' | null;
+  /** Confirmation text built from the last Backend response (Req 17.4, 19.5). */
+  notice: string | null;
+  error: string | null;
+}
+
+export interface CareSlice {
+  byFinding: Record<string, FindingCareEntry>;
+  byPatient: Record<string, TreatmentOpEntry>;
+}
+
 export interface AppState {
   gate: GateSlice;
   session: SessionSlice;
@@ -57,6 +93,7 @@ export interface AppState {
   selection: SelectionSlice;
   examination: ExaminationSlice;
   findings: FindingsSlice;
+  care: CareSlice;
   /** Latest facility message for the single polite live region (null: gate text). */
   announcement: string | null;
   /** Applies one Awakening event through the pure reducer. */
@@ -74,6 +111,10 @@ export interface AppState {
   /** Stores the view, clears pending and error, and indexes its findings. */
   setExaminationView(patientId: string, view: ExaminationView): void;
   setExaminationError(patientId: string, error: string): void;
+  /** Replaces the Treatment_State of one Patient with a Backend response's TreatmentView. */
+  setPatientTreatment(patientId: string, treatment: TreatmentView): void;
+  updateFindingCare(findingId: string, change: (entry: FindingCareEntry) => FindingCareEntry): void;
+  updateTreatmentOp(patientId: string, change: (entry: TreatmentOpEntry) => TreatmentOpEntry): void;
   announce(message: string | null): void;
 }
 
@@ -84,6 +125,17 @@ export const EMPTY_EXAMINATION_ENTRY: ExaminationEntry = {
   error: null,
 };
 
+export const EMPTY_FINDING_CARE: FindingCareEntry = {
+  autopsy: null,
+  verifications: [],
+  notCovered: null,
+  loaded: false,
+  pending: null,
+  error: null,
+};
+
+export const EMPTY_TREATMENT_OP: TreatmentOpEntry = { pending: null, notice: null, error: null };
+
 export function createAppStore() {
   return createStore<AppState>()((set) => ({
     gate: initialGateState(),
@@ -92,6 +144,7 @@ export function createAppStore() {
     selection: { patientId: null },
     examination: { byPatient: {} },
     findings: { byId: {} },
+    care: { byFinding: {}, byPatient: {} },
     announcement: null,
 
     dispatchGate: (event) =>
@@ -146,6 +199,37 @@ export function createAppStore() {
       }),
     setExaminationError: (patientId, error) =>
       set((s) => withEntry(s, patientId, (entry) => ({ ...entry, pending: false, error }))),
+    setPatientTreatment: (patientId, treatment) =>
+      set((s) => {
+        const patient = s.patients.byId[patientId];
+        if (patient === undefined) return s;
+        return {
+          patients: {
+            ...s.patients,
+            byId: { ...s.patients.byId, [patientId]: { ...patient, treatment } },
+          },
+        };
+      }),
+    updateFindingCare: (findingId, change) =>
+      set((s) => ({
+        care: {
+          ...s.care,
+          byFinding: {
+            ...s.care.byFinding,
+            [findingId]: change(s.care.byFinding[findingId] ?? EMPTY_FINDING_CARE),
+          },
+        },
+      })),
+    updateTreatmentOp: (patientId, change) =>
+      set((s) => ({
+        care: {
+          ...s.care,
+          byPatient: {
+            ...s.care.byPatient,
+            [patientId]: change(s.care.byPatient[patientId] ?? EMPTY_TREATMENT_OP),
+          },
+        },
+      })),
     announce: (announcement) => set({ announcement }),
   }));
 }

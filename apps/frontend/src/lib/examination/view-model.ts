@@ -11,6 +11,7 @@ import {
   type GenerationSource,
   type TestCategory,
   type TreatmentView,
+  type VerificationView,
 } from '@sanitarium/contracts';
 
 // Pure view-model functions for the Examination panel, the results view, the findings
@@ -277,6 +278,7 @@ export function stageList(view: ExaminationView | null, pending: boolean): Stage
 export const TELEMETRY_TEXT = {
   IDLE: 'NO TELEMETRY RECORDED',
   RESET: 'RESET, NO NEW TELEMETRY',
+  RECOVERED: 'CURE VERIFIED FOR THE TESTED PAYLOAD',
   FLATLINE: 'FLATLINE RECORDED',
   ADVERSE: 'ANOMALIES RECORDED',
   STABLE: 'NO ANOMALIES IN LAST EXAMINATION',
@@ -285,17 +287,54 @@ export const TELEMETRY_TEXT = {
 export type TelemetryState = keyof typeof TELEMETRY_TEXT;
 
 /**
- * Plain telemetry status line from recorded results only (design 4.3.4 order, without
- * the RECOVERED row, which needs Verify Cure history). The large EKG replaces this later.
+ * RECOVERED (design 4.3.4 row 2): the latest Verify Cure attempt is PASS, it is newer than
+ * every recorded flatline (Examination results and Verify Cure replays), and the
+ * Treatment_State has not changed since it ran (same version and reset epoch).
+ */
+function recovered(
+  treatment: Pick<TreatmentView, 'version' | 'resetEpoch'>,
+  results: readonly ExecutionResult[],
+  verifications: readonly VerificationView[],
+): boolean {
+  let latest: VerificationView | null = null;
+  for (const attempt of verifications) {
+    if (latest === null || Date.parse(attempt.createdAt) >= Date.parse(latest.createdAt)) {
+      latest = attempt;
+    }
+  }
+  if (latest === null || latest.result !== 'PASS') return false;
+  if (
+    latest.treatmentSnapshot.version !== treatment.version ||
+    latest.treatmentSnapshot.resetEpoch !== treatment.resetEpoch
+  ) {
+    return false;
+  }
+  const flatlines = [
+    ...results.filter((r) => r.flatline),
+    ...verifications.map((v) => v.after.replay).filter((r) => r.flatline),
+  ];
+  const at = Date.parse(latest.createdAt);
+  return flatlines.every((r) => Date.parse(r.createdAt) < at);
+}
+
+/**
+ * Plain telemetry status line from recorded results and Verify Cure attempts only
+ * (design 4.3.4 order). `verifications` are the attempts of this Examination's findings.
+ * The large EKG replaces this line later.
  */
 export function telemetryState(
   treatment: Pick<TreatmentView, 'version' | 'resetEpoch'>,
   view: ExaminationView | null,
+  verifications: readonly VerificationView[] = [],
 ): TelemetryState {
   if (view === null) return 'IDLE';
   const results = view.baseline === undefined ? view.results : [view.baseline, ...view.results];
   if (results.length === 0) return 'IDLE';
-  if (treatment.resetEpoch > view.resetEpoch) return 'RESET';
+  const resultsAfterReset = verifications.some(
+    (v) => v.treatmentSnapshot.resetEpoch >= treatment.resetEpoch,
+  );
+  if (treatment.resetEpoch > view.resetEpoch && !resultsAfterReset) return 'RESET';
+  if (recovered(treatment, results, verifications)) return 'RECOVERED';
   // A treatment applied after the flatline makes that flatline stale (treatment is newer).
   if (results.some((r) => r.flatline && r.meta.treatmentVersion >= treatment.version)) {
     return 'FLATLINE';

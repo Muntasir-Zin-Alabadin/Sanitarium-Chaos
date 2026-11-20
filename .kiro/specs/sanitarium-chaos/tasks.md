@@ -381,7 +381,7 @@ Hard rules of the plan: the deployed journey must work end to end with fallbacks
     - **Property 38: Untrusted text renders as text**
     - **Validates: Requirements 16.5**
 
-  - [ ] 2.30 Frontend autopsy, treatment, reset and Verify Cure panels
+  - [x] 2.30 Frontend autopsy, treatment, reset and Verify Cure panels
     - Add `AutopsyPanel` (separate blocks for deterministic observation and AI interpretation, root cause, remediation, `CodeCompare` with copy buttons), `TreatmentControls` (shown for the primary finding only, names the single weakness resolved, "simulated patch" notice, other findings say not resolved), Reset with confirm dialog and history-preserved message, `BEFORE RESET` markers and per-attempt treatment snapshot, and `VerifyCurePanel` (before and after side by side, assertion table, scope disclaimer, NOT COVERED list, execution mode labels).
     - _Requirements: 15.8, 17.1, 17.4, 17.5, 17.11, 17.12, 18.7, 18.8, 18.11, 19.5, 19.6, 27.3, 37.5_
     - _Design: 4.3.3_

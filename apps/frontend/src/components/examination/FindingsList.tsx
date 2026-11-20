@@ -1,6 +1,7 @@
 'use client';
 
 import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
@@ -10,6 +11,12 @@ import {
   categoryText,
   expectedOutcomeText,
 } from '@/lib/examination/view-model';
+import {
+  BEFORE_RESET_LABEL,
+  NOT_RESOLVED_TEXT,
+  autopsyAvailable,
+  isBeforeReset,
+} from '@/lib/care/view-model';
 import { ClassChip } from './ClassChip';
 import { Disclosure, UntrustedText } from './UntrustedText';
 
@@ -17,7 +24,19 @@ import { Disclosure, UntrustedText } from './UntrustedText';
  * Findings of one Examination (design 4.3.3). The deterministic observation and the AI
  * interpretation are separate blocks (Req 14.4); every recorded text is a text node.
  */
-export function FindingsList({ view }: { view: ExaminationView }) {
+export function FindingsList({
+  view,
+  currentResetEpoch,
+  selectedFindingId = null,
+  onSelectAutopsy,
+}: {
+  view: ExaminationView;
+  /** The Patient's current reset epoch; when absent the recorded `beforeReset` is used. */
+  currentResetEpoch?: number;
+  selectedFindingId?: string | null;
+  /** Shows an Autopsy button on every finding that can have one. */
+  onSelectAutopsy?: (findingId: string) => void;
+}) {
   const testById = new Map(view.testCases.map((t) => [t.id, t]));
   const findings = [...view.findings].sort(
     (a, b) =>
@@ -49,6 +68,11 @@ export function FindingsList({ view }: { view: ExaminationView }) {
         >
           {findings.map((finding) => {
             const testCase = testById.get(finding.testCaseId);
+            const beforeReset =
+              currentResetEpoch === undefined
+                ? finding.beforeReset
+                : isBeforeReset(finding.resetEpoch, currentResetEpoch);
+            const selected = finding.id === selectedFindingId;
             return (
               <Paper
                 component="li"
@@ -71,7 +95,20 @@ export function FindingsList({ view }: { view: ExaminationView }) {
                       data-testid="primary-marker"
                     />
                   ) : null}
+                  {beforeReset ? (
+                    <Chip
+                      size="small"
+                      variant="outlined"
+                      label={BEFORE_RESET_LABEL}
+                      data-testid="before-reset"
+                    />
+                  ) : null}
                 </Box>
+                {!finding.isPrimary && autopsyAvailable(finding) ? (
+                  <Typography variant="body2" data-testid="not-resolved">
+                    {NOT_RESOLVED_TEXT}
+                  </Typography>
+                ) : null}
                 <Typography variant="body2" color="text.secondary">
                   Severity {finding.severity}, confidence {finding.confidence}, rule{' '}
                   {finding.ruleId}
@@ -104,6 +141,19 @@ export function FindingsList({ view }: { view: ExaminationView }) {
                     <UntrustedText text={finding.actual.bodyExcerpt} />
                   </Disclosure>
                 )}
+                {onSelectAutopsy !== undefined && autopsyAvailable(finding) ? (
+                  <Box>
+                    <Button
+                      size="small"
+                      variant={selected ? 'contained' : 'outlined'}
+                      aria-pressed={selected}
+                      onClick={() => onSelectAutopsy(finding.id)}
+                      data-testid="open-autopsy"
+                    >
+                      {selected ? 'Autopsy shown below' : 'Open Autopsy'}
+                    </Button>
+                  </Box>
+                ) : null}
               </Paper>
             );
           })}
