@@ -1,5 +1,6 @@
 // Nest-managed Prisma client (design 3.3). Runtime uses the pooled DATABASE_URL through
-// @prisma/adapter-neon (createNeonAdapter); the CLI uses DATABASE_URL_UNPOOLED via
+// @prisma/adapter-neon (createRuntimeAdapter; DATABASE_DRIVER=pg, non-production only,
+// switches to @prisma/adapter-pg for the local Playwright journey); the CLI uses DATABASE_URL_UNPOOLED via
 // prisma.config.ts. The client connects lazily on the first query, so app start and
 // GET /health/live never touch the database.
 //
@@ -15,7 +16,7 @@ import {
 import type { SqlDriverAdapterFactory } from '@prisma/client/runtime/client';
 import { APP_CONFIG, type AppConfig } from '../config/app-config';
 import { PrismaClient } from '../generated/prisma/client';
-import { createNeonAdapter } from './create-prisma-client';
+import { createRuntimeAdapter } from './create-prisma-client';
 
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleDestroy {
@@ -39,8 +40,10 @@ export class PrismaModule {
         {
           provide: PrismaService,
           inject: [APP_CONFIG],
-          useFactory: (config: AppConfig) =>
-            new PrismaService(createNeonAdapter(config.DATABASE_URL)),
+          useFactory: async (config: AppConfig) =>
+            new PrismaService(
+              await createRuntimeAdapter(config.DATABASE_DRIVER, config.DATABASE_URL),
+            ),
         },
       ],
       exports: [PrismaService],

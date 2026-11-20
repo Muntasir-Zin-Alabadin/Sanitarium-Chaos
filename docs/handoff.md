@@ -71,7 +71,7 @@ Also know about `docs/learning-log.md`: the running log of concepts the user has
 
 ## Phase 2 status
 
-- Done: 2.1 to 2.31 (2.16 to 2.31 on 2026-11-21). 2.1 to 2.5: Unit tests, Property 13 (unit, 100 runs) and Property 14 (integration against PostgreSQL 16, 100 runs) pass. No seed/design mismatch was found: all 27 rows of design 3.5.6 match the seeds in both states.
+- Done: 2.1 to 2.31 and 2.33 (2.16 to 2.33 on 2026-11-21; 2.32 still open). 2.1 to 2.5: Unit tests, Property 13 (unit, 100 runs) and Property 14 (integration against PostgreSQL 16, 100 runs) pass. No seed/design mismatch was found: all 27 rows of design 3.5.6 match the seeds in both states.
 - 2.1: `simulate(seed, payload, treatmentState)` in `apps/backend/src/demo-lab/sim-engine.ts`. Pure and total over any value; returns `SimOutcome { status, body, flatline, stackTrace, matchedVulnerabilityId }`. Response bodies: validation 400 `{ error: 'VALIDATION_FAILED', details: [{ field, message }] }` (field `body` for a non-object body), 413 `{ error: 'PAYLOAD_TOO_LARGE', message }`, 401 `{ error: 'INVALID_CREDENTIALS', message }`, leak 400 `{ error: 'DATABASE_ERROR', detail }`. Exported `triggerMatches(seed, payload)` too.
 - 2.3: port `apps/backend/src/execution/executor.port.ts` (`Executor`, `ExecutionRequest`, `PatientRef`, `ExecutionResultDraft` = `ExecutionResult` minus `id`, `examinationId`, `testCaseId`, `createdAt`). `DemoLabExecutor` (`src/demo-lab/demo-lab.executor.ts`, provided and exported by `DemoLabModule`) reads `treatment_state` scoped by `patientId` and `sessionId` with `withDbRetry` on every call, throws `TreatmentStateNotFoundError` for a Patient outside the Session and `signal.reason` if the signal is already aborted. It records header `content-type: application/json; charset=utf-8`, and truncates the body to 8 KB and the stack to 4 KB with `truncateUtf8` (`src/execution/truncate.ts`). The orchestrator (2.16) adds ids and `createdAt` when it persists the draft.
 - 2.5: `src/demo-lab/seed-results.test.ts`. Since 2.7 it also asserts `classify(...)` equals the design class of every row in both states, and the count of non-VALID_REJECTION findings per Patient (3 untreated, 2 treated, design 3.5.6).
@@ -125,6 +125,20 @@ Also know about `docs/learning-log.md`: the running log of concepts the user has
   - Tests: `src/lib/care/view-model.test.ts`, `src/state/care-actions.test.ts`, static-markup `src/components/care/care-panels.test.tsx`; fixtures `src/lib/care/__fixtures__/care.ts`. The export gate (95 checks) now answers Autopsy, `GET /findings/:id`, treatment, reset and verify-cure with a small synthetic Treatment_State and checks the full care flow (copy via clipboard, RECOVERED line, dialog focus trap, BEFORE RESET, no "real"/"secure", no scroll at 360 px).
 
 - 2.31 done (2026-11-21). Property 37 passes (100 runs), no bug found: `apps/frontend/src/components/care/before-reset.property.test.tsx` checks `isBeforeReset` and the rendered `FindingsList` and `VerifyCurePanel` markup (latest attempt and every history item) against a literal oracle. Item epochs cluster around the current epoch; timestamps, treatment state, version, result, failure class, primary flag and the recorded `beforeReset` flag vary as decoys. Each attempt must also show the snapshot sentence built from its stored snapshot (Req 19.6).
+
+- 2.33 done (2026-11-21). Local-stack Playwright journey passes for all three Patients (about 7 s of browser time; the whole run with builds is about 1 to 2 minutes).
+  - How to run: `pnpm db:local:up`, then `pnpm e2e:local` (`scripts/e2e/run-journey.mjs`). It creates `sc_e2e_<random>` on the local PostgreSQL (default admin URL port 15432; override `E2E_DATABASE_ADMIN_URL`), runs `prisma migrate deploy` with `DATABASE_URL_UNPOOLED` set to it, builds contracts and backend (`E2E_SKIP_BACKEND_BUILD=1` skips), starts `apps/backend/dist/main.js` on a free port with NODE_ENV=development, `DATABASE_DRIVER=pg`, no GEMINI_API_KEY (removed from the inherited env), EXTERNAL_TESTING_ENABLED=false, LOG_LEVEL=warn, FRONTEND_ORIGIN=`http://localhost:<web port>`; builds the frontend with `NEXT_PUBLIC_API_BASE_URL=http://localhost:<api port>` (this overwrites `apps/frontend/out`), serves `out/` with a node:http server, and runs `apps/frontend/e2e/journey.spec.mjs` (config `apps/frontend/e2e/playwright.config.mjs`, Chromium, 1 worker, `PLAYWRIGHT_BROWSERS_PATH=0` unless set). `E2E_PATIENTS=Ledger/Transfer` limits the Patients. Children are stopped and the database dropped on exit, failure or Ctrl+C. Traces of failures go to `apps/frontend/test-results/e2e` (git-ignored).
+  - Steps per Patient: Admission, Baseline (2xx, Examination COMPLETED), tests labeled DETERMINISTIC FALLBACK (badge, reason "not configured", all 9 rows), Execute (10 rows in CONTROLLED IN-PROCESS SIMULATION, none NOT EXECUTED), Flatline as text, Autopsy (DETERMINISTIC FALLBACK, exact patch), Apply Treatment, Verify Cure PASS with before (500 flatline) and after (4xx replay, 2xx baseline), Recovery text, and a separate step: valid baseline after treatment (Verify Cure baseline assertion plus a new Examination whose baseline is 2xx under TREATED). No page errors.
+  - Backend: new env `DATABASE_DRIVER` (`neon` default, `pg` refused when NODE_ENV=production), `createRuntimeAdapter` in `src/prisma/create-prisma-client.ts` loads `@prisma/adapter-pg` by dynamic import only on the `pg` path (it stays a devDependency). `.env.example` documents it.
+  - CI: new job `e2e` (postgres:16 service on 5432, `E2E_DATABASE_ADMIN_URL`, `PLAYWRIGHT_BROWSERS_PATH=0`, installs Chromium, runs `pnpm e2e:local`, uploads traces on failure). Not yet observed running on GitHub (no push in this task).
+
+## Decisions to review (task 2.33)
+
+1. Local switch `DATABASE_DRIVER=pg` (non-production only, validated in the env schema) instead of a Neon WebSocket proxy container: the Neon adapter cannot reach plain PostgreSQL. The `pg` adapter uses the same pool max (5). It is loaded by dynamic import and remains a devDependency; Render installs devDependencies (`--prod=false`) but never sets the variable.
+2. The baseline check is "2xx and Examination COMPLETED" because Ledger's Expected_Baseline is 201. The post-treatment Examination check reads the `POST /examinations` response (status COMPLETED, baseline 2xx, `meta.treatmentState` TREATED), so it cannot pass on the old rows.
+3. Verify Cure "after" replay is asserted as any 4xx without flatline (the treated status differs per Patient), and every assertion row must be PASS.
+4. The journey builds the frontend into the shared `apps/frontend/out`; run `pnpm --filter frontend build:local` or the export gate again before relying on `out/` for anything else.
+5. The CI e2e job is separate from `checks` (runs in parallel) and builds its own backend and frontend.
 
 ## Decisions to review (task 2.30)
 
@@ -245,7 +259,7 @@ Chosen as the most conservative spec-consistent option; change if you disagree.
 Remaining in Phase 2:
 
 - 2.32 Kiro custom agents (`security-review`, `qa-journey`). Writing Kiro agent files always prompts the user for approval, so run it with the user present.
-- 2.33 Playwright journey on the local stack (backend without `GEMINI_API_KEY`, `out/` served statically) plus the CI job.
+- After the next push: confirm the new CI `e2e` job is green on GitHub.
 - 2.34 Deploy and run the deployed journey; needs the user (Render dashboard, env vars, deployed URLs).
 - 2.35 Checkpoint, Phase 2 gate.
 

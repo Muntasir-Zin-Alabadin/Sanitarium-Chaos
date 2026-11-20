@@ -396,7 +396,7 @@ Hard rules of the plan: the deployed journey must work end to end with fallbacks
     - _Requirements: 33.3, 33.4, 33.5_
     - _Design: 8.6_
 
-  - [ ] 2.33 Playwright journey (local stack)
+  - [x] 2.33 Playwright journey (local stack)
     - Add a script that starts the local stack (backend without `GEMINI_API_KEY` against the Docker Postgres, `out/` served statically) and Playwright tests: Admission, Baseline, tests labeled "DETERMINISTIC FALLBACK", Execute, Flatline visible as text, Autopsy, Apply Treatment, Verify Cure PASS with before/after, Recovery, and a separate assertion that the valid baseline still succeeds after treatment. Run with `EXTERNAL_TESTING_ENABLED=false`.
     - Add the Playwright job to CI.
     - _Requirements: 32.4, 32.5, 32.6, 32.9_

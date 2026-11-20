@@ -2,6 +2,7 @@
 # Jobs:
 #   checks       lint, typecheck, static checks, unit + property tests, integration tests
 #                (postgres:16 service), build, out/ secret check, static export gate
+#   e2e          Playwright journey on the local stack (postgres:16 service, task 2.33)
 #   secret-scan  gitleaks over the full git history (Req 1.5, 23.5)
 # Later tasks add steps at the marked extension points instead of new workflows.
 name: CI
@@ -110,9 +111,68 @@ jobs:
         env:
           GATE_SKIP_BUILD: '1'
 
-      # --- Extension point: Playwright journey, axe scans. ---
-      # - name: Playwright journey
-      #   run: pnpm --filter frontend test:e2e
+      # --- Extension point: axe scans. The Playwright journey has its own job (e2e). ---
+
+  # Local-stack Playwright journey (task 2.33, design 8.3): the same script as `pnpm e2e:local`.
+  # It creates a fresh database on the service, migrates it, builds and starts the backend
+  # (no GEMINI_API_KEY, EXTERNAL_TESTING_ENABLED=false, DATABASE_DRIVER=pg), builds and
+  # serves the static export, and runs the journey in Chromium for all three Patients.
+  e2e:
+    name: Playwright journey (local stack)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: sanitarium_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d sanitarium_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      # Non-secret values only. The script passes the backend its own test env.
+      E2E_DATABASE_ADMIN_URL: postgresql://postgres:postgres@localhost:5432/sanitarium_test
+      # Install and run Chromium from node_modules, like the local script default.
+      PLAYWRIGHT_BROWSERS_PATH: '0'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm (version from package.json packageManager)
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright browsers
+        run: pnpm --filter frontend exec playwright install --with-deps chromium
+
+      - name: Playwright journey
+        run: pnpm e2e:local
+
+      - name: Upload Playwright traces on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-journey-traces
+          path: apps/frontend/test-results/e2e
+          retention-days: 7
+          if-no-files-found: ignore
 
   secret-scan:
     name: Secret scan (gitleaks)

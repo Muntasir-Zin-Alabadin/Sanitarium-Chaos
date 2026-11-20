@@ -12,6 +12,7 @@ export const SECRET_ENV_KEYS = ['DATABASE_URL', 'DATABASE_URL_UNPOOLED', 'GEMINI
 
 export const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
 export const NODE_ENVS = ['development', 'test', 'production'] as const;
+export const DATABASE_DRIVERS = ['neon', 'pg'] as const;
 
 const D = DEFAULT_LIMITS;
 
@@ -54,6 +55,14 @@ const envObject = z.strictObject({
     .default(3001),
   DATABASE_URL: databaseUrl('DATABASE_URL'),
   DATABASE_URL_UNPOOLED: databaseUrl('DATABASE_URL_UNPOOLED'),
+  // Runtime driver adapter. `neon` (default, WebSocket to the Neon pooler) everywhere;
+  // `pg` (plain TCP via @prisma/adapter-pg) only outside production, for the local
+  // Playwright journey against Docker PostgreSQL (task 2.33). Refused in production below.
+  DATABASE_DRIVER: z
+    .enum(DATABASE_DRIVERS, {
+      error: `DATABASE_DRIVER must be one of ${DATABASE_DRIVERS.join(', ')}`,
+    })
+    .default('neon'),
   FRONTEND_ORIGIN: z.string({ error: 'FRONTEND_ORIGIN is required' }),
   GEMINI_API_KEY: z.string().optional(),
   GEMINI_MODEL: z
@@ -118,6 +127,10 @@ const envSchema = envObject.superRefine((env, ctx) => {
 
   const originRule = frontendOriginRule(env.FRONTEND_ORIGIN, env.NODE_ENV);
   if (originRule !== null) fail('FRONTEND_ORIGIN', originRule);
+
+  if (env.DATABASE_DRIVER === 'pg' && env.NODE_ENV === 'production') {
+    fail('DATABASE_DRIVER', 'DATABASE_DRIVER=pg is allowed only outside production');
+  }
 
   if (!(env.LEASE_RENEW_INTERVAL_MS * 2 < env.LEASE_TTL_MS)) {
     fail('LEASE_RENEW_INTERVAL_MS', 'LEASE_RENEW_INTERVAL_MS must be less than LEASE_TTL_MS / 2');

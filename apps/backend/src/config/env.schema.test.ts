@@ -154,6 +154,19 @@ describe('validateEnv', () => {
     ]);
   });
 
+  it('defaults DATABASE_DRIVER to neon and allows pg only outside production', () => {
+    expect(okConfig(validateEnv(PROD_ENV)).DATABASE_DRIVER).toBe('neon');
+    expect(issuesOf(validateEnv({ ...PROD_ENV, DATABASE_DRIVER: 'pg' }))).toEqual([
+      'DATABASE_DRIVER',
+    ]);
+    expect(issuesOf(validateEnv({ ...PROD_ENV, DATABASE_DRIVER: 'mysql' }))).toEqual([
+      'DATABASE_DRIVER',
+    ]);
+    const local = { ...MINIMAL_TEST_ENV, NODE_ENV: 'development', DATABASE_DRIVER: 'pg' };
+    expect(okConfig(validateEnv(local)).DATABASE_DRIVER).toBe('pg');
+    expect(okConfig(validateEnv({ ...local, NODE_ENV: 'test' })).DATABASE_DRIVER).toBe('pg');
+  });
+
   it('refuses EXTERNAL_TESTING_ENABLED=true in P0', () => {
     expect(issuesOf(validateEnv({ ...PROD_ENV, EXTERNAL_TESTING_ENABLED: 'true' }))).toEqual([
       'EXTERNAL_TESTING_ENABLED',
