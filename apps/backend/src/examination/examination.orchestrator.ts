@@ -29,8 +29,8 @@
 //   with the completed results kept and the other TestCases counted as not executed.
 //   Leases are released with their owner token in `finally`, and all timers are cleared.
 // - Database writes are not raced (an abandoned write could commit after finalization).
-//   The TestCase persistence and per-TestCase transactions only commit while the
-//   Examination is still RUNNING.
+//   The baseline result, TestCase persistence and per-TestCase transactions only commit
+//   while the Examination is still RUNNING.
 // - The handler never listens to the client socket `close` event: a disconnect does not
 //   cancel the work (Req 7.12). Every persisted time is database `now()`.
 // - Per-Session execution quota (task 3.6, Req 11.4 to 11.6): after the orphan interruption
@@ -420,10 +420,23 @@ export class ExaminationOrchestrator {
             context,
           ),
         );
-        await this.prisma.executionResult.create({
-          data: executionResultData(baseline, { sessionId, patientId: patient.id, examinationId }),
-          select: { id: true },
-        });
+        await this.prisma.$transaction(async (tx) => {
+          // Commit only while RUNNING: the row lock serializes with the orphan interruption,
+          // so a process that stalled in the baseline cannot write into an interrupted row.
+          const running = await tx.$queryRaw<{ id: string }[]>`
+            SELECT id FROM examination
+            WHERE id = ${examinationId}::uuid AND status = 'RUNNING'
+            FOR UPDATE`;
+          if (running.length === 0) throw new NoLongerRunning();
+          await tx.executionResult.create({
+            data: executionResultData(baseline, {
+              sessionId,
+              patientId: patient.id,
+              examinationId,
+            }),
+            select: { id: true },
+          });
+        }, TX_OPTIONS);
         if (!matchesExpectedBaseline(baseline, patient.expectedBaseline, patient.baselinePayload)) {
           await this.finish(examinationId, 'BASELINE_FAILED', null);
           return;

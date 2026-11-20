@@ -19,6 +19,7 @@ import {
   type SeedKey,
 } from '@sanitarium/contracts';
 import request from 'supertest';
+import { DemoLabExecutor } from '../../src/demo-lab/demo-lab.executor';
 import { RUN_TIMERS } from '../../src/examination/examination-run';
 import { ManualTimers } from '../../src/examination/manual-timers.fixture';
 import { OrphanInterruptionService } from '../../src/examination/orphan-interruption.service';
@@ -230,6 +231,53 @@ describeWithDatabase('Phase 3 integration drills (task 3.16)', () => {
         where: { examinationId: exam.id, kind: 'ADVERSARIAL' },
       }),
     ).toBe(0);
+    expect(await prisma().lease.count()).toBe(0);
+  }, 60_000);
+
+  it('restart drill: a run parked at the baseline and woken after the interruption writes no baseline result', async () => {
+    const old = await app(SHORT_TTL_ENV, [{ token: RUN_TIMERS, useValue: new ManualTimers() }]);
+    const session = await newSession(old);
+    const patient = session.patients[0]!;
+    const executor = old.app.get(DemoLabExecutor);
+    const original = executor.execute.bind(executor);
+    let reached!: () => void;
+    const parked = new Promise<void>((resolve) => (reached = resolve));
+    let open!: () => void;
+    const opened = new Promise<void>((resolve) => (open = resolve));
+    jest.spyOn(executor, 'execute').mockImplementation(async (req, context) => {
+      if (req.kind === 'BASELINE') {
+        reached();
+        await opened;
+      }
+      return original(req, context);
+    });
+
+    const clientRequestId = randomUUID();
+    const pending = start(old, session.token, patient.id, clientRequestId).then((res) => res);
+    await parked;
+    const exam = await prisma().examination.findFirstOrThrow({
+      where: { clientRequestId },
+      select: { id: true },
+    });
+
+    // The restarted process interrupts the orphan once its lease expired by database time.
+    const restarted = await app();
+    let view = ExaminationView.parse((await getExam(restarted, session.token, exam.id)).body);
+    for (let i = 0; i < 200 && view.status === 'RUNNING'; i += 1) {
+      await sleep(50);
+      view = ExaminationView.parse((await getExam(restarted, session.token, exam.id)).body);
+    }
+    expect([view.status, view.abortReason]).toEqual(['INTERRUPTED', 'lease_expired']);
+
+    // The old process wakes up inside the baseline execution: nothing is written.
+    open();
+    const res = await pending;
+    expect(res.status).toBe(200);
+    expect(ExaminationView.parse(res.body).status).toBe('INTERRUPTED');
+    const row = await prisma().examination.findUniqueOrThrow({ where: { id: exam.id } });
+    expect([row.status, row.abortReason]).toEqual(['INTERRUPTED', 'lease_expired']);
+    expect(await prisma().executionResult.count({ where: { examinationId: exam.id } })).toBe(0);
+    expect(await prisma().testCase.count({ where: { examinationId: exam.id } })).toBe(0);
     expect(await prisma().lease.count()).toBe(0);
   }, 60_000);
 
