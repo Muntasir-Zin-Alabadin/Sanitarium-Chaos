@@ -266,22 +266,22 @@ Hard rules of the plan: the deployed journey must work end to end with fallbacks
     - _Requirements: 5.7, 5.9, 7.4, 17.11, 18.11_
     - _Design: 3.5.6_
 
-  - [ ] 2.6 OutcomeRules
+  - [x] 2.6 OutcomeRules
     - Implement `expectedFor(category, seed)` with the default `NO_SERVER_ERROR` for a missing rule; no other input.
     - _Requirements: 8.9, 8.12_
     - _Design: 3.5.5_
 
-  - [ ] 2.7 Classifier
+  - [x] 2.7 Classifier
     - Implement the rule table S1, S2, C1 to C5 of design 3.5.5 as a pure function returning class, `ruleId`, severity, confidence and justification; never read AI notes or `meta`. Set `isPrimary` in the orchestrator from `matchedVulnerabilityId`.
     - Unit tests for each rule row.
     - _Requirements: 14.1, 14.2, 14.3, 14.5, 14.6, 14.7, 14.8_
     - _Design: 3.5.5_
 
-  - [ ] 2.8 Write property test for Property 4: Classifier returns exactly one deterministic class with a justification
+  - [x] 2.8 Write property test for Property 4: Classifier returns exactly one deterministic class with a justification
     - **Property 4: Classifier returns exactly one deterministic class with a justification**
     - **Validates: Requirements 14.1, 14.2, 14.3, 14.5, 14.6**
 
-  - [ ] 2.9 Write property test for Property 5: A server error is not escalated without an evidence rule
+  - [x] 2.9 Write property test for Property 5: A server error is not escalated without an evidence rule
     - **Property 5: A server error is not escalated without an evidence rule**
     - **Validates: Requirements 14.7**
 

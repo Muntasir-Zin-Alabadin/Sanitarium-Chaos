@@ -3,12 +3,13 @@
 // The tables restate design 3.5.6 directly: 27 category payloads (3 Patients x 9
 // categories), each simulated in VULNERABLE and TREATED. Only the primary row changes.
 //
-// Classes: the Classifier does not exist yet (task 2.7). `cls` holds the design class of
-// each row; this file asserts the evidence the class depends on (status, flatline,
-// matchedVulnerabilityId, SQL-like detail, privileged-key echo). Task 2.7 adds the
-// `classify(...) === cls` assertion here.
+// Classes: `cls` holds the design class of each row. The file asserts both the evidence the
+// class depends on (status, flatline, matchedVulnerabilityId, SQL-like detail, privileged-key
+// echo) and that `classify(...)` returns `cls` (task 2.7).
 import type { JsonValue, TestCategory } from '@sanitarium/contracts';
 
+import { classify } from '../classification/classifier';
+import { expectedFor } from '../generation/outcome-rules';
 import { SeedRegistry, type Seed } from './seed-registry';
 import { simulate, type SimOutcome } from './sim-engine';
 
@@ -227,6 +228,19 @@ function expectEvidence(seed: Seed, row: Row, outcome: SimOutcome, cls: Cls): vo
   }
 }
 
+/** Classifies a simulated outcome the way the orchestrator will (stored body is JSON text). */
+function classifyRow(seed: Seed, row: Row, outcome: SimOutcome) {
+  return classify(
+    {
+      category: row.category,
+      expectedOutcome: expectedFor(row.category, seed),
+      payload: row.payload,
+    },
+    { status: outcome.status, body: JSON.stringify(outcome.body), flatline: outcome.flatline },
+    seed,
+  );
+}
+
 /** Dot-path read with own-property checks. */
 function readPath(value: unknown, path: string): unknown {
   let current: unknown = value;
@@ -272,6 +286,7 @@ describe.each(Object.entries(TABLES))('%s seed results (design 3.5.6)', (seedKey
         const outcome = simulate(seed, row.payload, state);
         expect(outcome.status).toBe(expected.status);
         expectEvidence(seed, row, outcome, expected.cls);
+        expect(classifyRow(seed, row, outcome).failureClass).toBe(expected.cls);
         const isPrimary = row.category === seed.primaryVulnerability.category;
         expect(outcome.matchedVulnerabilityId).toBe(
           isPrimary ? seed.primaryVulnerability.id : null,
@@ -284,6 +299,15 @@ describe.each(Object.entries(TABLES))('%s seed results (design 3.5.6)', (seedKey
         (row) => simulate(seed, row.payload, state).matchedVulnerabilityId !== null,
       );
       expect(primaries.map((r) => r.category)).toEqual([seed.primaryVulnerability.category]);
+    });
+
+    it('has the design count of non-VALID_REJECTION findings (3 untreated, 2 treated)', () => {
+      const anomalies = rows.filter(
+        (row) =>
+          classifyRow(seed, row, simulate(seed, row.payload, state)).failureClass !==
+          'VALID_REJECTION',
+      );
+      expect(anomalies).toHaveLength(state === 'TREATED' ? 2 : 3);
     });
 
     it('baseline matches Expected_Baseline', () => {

@@ -31,6 +31,10 @@
     "2.4 Write property test for Property 14: The simulation is total and never faults the process": {
       "status": "passed",
       "lastRunTimestamp": 1795166096807
+    },
+    "2.9 Write property test for Property 5: A server error is not escalated without an evidence rule": {
+      "status": "passed",
+      "lastRunTimestamp": 1795166837415
     }
   },
   "executionHistory": {
