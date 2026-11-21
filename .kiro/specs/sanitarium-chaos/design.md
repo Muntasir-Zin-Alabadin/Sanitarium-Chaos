@@ -1394,8 +1394,12 @@ Waveform points are generated from the ordered recorded results (status class to
 | `textMuted` | `#9BA7B4` | secondary text           |
 | `border`    | `#1E2530` | dividers                 |
 | `onHealthy` | `#07080A` | text on green buttons    |
+| `accent` | `#2EC4D6` | cold clinical teal (hue 186): headings, ward signs, chart labels, decorative frames only, never a state |
+| `grid` | `#14201C` | EKG grid lines behind panels, decorative only, carries no information |
 
-Hand-computed WCAG 2.x ratios (approximate, reconfirmed by the CI test below): green on `bg` about 13.9:1, green on `panel` about 13.2:1, amber on `bg` about 10.9:1, amber on `panel` about 10.4:1, crimson on `bg` about 5.3:1, crimson on `panel` about 5.0:1, `textMuted` on `panel` about 7.8:1. Crimson is close to the 4.5:1 limit, so it is not used for body text under 14 px and never on a lighter surface.
+Visual direction (approved 2026-11-21, steering `ui-ux.md`): monitor-style monospace tabular numerals, a static faint EKG grid in `grid` behind panels, clipboard-chart Patient cards with a text wristband ID tag, and ward-sign headings as h1 to h3 in `accent`; these details are atmosphere only and fall under the cut line (Req 27.3, 36.9).
+
+Hand-computed WCAG 2.x ratios (approximate, reconfirmed by the CI test below): green on `bg` about 13.9:1, green on `panel` about 13.2:1, amber on `bg` about 10.9:1, amber on `panel` about 10.4:1, crimson on `bg` about 5.3:1, crimson on `panel` about 5.0:1, `textMuted` on `panel` about 7.8:1, `accent` on `bg` about 9.52:1, `accent` on `panel` about 9.06:1 (both declared pairs at the 4.5:1 text threshold). `grid` is not a declared pair: it is decorative, so the 3:1 non-text rule does not apply, and it stays behind or outside text areas or below 0.5 opacity where it passes under text. Crimson is close to the 4.5:1 limit, so it is not used for body text under 14 px and never on a lighter surface.
 
 Verification approach: (1) `theme.contrast.test.ts` in the frontend computes WCAG contrast for a declared list of (foreground, background, size) pairs and fails below 4.5 (3.0 for large text); (2) Playwright runs `@axe-core/playwright` on the idle, flatline and recovered states with `color-contrast` enabled. Contrast of animated waveform strokes is checked against `panel` at 3:1 (non-text, WCAG 1.4.11).
 
