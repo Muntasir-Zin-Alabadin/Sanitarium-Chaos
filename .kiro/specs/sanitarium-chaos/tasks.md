@@ -528,7 +528,7 @@ Order changed 2026-11-21 (user-approved): Phase 5 runs before Phase 4. The D11 t
     - _Requirements: 29.1, 29.2, 29.3, 29.4_
     - _Design: 4.3.4_
 
-  - [ ] 5.3 Write property test for Property 33: EKG state and whispers derive only from recorded data
+  - [x] 5.3 Write property test for Property 33: EKG state and whispers derive only from recorded data
     - **Property 33: EKG state and whispers derive only from recorded data**
     - The whisper part is extended in 5.9.
     - **Validates: Requirements 29.1, 29.2, 29.3, 29.4, 29.5**
