@@ -804,12 +804,51 @@ async function checkFacility(page, tokens) {
   );
 }
 
+const ADMITTED_SHORT_NAME = 'Authentication';
+
+/**
+ * Task 5.4: the admitted Patient's large EKG and its mini EKG on the first card are
+ * role="img" with the expected text alternative (waits for the card's history load).
+ */
+async function checkEkg(page, step, stateText) {
+  const expected = `${ADMITTED_SHORT_NAME} patient: ${stateText}`;
+  const large = page.locator('[data-testid="patient-workspace"] [data-testid="ekg-monitor"]');
+  const mini = page
+    .getByTestId('patient-card')
+    .first()
+    .locator('[data-testid="ekg-monitor"][data-variant="mini"]');
+  const matched = await eventually(
+    page,
+    (label) =>
+      [...document.querySelectorAll('[data-testid="ekg-monitor"]')].filter(
+        (el) => el.getAttribute('role') === 'img' && el.getAttribute('aria-label') === label,
+      ).length === 2,
+    5_000,
+    expected,
+  );
+  const labels = [await large.getAttribute('aria-label'), await mini.getAttribute('aria-label')];
+  check(
+    matched && labels.every((l) => l === expected),
+    `${step}: large and mini EKG are role="img" labeled "${expected}" (${labels.join(' | ')})`,
+  );
+  return { large, mini };
+}
+
 /** Task 2.27: Examination panel, results view, findings list and telemetry line. */
 async function checkExamination(page) {
   const telemetryBefore = (await page.getByTestId('telemetry-status').textContent()) ?? '';
   check(
     telemetryBefore === 'Telemetry: NO TELEMETRY RECORDED',
     `telemetry line is idle before an Examination ("${telemetryBefore}")`,
+  );
+  const cardEkgs = page.locator('[data-testid="patient-card"] [data-testid="ekg-monitor"]');
+  check((await cardEkgs.count()) === 3, 'each Patient card has a mini EKG');
+  const idle = await checkEkg(page, 'idle', 'no telemetry recorded');
+  check(
+    (await idle.large.locator('path').count()) === 0 &&
+      (await idle.large.getByTestId('ekg-sweep').count()) === 0 &&
+      (await idle.large.getByTestId('ekg-idle-label').count()) === 1,
+    'idle EKG: explicit idle label, no waveform and no sweep',
   );
   await page.getByRole('button', { name: 'Begin Examination' }).click();
   const results = page.getByTestId('execution-results');
@@ -852,6 +891,12 @@ async function checkExamination(page) {
     telemetry === 'Telemetry: FLATLINE RECORDED',
     `telemetry line from results ("${telemetry}")`,
   );
+  const flat = await checkEkg(page, 'flatline', 'flatline recorded');
+  const stroke = await flat.large
+    .locator('path')
+    .evaluate((el) => getComputedStyle(el).stroke)
+    .catch(() => '');
+  check(stroke === 'rgb(255, 30, 66)', `flatline EKG uses the flatline color (got ${stroke})`);
   check((await page.getByTestId('finding').count()) === 2, 'findings list shows both findings');
   const live = (await page.getByTestId('live-region').textContent()) ?? '';
   check(
@@ -981,6 +1026,7 @@ async function checkCare(page) {
     recovered === 'Telemetry: CURE VERIFIED FOR THE TESTED PAYLOAD',
     `telemetry line shows RECOVERED ("${recovered}")`,
   );
+  await checkEkg(page, 'recovered', 'cure verified for the tested payload');
   const live = await text(page.getByTestId('live-region'));
   check(live === 'Verify Cure PASS for the tested payload', `live region announces ("${live}")`);
 
@@ -1015,6 +1061,7 @@ async function checkCare(page) {
     telemetry === 'Telemetry: RESET, NO NEW TELEMETRY',
     `telemetry after reset ("${telemetry}")`,
   );
+  await checkEkg(page, 'after reset', 'reset, no new telemetry');
   const history = await text(page.getByTestId('verify-attempt').first());
   check(
     history.includes('TREATED (version 1'),
@@ -1036,9 +1083,9 @@ async function checkCare(page) {
 }
 
 /** Polls `predicate` in the page until true or `timeoutMs`; returns the last value. */
-async function eventually(page, predicate, timeoutMs) {
+async function eventually(page, predicate, timeoutMs, arg = null) {
   return page
-    .waitForFunction(predicate, null, { timeout: timeoutMs, polling: 100 })
+    .waitForFunction(predicate, arg, { timeout: timeoutMs, polling: 100 })
     .then(() => true)
     .catch(() => false);
 }

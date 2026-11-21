@@ -533,7 +533,7 @@ Order changed 2026-11-21 (user-approved): Phase 5 runs before Phase 4. The D11 t
     - The whisper part is extended in 5.9.
     - **Validates: Requirements 29.1, 29.2, 29.3, 29.4, 29.5**
 
-  - [ ] 5.4 EKG monitor component
+  - [x] 5.4 EKG monitor component
     - Build `EkgMonitor` (mini on cards, large in workspace) drawing waveform points from ordered recorded results (2xx pulse, 4xx notch, 5xx flat), explicit idle label, `role="img"` with `aria-label` from the derived state, single `aria-live="polite"` region, static drawing under `prefers-reduced-motion`.
     - _Requirements: 27.3, 27.5, 28.3, 28.5, 29.1, 29.2, 29.3, 29.4_
     - _Design: 4.3.5_

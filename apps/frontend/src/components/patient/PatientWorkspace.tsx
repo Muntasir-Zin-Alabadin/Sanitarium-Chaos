@@ -6,6 +6,7 @@ import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
 import type { PatientView, VerificationView } from '@sanitarium/contracts';
 import { AutopsyPanel } from '@/components/care/AutopsyPanel';
+import { EkgMonitor } from '@/components/ekg/EkgMonitor';
 import { ResetControl } from '@/components/care/ResetControl';
 import { TreatmentControls } from '@/components/care/TreatmentControls';
 import { VerifyCurePanel } from '@/components/care/VerifyCurePanel';
@@ -15,6 +16,7 @@ import { FindingsList } from '@/components/examination/FindingsList';
 import { TelemetryStatusLine } from '@/components/examination/TelemetryStatusLine';
 import { getAppApiClient } from '@/lib/api/app-client';
 import { primaryFinding, showApplyTreatment } from '@/lib/care/view-model';
+import { telemetryReading } from '@/lib/examination/view-model';
 import { browserDeps } from '@/state/browser-deps';
 import {
   applyTreatment,
@@ -104,6 +106,15 @@ export function PatientWorkspace({ patient }: { patient: PatientView }) {
           Treatment state: {patient.treatment.state} (version {patient.treatment.version}, reset
           epoch {patient.treatment.resetEpoch})
         </Typography>
+        <Box sx={{ pt: 1 }}>
+          {/* The telemetry line below is the visible state text of this monitor. */}
+          <EkgMonitor
+            reading={telemetryReading(patient.treatment, view, verifications)}
+            patientLabel={patient.label}
+            variant="large"
+            showText={false}
+          />
+        </Box>
         <TelemetryStatusLine
           treatment={patient.treatment}
           view={view}

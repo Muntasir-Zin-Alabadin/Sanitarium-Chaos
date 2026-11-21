@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useMemo } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
@@ -7,11 +8,15 @@ import Link from '@mui/material/Link';
 import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
 import { FACILITY_NAME, labelForExecutionMode, type PatientView } from '@sanitarium/contracts';
+import { EkgMonitor } from '@/components/ekg/EkgMonitor';
 import { PatientWorkspace } from '@/components/patient/PatientWorkspace';
 import { getAppApiClient } from '@/lib/api/app-client';
+import { primaryFinding } from '@/lib/care/view-model';
+import { cardEkgReading } from '@/lib/ekg/card-reading';
 import { MEMORY_ONLY_NOTICE } from '@/lib/session/token-store';
 import { browserDeps } from '@/state/browser-deps';
-import { admitPatient } from '@/state/examination-actions';
+import { loadFindingDetail } from '@/state/care-actions';
+import { admitPatient, loadLatestExamination } from '@/state/examination-actions';
 import { appStore, useAppStore } from '@/state/store';
 
 // Every P0 Demo_Lab result is recorded with this mode; the legend uses the label map only.
@@ -29,6 +34,26 @@ function PatientCard({
   onAdmit(): void;
 }) {
   const treated = patient.treatment.state === 'TREATED';
+  const view = useAppStore((s) => s.examination.byPatient[patient.id]?.view ?? null);
+  const careByFinding = useAppStore((s) => s.care.byFinding);
+  const reading = useMemo(
+    () => cardEkgReading(patient, view, careByFinding),
+    [patient, view, careByFinding],
+  );
+  const latestId = patient.latestExaminationId;
+  const primaryId = primaryFinding(view)?.id ?? null;
+
+  // The mini EKG needs the recorded telemetry of every Patient, not only the admitted one.
+  // Both loads are deduplicated in the store, so the workspace can trigger them too.
+  useEffect(() => {
+    if (latestId === undefined) return;
+    void loadLatestExamination(appStore, getAppApiClient(), patient.id, browserDeps);
+  }, [patient.id, latestId]);
+  useEffect(() => {
+    if (primaryId === null) return;
+    void loadFindingDetail(appStore, getAppApiClient(), primaryId, browserDeps);
+  }, [primaryId]);
+
   return (
     <Paper
       component="article"
@@ -42,6 +67,7 @@ function PatientCard({
       <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
         {patient.method} {patient.route}
       </Typography>
+      <EkgMonitor reading={reading} patientLabel={patient.label} variant="mini" />
       <Box>
         <Chip
           size="small"
