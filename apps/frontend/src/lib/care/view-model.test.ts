@@ -158,9 +158,10 @@ describe('telemetryReading with Verify Cure attempts', () => {
     expect(
       telemetryReading({ version: 0, resetEpoch: 0 }, view, [verificationView('FAIL')]).state,
     ).toBe('FLATLINE');
+    // The flatline stays until a Verify Cure PASS under the current treatment (Req 29.2).
     expect(
       telemetryReading({ version: 2, resetEpoch: 0 }, view, [verificationView('PASS')]).state,
-    ).toBe('ADVERSE');
+    ).toBe('FLATLINE');
   });
 
   it('is RESET after a reset newer than every result, even after a PASS', () => {

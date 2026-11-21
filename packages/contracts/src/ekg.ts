@@ -148,12 +148,18 @@ export function deriveEkgState(input: EkgInput): EkgReading {
 
   // 2. RECOVERED.
   if (isRecovered(treatment, results, attempts)) return reading('RECOVERED', waveform);
-  // 3. FLATLINE: a recorded flatline whose treatment version is not older than the current one
-  //    (a newer treatment makes it stale, design 4.3.4 "treatment is not newer").
-  const flatlines = [...results, ...attempts.map((a) => a.after.replay)].filter(
-    (r) => r.flatline && r.meta.treatmentVersion >= treatment.version,
+  // 3. FLATLINE: a recorded flatline in the current reset epoch. Only a newer Verify Cure PASS
+  //    (row 2) clears it; a newer treatment alone does not (Req 29.2, user decision
+  //    2026-11-21). Flatlines from an earlier reset epoch do not count. The treatment version
+  //    is not used here: Reset also increments it, so the reset epoch is the boundary.
+  const examFlatline =
+    examination !== null &&
+    examination.resetEpoch >= treatment.resetEpoch &&
+    results.some((r) => r.flatline);
+  const replayFlatline = attempts.some(
+    (a) => a.treatmentSnapshot.resetEpoch >= treatment.resetEpoch && a.after.replay.flatline,
   );
-  if (flatlines.length > 0) return reading('FLATLINE', waveform);
+  if (examFlatline || replayFlatline) return reading('FLATLINE', waveform);
   // 4. ADVERSE: the latest Examination has any non-VALID_REJECTION finding.
   if (examination?.findings.some((f) => f.failureClass !== 'VALID_REJECTION')) {
     return reading('ADVERSE', waveform);

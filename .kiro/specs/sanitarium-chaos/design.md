@@ -1365,7 +1365,7 @@ Execution results view (Req 27.3): per row test name, category, source label ("A
 | -------------------------------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------ |
 | No ExecutionResults for the Patient                                        | `IDLE`                                     | "NO TELEMETRY RECORDED" (no waveform activity, no fake motion, Req 29.4) |
 | Latest verification after the latest flatline is PASS                      | `RECOVERED`                                | "CURE VERIFIED FOR THE TESTED PAYLOAD" (healthy waveform, Req 29.3)      |
-| Latest examination has a result with `flatline` and treatment is not newer | `FLATLINE`                                 | "FLATLINE RECORDED" (Req 29.2)                                           |
+| A flatline is recorded in the current reset epoch (amended 2026-11-21, user decision, Req 29.2: a newer treatment alone does not clear it) | `FLATLINE` | "FLATLINE RECORDED" (Req 29.2) |
 | Latest examination has any non-VALID_REJECTION class                       | `ADVERSE`                                  | "ANOMALIES RECORDED"                                                     |
 | Otherwise                                                                  | `STABLE`                                   | "NO ANOMALIES IN LAST EXAMINATION"                                       |
 | Reset newer than all results                                               | `IDLE` with note "RESET, NO NEW TELEMETRY" |                                                                          |

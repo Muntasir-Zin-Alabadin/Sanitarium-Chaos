@@ -46,8 +46,10 @@ const upTo = (current: number): fc.Arbitrary<number> =>
  * - empty: nothing recorded yet
  * - afterReset: everything recorded before the current reset epoch
  * - calm: no crash, only valid rejections, no attempts
+ * - anomalous: no crash, any failure class, no attempts (keeps ADVERSE reachable now that
+ *   a newer treatment no longer clears a flatline)
  */
-type Shape = 'generic' | 'empty' | 'afterReset' | 'calm';
+type Shape = 'generic' | 'empty' | 'afterReset' | 'calm' | 'anomalous';
 
 /** A recorded result: only a 5xx can be a flatline (the Demo_Lab crash is a 500). */
 const resultArb = (minute: number, maxVersion: number, calm: boolean): fc.Arbitrary<EkgResult> =>
@@ -75,6 +77,7 @@ const examinationArb = (
   shape: Shape,
 ): fc.Arbitrary<EkgExamination> => {
   const calm = shape === 'calm';
+  const noCrash = calm || shape === 'anomalous';
   return fc
     .record({
       start: fc.nat({ max: 60 }),
@@ -95,8 +98,8 @@ const examinationArb = (
       }
       return fc.record({
         resetEpoch: fc.constant(epoch),
-        baseline: withBaseline ? resultArb(start, version, calm) : fc.constant(undefined),
-        results: fc.tuple(...minutes.map((m) => resultArb(m, version, calm))),
+        baseline: withBaseline ? resultArb(start, version, noCrash) : fc.constant(undefined),
+        results: fc.tuple(...minutes.map((m) => resultArb(m, version, noCrash))),
         findings: fc.constant(classes.map((failureClass) => ({ failureClass }))),
       });
     });
@@ -142,14 +145,15 @@ const attemptsArb = (
     ),
   );
 
-// Weights keep each state at about 12% or more of the inputs (sampled over 20,000), so the
-// coverage check after the run misses a state in fewer than 1 in 100,000 runs.
+// Weights give every state and the reset variant a share of the inputs; the coverage check
+// after the run fails if any of them is missed in the 100 runs.
 const inputArb: fc.Arbitrary<EkgInput> = fc
   .oneof(
     { weight: 4, arbitrary: fc.constant<Shape>('generic') },
     { weight: 1, arbitrary: fc.constant<Shape>('empty') },
     { weight: 1, arbitrary: fc.constant<Shape>('afterReset') },
     { weight: 1, arbitrary: fc.constant<Shape>('calm') },
+    { weight: 1, arbitrary: fc.constant<Shape>('anomalous') },
   )
   .chain((shape) =>
     fc
@@ -176,15 +180,16 @@ const inputArb: fc.Arbitrary<EkgInput> = fc
             freq: 6,
           }),
           verifications:
-            shape === 'calm'
+            shape === 'calm' || shape === 'anomalous'
               ? fc.constant([])
               : attemptsArb(treatment.version, treatment.resetEpoch, shape),
         });
       }),
   );
 
+/** `epoch` is the reset epoch the row was recorded in (its Examination's or its attempt's). */
 type Row =
-  | { kind: 'RESULT'; t: number; status: number; flatline: boolean; version: number }
+  | { kind: 'RESULT'; t: number; status: number; flatline: boolean; epoch: number }
   | { kind: 'ATTEMPT'; t: number; pass: boolean; version: number; epoch: number };
 
 function kindOf(status: number): EkgPointKind {
@@ -211,7 +216,7 @@ function oracle(input: EkgInput): { state: string; text: string; waveform: EkgPo
         t: Date.parse(r.createdAt),
         status: r.status,
         flatline: r.flatline,
-        version: r.meta.treatmentVersion,
+        epoch: examination.resetEpoch,
       });
     }
   }
@@ -227,9 +232,15 @@ function oracle(input: EkgInput): { state: string; text: string; waveform: EkgPo
         t,
         status: a.after.replay.status,
         flatline: a.after.replay.flatline,
-        version: a.after.replay.meta.treatmentVersion,
+        epoch: a.treatmentSnapshot.resetEpoch,
       },
-      { kind: 'RESULT', t, status: a.after.baseline.status, flatline: false, version: 0 },
+      {
+        kind: 'RESULT',
+        t,
+        status: a.after.baseline.status,
+        flatline: false,
+        epoch: a.treatmentSnapshot.resetEpoch,
+      },
       {
         kind: 'ATTEMPT',
         t,
@@ -259,7 +270,9 @@ function oracle(input: EkgInput): { state: string; text: string; waveform: EkgPo
   ) {
     return { state: 'RECOVERED', text: EKG_TEXT.RECOVERED, waveform };
   }
-  if (flatlines.some((r) => r.version >= treatment.version)) {
+  // Req 29.2 (user decision 2026-11-21): a flatline stays until a newer PASS (above) or a
+  // reset; a newer treatment alone does not clear it.
+  if (flatlines.some((r) => r.epoch >= treatment.resetEpoch)) {
     return { state: 'FLATLINE', text: EKG_TEXT.FLATLINE, waveform };
   }
   if (examination?.findings.some((f) => f.failureClass !== 'VALID_REJECTION')) {

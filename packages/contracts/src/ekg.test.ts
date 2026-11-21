@@ -97,11 +97,15 @@ describe('deriveEkgState states (design 4.3.4 order)', () => {
     expect(flat.text).toBe('FLATLINE RECORDED');
   });
 
-  it('is ADVERSE for anomalies without a current flatline', () => {
-    // Treatment version 1 is newer than the flatline's version 0, so the flatline is stale.
+  it('is ADVERSE for anomalies without a flatline in the current reset epoch', () => {
     const adverse = deriveEkgState({
-      treatment: { version: 1, resetEpoch: 0 },
-      examination: crashed(),
+      treatment: { version: 0, resetEpoch: 0 },
+      examination: {
+        resetEpoch: 0,
+        baseline: result(200),
+        results: [result(201), result(400)],
+        findings: [{ failureClass: 'SUSPICIOUS_ACCEPTANCE' }],
+      },
     });
     expect(adverse.state).toBe('ADVERSE');
     expect(adverse.text).toBe('ANOMALIES RECORDED');
@@ -159,7 +163,7 @@ describe('deriveEkgState ordering edge cases', () => {
         treatment: { version: 2, resetEpoch: 0 },
         verifications: [attempt('PASS', T3, 1)],
       }).state,
-    ).toBe('ADVERSE');
+    ).toBe('FLATLINE');
   });
 
   it('ignores the reset note once telemetry is recorded at the current reset epoch', () => {
@@ -171,6 +175,65 @@ describe('deriveEkgState ordering edge cases', () => {
     });
     expect(reading.note).toBeNull();
     expect(reading.state).toBe('FLATLINE');
+  });
+});
+
+describe('flatline persistence (Req 29.2, user decision 2026-11-21)', () => {
+  // Backend epochs: Apply Treatment increments version; an effective Reset increments both
+  // version and resetEpoch.
+  it('crash, then treat: stays FLATLINE until a Verify Cure PASS', () => {
+    expect(
+      deriveEkgState({ treatment: { version: 1, resetEpoch: 0 }, examination: crashed() }).state,
+    ).toBe('FLATLINE');
+  });
+
+  it('crash, treat, Verify Cure PASS: RECOVERED', () => {
+    expect(
+      deriveEkgState({
+        treatment: { version: 1, resetEpoch: 0 },
+        examination: crashed(),
+        verifications: [attempt('PASS', T2, 1)],
+      }).state,
+    ).toBe('RECOVERED');
+  });
+
+  it('crash, treat, PASS, then a new Examination with a crash: FLATLINE', () => {
+    const second: EkgExamination = { ...crashed(), results: [result(500, T3, 1)] };
+    expect(
+      deriveEkgState({
+        treatment: { version: 1, resetEpoch: 0 },
+        examination: second,
+        verifications: [attempt('PASS', T2, 1)],
+      }).state,
+    ).toBe('FLATLINE');
+  });
+
+  it('crash, treat, reset: IDLE reset variant', () => {
+    const reading = deriveEkgState({
+      treatment: { version: 2, resetEpoch: 1 },
+      examination: crashed(0),
+    });
+    expect(reading.state).toBe('IDLE');
+    expect(reading.note).toBe('RESET');
+  });
+
+  it('crash, treat, reset, then a new Examination without a crash: ADVERSE or STABLE', () => {
+    const calm = (failureClass: 'VALID_REJECTION' | 'IMPROPER_VALIDATION'): EkgExamination => ({
+      resetEpoch: 1,
+      baseline: result(200, T3, 2),
+      results: [result(400, T3, 2)],
+      findings: [{ failureClass }],
+    });
+    // A FAIL replay flatline from the earlier reset epoch does not count.
+    const old = [attempt('FAIL', T1, 0, 0)];
+    const treatment = { version: 2, resetEpoch: 1 };
+    expect(
+      deriveEkgState({ treatment, examination: calm('VALID_REJECTION'), verifications: old }).state,
+    ).toBe('STABLE');
+    expect(
+      deriveEkgState({ treatment, examination: calm('IMPROPER_VALIDATION'), verifications: old })
+        .state,
+    ).toBe('ADVERSE');
   });
 });
 

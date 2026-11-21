@@ -227,8 +227,9 @@ describe('telemetryReading', () => {
     expect(telemetryReading(treatment, completedView()).state).toBe('FLATLINE');
   });
 
-  it('is not FLATLINE once a newer treatment exists, and RESET after a newer reset', () => {
-    expect(telemetryReading({ version: 1, resetEpoch: 0 }, completedView()).state).toBe('ADVERSE');
+  it('stays FLATLINE after a newer treatment without Verify Cure, and RESET after a reset', () => {
+    // Req 29.2 (user decision 2026-11-21): only a newer Verify Cure PASS clears a flatline.
+    expect(telemetryReading({ version: 1, resetEpoch: 0 }, completedView()).state).toBe('FLATLINE');
     expect(telemetryReading({ version: 2, resetEpoch: 1 }, completedView())).toMatchObject({
       state: 'IDLE',
       note: 'RESET',
