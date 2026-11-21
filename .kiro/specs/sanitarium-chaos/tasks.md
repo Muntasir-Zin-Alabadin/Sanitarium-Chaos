@@ -517,7 +517,7 @@ Order changed 2026-11-21 (user-approved): Phase 5 runs before Phase 4. The D11 t
 - [ ] 5. Phase 5: UI polish and accessibility (D12 to D14)
 
   Note: Order changed 2026-11-21 (user-approved): Phase 5 runs before Phase 4. Task IDs are unchanged.
-  - [ ] 5.1 Theme tokens and contrast test
+  - [x] 5.1 Theme tokens and contrast test
     - Implement the full theme tokens of design 4.3.6 and `theme.contrast.test.ts` computing WCAG contrast for the declared pairs (4.5:1 text, 3:1 large text and non-text strokes). Crimson not used for body text under 14 px.
     - Add the hospital-detail tokens approved 2026-11-21 (teal accent, EKG grid line color) to the theme and to the contrast test; follow the updated ui-ux steering file.
     - _Requirements: 27.1, 27.2, 28.1_

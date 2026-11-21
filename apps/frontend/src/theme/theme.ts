@@ -1,9 +1,25 @@
 import { createTheme } from '@mui/material/styles';
 import { tokens } from './tokens';
 
+// Custom palette slots for the hospital-detail tokens (design 4.3.6). They are
+// plain colors, not MUI state colors, so `accent` is never picked up by
+// severity props (info/success/warning/error).
+declare module '@mui/material/styles' {
+  interface Palette {
+    accent: string;
+    grid: string;
+  }
+  interface PaletteOptions {
+    accent?: string;
+    grid?: string;
+  }
+}
+
 export const theme = createTheme({
   palette: {
     mode: 'dark',
+    accent: tokens.accent,
+    grid: tokens.grid,
     background: { default: tokens.bg, paper: tokens.panel },
     primary: { main: tokens.healthy, contrastText: tokens.onHealthy },
     success: { main: tokens.healthy, contrastText: tokens.onHealthy },

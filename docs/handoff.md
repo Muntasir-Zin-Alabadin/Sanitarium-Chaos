@@ -236,6 +236,8 @@ Also know about `docs/learning-log.md`: the running log of concepts the user has
 
    Ratios are WCAG 2 relative-luminance contrast, computed with `node -e`. `healthy` `#00F5A0` is hue 159°, so `accent` sits about 27° toward blue from it. The grid must stay behind or outside text areas (or below 0.5 opacity under text), so it never lowers text contrast.
 
+3. Task 5.1 (theme tokens and contrast test). The test lives in the frontend (`apps/frontend/src/theme/theme.contrast.test.ts`, with the pure helpers in `theme/contrast.ts`) because the frontend already runs Jest and the tokens are frontend-only; `packages/contracts` is for code shared with the backend. `accent` and `grid` are custom MUI palette slots (`theme.palette.accent`, `theme.palette.grid`) rather than `info`, so no severity prop can turn the teal into a state color. Flatline rules: text pairs need at least 14 px, and every flatline pair (text or waveform stroke) must sit on `bg` or `panel`; the size rule does not apply to non-text strokes. The focus ring is covered by the `healthy` non-text pairs on `bg` and `panel`. `border` and `grid` are decorative and not declared. No typography section exists in the theme yet, so the tabular-nums monospace font token was not added; add it with the first component that shows numerals in Phase 5. No component had a hard-coded hex value to replace.
+
 ## Decisions to review (task 3.16)
 
 1. The restart drill keeps the old app alive but frozen instead of killing it, because a Nest app cannot be closed while a request is in flight; this also tests the stalled-process case, which found the bug above.
