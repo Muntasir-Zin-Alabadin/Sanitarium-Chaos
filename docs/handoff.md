@@ -224,6 +224,18 @@ Also know about `docs/learning-log.md`: the running log of concepts the user has
   - Restart drill method: the old app gets `ManualTimers` that are never advanced (no renewal, no deadline: a frozen process) and a 5 s lease TTL; the Examination is parked in generation. A fresh `createTestApp` on the same database is the restarted process. Expiry is waited for in database time.
   - Bug found and fixed: when the frozen process woke up after its Examination had been interrupted, it still wrote its TestCases and `planned_count` into the INTERRUPTED row (the generation batch updated the Examination unconditionally). The TestCase persistence in `runPipeline` is now an interactive transaction that first updates the Examination `WHERE status = 'RUNNING'` and throws `NoLongerRunning` on zero rows (rolled back; the run ends through `abortRun`, whose `finish` is a no-op on a terminal row). The baseline ExecutionResult insert is now guarded the same way (interactive transaction with `SELECT ... WHERE status = 'RUNNING' FOR UPDATE`, `NoLongerRunning` on zero rows); drill "a run parked at the baseline and woken after the interruption writes no baseline result" in `drills.int.test.ts`. `finish` and `withdraw` were already conditional on `status = 'RUNNING'`.
 
+## Decisions to review (Phase 5 order and hospital details, 2026-11-21)
+
+1. Order change (user-approved 2026-11-21): Phase 5 (UI polish and accessibility) runs before Phase 4 (Gemini). Task IDs are unchanged. `tasks.md` now lists Phase 5 above Phase 4, the critical path and the wave table follow the new order, and the D11 to D14 day rows keep their original dates (do the Phase 5 items first within those days). Tasks 5.7 and 5.11 note the Phase 4 dependency: build and scan the deterministic fallback wording and labels first, check the AI wording and labels when 4.11 lands.
+2. Hospital-detail tokens (user-approved 2026-11-21), added to `.kiro/steering/ui-ux.md` with a new "Hospital details" section (monospace tabular numerals, static EKG grid, clipboard-chart Patient cards with a text wristband tag, ward-sign headings as h1 to h3). Task 5.1 adds both tokens to the theme and the contrast test.
+
+   | Token  | Hex       | Hue  | Contrast on bg `#07080A` | Contrast on panel `#0D1015` | Use                                                                         |
+   | ------ | --------- | ---- | ------------------------ | --------------------------- | --------------------------------------------------------------------------- |
+   | accent | `#2EC4D6` | 186° | 9.52:1                   | 9.06:1                      | headings, ward signs, chart labels, decorative frames; never a state        |
+   | grid   | `#14201C` | 160° | 1.20:1                   | 1.14:1                      | EKG grid lines behind panels; decorative, exempt from the 3:1 non-text rule |
+
+   Ratios are WCAG 2 relative-luminance contrast, computed with `node -e`. `healthy` `#00F5A0` is hue 159°, so `accent` sits about 27° toward blue from it. The grid must stay behind or outside text areas (or below 0.5 opacity under text), so it never lowers text contrast.
+
 ## Decisions to review (task 3.16)
 
 1. The restart drill keeps the old app alive but frozen instead of killing it, because a Nest app cannot be closed while a request is in flight; this also tests the stalled-process case, which found the bug above.

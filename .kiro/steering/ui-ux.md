@@ -8,6 +8,18 @@ inclusion: always
 
 A fictional medical research facility: clinical panels, monitors, patient charts. Not a generic cyberpunk dashboard. Animated SVG with Framer Motion (use `LazyMotion` with `domAnimation`) or CSS.
 
+## Hospital details
+
+Approved 2026-11-21.
+
+- Monitor-style monospace numerals with tabular figures (`font-variant-numeric: tabular-nums`) for latency, status codes, counts and vitals.
+- A faint EKG grid behind panels, using token `grid`. Static, no animation.
+- Patient cards look like clipboard charts. Each card has a wristband-style ID tag with the Patient name and short id. The tag is text, not an image.
+- Section headings look like ward signs, for example "WARD C, ADMISSIONS", in `accent`. Ward sign text uses heading elements (h1 to h3) so screen readers announce it.
+- Teal `accent` never conveys state. State still uses icon plus text plus color.
+- These details are atmosphere. They follow the cut line and may be simplified under "Elaborate animation" pressure, but never at the cost of accessibility or honest labels.
+- New example copy for these details must not use the word "real".
+
 ## Tokens (use the theme, no ad-hoc hex values)
 
 | Token     | Value     | Use                      |
@@ -21,8 +33,12 @@ A fictional medical research facility: clinical panels, monitors, patient charts
 | textMuted | `#9BA7B4` | secondary text           |
 | border    | `#1E2530` | dividers                 |
 | onHealthy | `#07080A` | text on green buttons    |
+| accent | `#2EC4D6` | cold clinical teal (hue 186): headings, ward signs, chart labels, decorative frames only, never a state (9.5:1 on bg, 9.1:1 on panel) |
+| grid | `#14201C` | EKG grid lines behind panels, decorative only (1.2:1 on bg, 1.1:1 on panel; exempt from the 3:1 non-text rule) |
 
 Contrast: text 4.5:1, large text 3:1, non-text and waveform strokes 3:1. Crimson is close to the limit (about 5:1 on bg or panel). Do not use it for body text under 14 px and never on a lighter surface. A CI contrast test checks declared foreground, background and size pairs.
+
+`accent` is hue 186 against hue 159 for `healthy`, so the two read as different colors. It never means healthy, adverse or flatline; those three tokens keep that job. `grid` carries no information, so the 3:1 non-text rule does not apply to it. It must not lower text contrast: text sits on `panel`, and the grid stays behind or outside text areas, or below 0.5 opacity where it passes under text.
 
 ## Accessibility
 

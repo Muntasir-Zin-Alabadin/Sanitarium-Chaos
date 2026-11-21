@@ -266,3 +266,8 @@ Concepts learned while building Sanitarium Chaos. Newest at the bottom. Add an e
 ## 2026-11-21: task 3.16
 
 **A restart drill needs a process that wakes up late.** The drill parks a real Examination in one app whose timers never fire (no renewal, no deadline: a frozen process) and boots a second app on the same database as the restarted one. The second app keeps the lease and the quota reservation until the 5 s TTL passes by database time, then marks the Examination INTERRUPTED. When the frozen app woke up, it still wrote its TestCases and planned count into the INTERRUPTED row, because that one write did not check `status = 'RUNNING'`. Every write a run makes after it started must be conditional on the row still being RUNNING; now the TestCase write is too.
+
+## 2026-11-21: hospital-detail tokens
+
+**A decorative color must never carry meaning.** The new teal `accent` (`#2EC4D6`) is only for headings, ward signs, chart labels and frames. If it also meant "fine" or "done", a reader who cannot tell teal from the green `healthy` color would miss that meaning, which breaks the "never color alone" rule (WCAG 1.4.1). State keeps its icon plus text plus color, and the hue gap (186° against 159° for `healthy`) only helps sighted readers tell decoration from state. Its contrast is 9.5:1 on the page and 9.1:1 on panels, above the 4.5:1 text minimum.
+**Decoration is exempt from the non-text contrast rule.** The 3:1 rule (WCAG 1.4.11) covers graphics a user needs to understand or operate the page, such as waveform strokes and focus rings. The EKG grid (`#14201C`, about 1.2:1) carries no information, so it may be faint. It must still never sit under text in a way that lowers text contrast, so it stays behind or outside text areas.

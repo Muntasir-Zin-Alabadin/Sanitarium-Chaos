@@ -4,7 +4,7 @@
 
 Implementation language: TypeScript everywhere (design.md uses TypeScript, so no language question applies). Stack: pnpm workspaces monorepo (`packages/contracts`, `apps/backend` NestJS + Prisma 7, `apps/frontend` Next.js static export), Neon Postgres, Render Free, Gemini behind a deterministic fallback.
 
-Ordering follows Req 36.5 and design section 13: Phase 0 spikes and gates, Phase 1 deployed walking skeleton, Phase 2 full Demo_Lab journey with deterministic fallbacks, Phase 3 limits/leases/restart safety, Phase 4 Gemini, Phase 5 UI polish and accessibility, Phase 6 docs, Kiro evidence, demo video, submission. Phase 7 is optional P1 work that must not start until every P0 task and the submission checklist (6.11) are done (Req 36.3).
+Ordering follows Req 36.5 and design section 13: Phase 0 spikes and gates, Phase 1 deployed walking skeleton, Phase 2 full Demo_Lab journey with deterministic fallbacks, Phase 3 limits/leases/restart safety, Phase 5 UI polish and accessibility, Phase 4 Gemini (order changed 2026-11-21, user-approved; task IDs unchanged), Phase 6 docs, Kiro evidence, demo video, submission. Phase 7 is optional P1 work that must not start until every P0 task and the submission checklist (6.11) are done (Req 36.3).
 
 Conventions used in this file:
 
@@ -18,6 +18,8 @@ Conventions used in this file:
 ## Plan: Day-by-day schedule (a plan, not a requirement)
 
 Hard rules of the plan: the deployed journey must work end to end with fallbacks and no Gemini by about D8 (2026-11-25). Submission packaging starts no later than D13 (2026-11-30). 2026-12-04 morning is reserved for final submission only.
+
+Order changed 2026-11-21 (user-approved): Phase 5 runs before Phase 4. The D11 to D14 rows below still show the original day assignment; execute the Phase 5 items before the Phase 4 items within those days.
 
 | Day | Date       | Phase and tasks                                                         | Buffer or verification                                   |
 | --- | ---------- | ----------------------------------------------------------------------- | -------------------------------------------------------- |
@@ -512,6 +514,71 @@ Hard rules of the plan: the deployed journey must work end to end with fallbacks
     - Gate: lease and restart integration tests (Req 32.10, 32.11) pass; load check of slots on Render (V-3) done; Properties 16 to 25, 31 and 32 pass.
     - Ensure all tests pass, ask the user if questions arise.
 
+- [ ] 5. Phase 5: UI polish and accessibility (D12 to D14)
+
+  Note: Order changed 2026-11-21 (user-approved): Phase 5 runs before Phase 4. Task IDs are unchanged.
+  - [ ] 5.1 Theme tokens and contrast test
+    - Implement the full theme tokens of design 4.3.6 and `theme.contrast.test.ts` computing WCAG contrast for the declared pairs (4.5:1 text, 3:1 large text and non-text strokes). Crimson not used for body text under 14 px.
+    - Add the hospital-detail tokens approved 2026-11-21 (teal accent, EKG grid line color) to the theme and to the contrast test; follow the updated ui-ux steering file.
+    - _Requirements: 27.1, 27.2, 28.1_
+    - _Design: 4.3.6_
+
+  - [ ] 5.2 `deriveEkgState`
+    - Implement the pure `deriveEkgState` in `packages/contracts` with the table of design 4.3.4 (IDLE, STABLE, ADVERSE, FLATLINE, RECOVERED, reset note) and the visible texts.
+    - _Requirements: 29.1, 29.2, 29.3, 29.4_
+    - _Design: 4.3.4_
+
+  - [ ] 5.3 Write property test for Property 33: EKG state and whispers derive only from recorded data
+    - **Property 33: EKG state and whispers derive only from recorded data**
+    - The whisper part is extended in 5.9.
+    - **Validates: Requirements 29.1, 29.2, 29.3, 29.4, 29.5**
+
+  - [ ] 5.4 EKG monitor component
+    - Build `EkgMonitor` (mini on cards, large in workspace) drawing waveform points from ordered recorded results (2xx pulse, 4xx notch, 5xx flat), explicit idle label, `role="img"` with `aria-label` from the derived state, single `aria-live="polite"` region, static drawing under `prefers-reduced-motion`.
+    - _Requirements: 27.3, 27.5, 28.3, 28.5, 29.1, 29.2, 29.3, 29.4_
+    - _Design: 4.3.5_
+
+  - [ ] 5.5 Responsive layout, keyboard and focus
+    - Make the layout responsive from 360 px to 1920 px with `minmax(0,1fr)` grids and stacked cards under 600 px, visible 2 px focus ring, focus-trapped dialogs, keyboard operation of every control, no element flashing above 1 Hz.
+    - _Requirements: 27.4, 28.4, 28.6_
+    - _Design: 4.3.5_
+
+  - [ ] 5.6 Awakening polish
+    - Finish the Awakening screen visuals (rotating messages, themed capacity notice, reduced-motion variant) without changing the gate logic.
+    - _Requirements: 21.2, 21.3, 28.3_
+    - _Design: 3.10_
+
+  - [ ] 5.7 Help page final text
+    - Finalize `/help/`: Execution_Mode limitation text for DIRECT_SERVICE_INVOCATION (Req 37.6), "controlled in-process simulation" wording, data handling notice, the statement that a passing Verify Cure covers only the tested payload.
+    - Phase 4 dependency: the Gemini data-handling notice (Req 16.6) is added to `/help/` by 4.11. Build the deterministic fallback wording first (no Gemini key configured); the AI wording is checked when Phase 4 lands (4.11).
+    - _Requirements: 12.11, 16.6, 18.8, 37.6_
+    - _Design: 3.1, 3.5.1_
+
+  - [ ] 5.8 Watcher (cut line: reduce first)
+    - Build the SVG Watcher eye following `pointermove` clamped to a radius in `requestAnimationFrame`, `role="img"` with an `aria-label` stating the Patient state, static eye under reduced motion. If time is short, ship a static eye (allowed by the cut line, pending approval of clean-up item 0.10(b)).
+    - _Requirements: 27.3, 28.3, 28.5, 36.9_
+    - _Design: 4.3.5_
+
+  - [ ] 5.9 Forensic whispers (cut line: reduce first)
+    - Implement whispers as templates over findings (for example `Telemetry lost: "{testName}" returned {status}`), tagged "from findings", ambient text tagged "atmosphere". Extend the Property 33 test to assert every whisper references an existing finding or is tagged decorative. If time is short, reduce to a simple findings summary line.
+    - _Requirements: 27.3, 29.5, 36.9_
+    - _Design: 4.3.4_
+
+  - [ ] 5.10 Elaborate animation (cut line: reduce first, dropped first)
+    - Add the extra Framer Motion transitions and effects (state transitions, sweep, crimson pulse at most 1 Hz). Drop entirely if behind schedule.
+    - _Requirements: 27.5, 28.6, 36.9_
+    - _Design: 4.3.5_
+
+  - [ ] 5.11 Accessibility scans in Playwright
+    - Add `@axe-core/playwright` scans with `color-contrast` enabled for the idle, flatline and recovered states (and for whichever cut-line surfaces were kept), plus keyboard-only journey assertions and the 360 px and 1920 px viewport checks.
+    - Phase 4 dependency: the AI labels of 4.11 ("AI GENERATED", "AI NOTE (UNTRUSTED)") do not exist yet when this runs. Scan the deterministic fallback path first ("DETERMINISTIC FALLBACK" labels, no Gemini key); the AI-labeled surfaces are scanned when Phase 4 lands.
+    - _Requirements: 28.1, 28.2, 28.4, 27.4, 32.4_
+    - _Design: 4.3.6_
+
+  - [ ] 5.12 Checkpoint - Phase 5 gate
+    - Gate: axe scans clean; contrast test passes; Properties 33 to 38 pass.
+    - Ensure all tests pass, ask the user if questions arise.
+
 - [ ] 4. Phase 4: Gemini integration (D11 to D12)
   - [ ] 4.1 Gemini verification script (gate V-4, first task of the phase)
     - Read the real quota page in Google AI Studio for the key, and the SDK README. Write `scripts/verify-gemini.ts` (3 calls) that checks `@google/genai` package usage, structured output config name (`responseSchema` or `responseJsonSchema`), `maxOutputTokens`, `thinkingConfig`, abort support, timeout and the `generateContent` "Legacy" label status.
@@ -582,66 +649,6 @@ Hard rules of the plan: the deployed journey must work end to end with fallbacks
 
   - [ ] 4.15 Checkpoint - Phase 4 gate
     - Gate: V-4 verified first; Properties 26 to 30 pass; fallback still works with no key.
-    - Ensure all tests pass, ask the user if questions arise.
-
-- [ ] 5. Phase 5: UI polish and accessibility (D12 to D14)
-  - [ ] 5.1 Theme tokens and contrast test
-    - Implement the full theme tokens of design 4.3.6 and `theme.contrast.test.ts` computing WCAG contrast for the declared pairs (4.5:1 text, 3:1 large text and non-text strokes). Crimson not used for body text under 14 px.
-    - _Requirements: 27.1, 27.2, 28.1_
-    - _Design: 4.3.6_
-
-  - [ ] 5.2 `deriveEkgState`
-    - Implement the pure `deriveEkgState` in `packages/contracts` with the table of design 4.3.4 (IDLE, STABLE, ADVERSE, FLATLINE, RECOVERED, reset note) and the visible texts.
-    - _Requirements: 29.1, 29.2, 29.3, 29.4_
-    - _Design: 4.3.4_
-
-  - [ ] 5.3 Write property test for Property 33: EKG state and whispers derive only from recorded data
-    - **Property 33: EKG state and whispers derive only from recorded data**
-    - The whisper part is extended in 5.9.
-    - **Validates: Requirements 29.1, 29.2, 29.3, 29.4, 29.5**
-
-  - [ ] 5.4 EKG monitor component
-    - Build `EkgMonitor` (mini on cards, large in workspace) drawing waveform points from ordered recorded results (2xx pulse, 4xx notch, 5xx flat), explicit idle label, `role="img"` with `aria-label` from the derived state, single `aria-live="polite"` region, static drawing under `prefers-reduced-motion`.
-    - _Requirements: 27.3, 27.5, 28.3, 28.5, 29.1, 29.2, 29.3, 29.4_
-    - _Design: 4.3.5_
-
-  - [ ] 5.5 Responsive layout, keyboard and focus
-    - Make the layout responsive from 360 px to 1920 px with `minmax(0,1fr)` grids and stacked cards under 600 px, visible 2 px focus ring, focus-trapped dialogs, keyboard operation of every control, no element flashing above 1 Hz.
-    - _Requirements: 27.4, 28.4, 28.6_
-    - _Design: 4.3.5_
-
-  - [ ] 5.6 Awakening polish
-    - Finish the Awakening screen visuals (rotating messages, themed capacity notice, reduced-motion variant) without changing the gate logic.
-    - _Requirements: 21.2, 21.3, 28.3_
-    - _Design: 3.10_
-
-  - [ ] 5.7 Help page final text
-    - Finalize `/help/`: Execution_Mode limitation text for DIRECT_SERVICE_INVOCATION (Req 37.6), "controlled in-process simulation" wording, data handling notice, the statement that a passing Verify Cure covers only the tested payload.
-    - _Requirements: 12.11, 16.6, 18.8, 37.6_
-    - _Design: 3.1, 3.5.1_
-
-  - [ ] 5.8 Watcher (cut line: reduce first)
-    - Build the SVG Watcher eye following `pointermove` clamped to a radius in `requestAnimationFrame`, `role="img"` with an `aria-label` stating the Patient state, static eye under reduced motion. If time is short, ship a static eye (allowed by the cut line, pending approval of clean-up item 0.10(b)).
-    - _Requirements: 27.3, 28.3, 28.5, 36.9_
-    - _Design: 4.3.5_
-
-  - [ ] 5.9 Forensic whispers (cut line: reduce first)
-    - Implement whispers as templates over findings (for example `Telemetry lost: "{testName}" returned {status}`), tagged "from findings", ambient text tagged "atmosphere". Extend the Property 33 test to assert every whisper references an existing finding or is tagged decorative. If time is short, reduce to a simple findings summary line.
-    - _Requirements: 27.3, 29.5, 36.9_
-    - _Design: 4.3.4_
-
-  - [ ] 5.10 Elaborate animation (cut line: reduce first, dropped first)
-    - Add the extra Framer Motion transitions and effects (state transitions, sweep, crimson pulse at most 1 Hz). Drop entirely if behind schedule.
-    - _Requirements: 27.5, 28.6, 36.9_
-    - _Design: 4.3.5_
-
-  - [ ] 5.11 Accessibility scans in Playwright
-    - Add `@axe-core/playwright` scans with `color-contrast` enabled for the idle, flatline and recovered states (and for whichever cut-line surfaces were kept), plus keyboard-only journey assertions and the 360 px and 1920 px viewport checks.
-    - _Requirements: 28.1, 28.2, 28.4, 27.4, 32.4_
-    - _Design: 4.3.6_
-
-  - [ ] 5.12 Checkpoint - Phase 5 gate
-    - Gate: axe scans clean; contrast test passes; Properties 33 to 38 pass.
     - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 6. Phase 6: Docs, Kiro evidence, demo video, submission (D13 to D16)
@@ -752,7 +759,7 @@ Hard rules of the plan: the deployed journey must work end to end with fallbacks
 
 ## Notes
 
-- Critical path: 0.1 -> 0.3 -> 0.4 -> 1.2 -> 1.7 -> 1.11 -> 1.19 -> 1.20 -> 2.1 -> 2.3 -> 2.16 -> 2.17 -> 2.30 -> 2.33 -> 2.34 (D8 hard rule) -> 3.1 -> 3.4 -> 3.6 -> 3.9 -> 3.17 -> 3.19 -> 4.1 -> 4.6 -> 4.7 -> 4.9 -> 4.10 -> 4.13 -> 4.14 -> 5.x polish (cut line last) -> 6.9 -> 6.10 -> 6.11.
+- Critical path: 0.1 -> 0.3 -> 0.4 -> 1.2 -> 1.7 -> 1.11 -> 1.19 -> 1.20 -> 2.1 -> 2.3 -> 2.16 -> 2.17 -> 2.30 -> 2.33 -> 2.34 (D8 hard rule) -> 3.1 -> 3.4 -> 3.6 -> 3.9 -> 3.17 -> 3.19 -> 5.x polish (cut line last) -> 4.1 -> 4.6 -> 4.7 -> 4.9 -> 4.10 -> 4.13 -> 4.14 -> 6.9 -> 6.10 -> 6.11.
 - Parallel opportunities: frontend work (1.16 to 1.19, 2.27 to 2.31, 5.x) runs beside backend work after contracts (1.3); property tests run beside the next implementation task; docs tasks 6.1, 6.2, 6.3, 6.5 can start as soon as Phase 4 is done.
 - Test-writing sub-tasks are NOT optional in this plan because Req 32 is P0. Only Phase 7 (P1) tasks are optional.
 - Several tasks edit shared files (`app.module.ts`, `docs/deployment.md`); each module registers itself through its own Nest module file, so conflicts are limited to one import line. Wave placement separates tasks that edit the same service logic.
@@ -802,24 +809,26 @@ Hard rules of the plan: the deployed journey must work end to end with fallbacks
     { "id": 22, "tasks": ["3.9", "3.15", "3.16"] },
     { "id": 23, "tasks": ["3.17", "3.18"] },
     { "id": 24, "tasks": ["3.19"] },
-    { "id": 25, "tasks": ["4.1", "4.2"] },
-    { "id": 26, "tasks": ["4.3", "4.4", "4.6"] },
-    { "id": 27, "tasks": ["4.5", "4.7"] },
-    { "id": 28, "tasks": ["4.8", "4.9", "4.11"] },
-    { "id": 29, "tasks": ["4.10", "4.12"] },
-    { "id": 30, "tasks": ["4.13"] },
-    { "id": 31, "tasks": ["4.14"] },
-    { "id": 32, "tasks": ["5.1", "5.2", "5.6", "5.7"] },
-    { "id": 33, "tasks": ["5.3", "5.4", "5.5", "6.1", "6.2", "6.3", "6.5"] },
-    { "id": 34, "tasks": ["5.8", "5.9", "5.10"] },
-    { "id": 35, "tasks": ["5.11", "6.4", "6.6"] },
-    { "id": 36, "tasks": ["6.7", "6.8", "6.9"] },
-    { "id": 37, "tasks": ["6.10"] },
-    { "id": 38, "tasks": ["6.11"] },
-    { "id": 39, "tasks": ["7.1"] },
-    { "id": 40, "tasks": ["7.2", "7.8", "7.9", "7.10", "7.11", "7.12"] },
-    { "id": 41, "tasks": ["7.3", "7.4", "7.5"] },
-    { "id": 42, "tasks": ["7.6", "7.7"] }
+    { "id": 25, "tasks": ["5.1", "5.2", "5.6", "5.7"] },
+    { "id": 26, "tasks": ["5.3", "5.4", "5.5"] },
+    { "id": 27, "tasks": ["5.8", "5.9", "5.10"] },
+    { "id": 28, "tasks": ["5.11"] },
+    { "id": 29, "tasks": ["4.1", "4.2"] },
+    { "id": 30, "tasks": ["4.3", "4.4", "4.6"] },
+    { "id": 31, "tasks": ["4.5", "4.7"] },
+    { "id": 32, "tasks": ["4.8", "4.9", "4.11"] },
+    { "id": 33, "tasks": ["4.10", "4.12"] },
+    { "id": 34, "tasks": ["4.13"] },
+    { "id": 35, "tasks": ["4.14"] },
+    { "id": 36, "tasks": ["6.1", "6.2", "6.3", "6.5"] },
+    { "id": 37, "tasks": ["6.4", "6.6"] },
+    { "id": 38, "tasks": ["6.7", "6.8", "6.9"] },
+    { "id": 39, "tasks": ["6.10"] },
+    { "id": 40, "tasks": ["6.11"] },
+    { "id": 41, "tasks": ["7.1"] },
+    { "id": 42, "tasks": ["7.2", "7.8", "7.9", "7.10", "7.11", "7.12"] },
+    { "id": 43, "tasks": ["7.3", "7.4", "7.5"] },
+    { "id": 44, "tasks": ["7.6", "7.7"] }
   ]
 }
 ```
