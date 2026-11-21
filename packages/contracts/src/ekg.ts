@@ -1,0 +1,168 @@
+import type { VerifyResult } from './enums';
+import type { ExecutionResult, ExecutionResultMeta, Finding, TreatmentSnapshot } from './schemas';
+import type { TreatmentView } from './views';
+
+// EKG telemetry derived only from recorded data (design 4.3.4, Req 29.1 to 29.4).
+// Pure: no clock, no randomness, no I/O. Inputs are structural subsets of the contract types,
+// so an ExaminationView, VerificationView and TreatmentView can be passed as they are.
+
+export const EKG_STATES = ['IDLE', 'RECOVERED', 'FLATLINE', 'ADVERSE', 'STABLE'] as const;
+export type EkgState = (typeof EKG_STATES)[number];
+
+/** Visible text per state (design 4.3.4). */
+export const EKG_TEXT: Readonly<Record<EkgState, string>> = {
+  IDLE: 'NO TELEMETRY RECORDED',
+  RECOVERED: 'CURE VERIFIED FOR THE TESTED PAYLOAD',
+  FLATLINE: 'FLATLINE RECORDED',
+  ADVERSE: 'ANOMALIES RECORDED',
+  STABLE: 'NO ANOMALIES IN LAST EXAMINATION',
+};
+
+/** IDLE text when a reset is newer than every recorded result. */
+export const EKG_RESET_TEXT = 'RESET, NO NEW TELEMETRY';
+
+/** The fields of a recorded ExecutionResult the EKG reads. */
+export type EkgResult = Pick<ExecutionResult, 'status' | 'flatline' | 'createdAt'> & {
+  readonly meta: Pick<ExecutionResultMeta, 'treatmentVersion'>;
+};
+
+/** The latest Examination of the Patient (an ExaminationView fits). */
+export interface EkgExamination {
+  readonly resetEpoch: number;
+  readonly baseline?: EkgResult | undefined;
+  /** Adversarial results in recorded order. */
+  readonly results: readonly EkgResult[];
+  readonly findings: readonly Pick<Finding, 'failureClass'>[];
+}
+
+/** One recorded Verify Cure attempt (a VerificationView fits). */
+export interface EkgVerification {
+  readonly result: VerifyResult;
+  readonly createdAt: string;
+  readonly treatmentSnapshot: Pick<TreatmentSnapshot, 'version' | 'resetEpoch'>;
+  readonly after: { readonly replay: EkgResult; readonly baseline: EkgResult };
+}
+
+export interface EkgInput {
+  /** Current treatment epochs of the Patient (version and reset epoch). */
+  readonly treatment: Pick<TreatmentView, 'version' | 'resetEpoch'>;
+  readonly examination: EkgExamination | null;
+  /** Verify Cure attempts of the latest Examination's findings, any order. */
+  readonly verifications?: readonly EkgVerification[];
+}
+
+/** Waveform segment kind by status class: 2xx pulse, 4xx small notch, 5xx flat line. */
+export type EkgPointKind = 'PULSE' | 'NOTCH' | 'FLAT' | 'NEUTRAL';
+
+export interface EkgPoint {
+  readonly kind: EkgPointKind;
+  /** Relative deflection: 1 pulse, -0.3 notch, 0 flat or neutral. */
+  readonly amplitude: number;
+  readonly status: number;
+}
+
+export interface EkgReading {
+  readonly state: EkgState;
+  /** 'RESET' only for the IDLE variant "RESET, NO NEW TELEMETRY". */
+  readonly note: 'RESET' | null;
+  readonly text: string;
+  /** Empty when IDLE: no waveform activity without recorded telemetry (Req 29.4). */
+  readonly waveform: readonly EkgPoint[];
+}
+
+export const NOTCH_AMPLITUDE = -0.3;
+
+/** One waveform point for a recorded status code. 1xx and 3xx (unused in P0) stay level. */
+export function ekgPointForStatus(status: number): EkgPoint {
+  if (status >= 200 && status <= 299) return { kind: 'PULSE', amplitude: 1, status };
+  if (status >= 400 && status <= 499) return { kind: 'NOTCH', amplitude: NOTCH_AMPLITUDE, status };
+  if (status >= 500 && status <= 599) return { kind: 'FLAT', amplitude: 0, status };
+  return { kind: 'NEUTRAL', amplitude: 0, status };
+}
+
+function examinationResults(examination: EkgExamination | null): EkgResult[] {
+  if (examination === null) return [];
+  return examination.baseline === undefined
+    ? [...examination.results]
+    : [examination.baseline, ...examination.results];
+}
+
+/** Attempts in recorded order (createdAt ascending; ties keep input order). */
+function orderedAttempts(verifications: readonly EkgVerification[]): EkgVerification[] {
+  return verifications
+    .map((attempt, index) => ({ attempt, index, at: Date.parse(attempt.createdAt) }))
+    .sort((a, b) => a.at - b.at || a.index - b.index)
+    .map((entry) => entry.attempt);
+}
+
+/**
+ * RECOVERED (design 4.3.4 row 2): the latest attempt is PASS, it is newer than every recorded
+ * flatline (Examination results and Verify Cure replays), and the Treatment_State has not
+ * changed since it ran (same version and reset epoch).
+ */
+function isRecovered(
+  treatment: EkgInput['treatment'],
+  results: readonly EkgResult[],
+  attempts: readonly EkgVerification[],
+): boolean {
+  const latest = attempts.at(-1);
+  if (latest === undefined || latest.result !== 'PASS') return false;
+  if (
+    latest.treatmentSnapshot.version !== treatment.version ||
+    latest.treatmentSnapshot.resetEpoch !== treatment.resetEpoch
+  ) {
+    return false;
+  }
+  const at = Date.parse(latest.createdAt);
+  const flatlines = [...results, ...attempts.map((a) => a.after.replay)].filter((r) => r.flatline);
+  return flatlines.every((r) => Date.parse(r.createdAt) < at);
+}
+
+function reading(state: EkgState, waveform: readonly EkgPoint[]): EkgReading {
+  return { state, note: null, text: EKG_TEXT[state], waveform };
+}
+
+/**
+ * EKG state, text and waveform from recorded data only, evaluated in the order of
+ * design 4.3.4: IDLE (or the reset variant), RECOVERED, FLATLINE, ADVERSE, STABLE.
+ */
+export function deriveEkgState(input: EkgInput): EkgReading {
+  const { treatment, examination } = input;
+  const attempts = orderedAttempts(input.verifications ?? []);
+  const results = examinationResults(examination);
+
+  // 1. IDLE: no recorded ExecutionResults at all.
+  if (results.length === 0 && attempts.length === 0) return reading('IDLE', []);
+  // 1b. IDLE, reset variant: every recorded item is from an earlier reset epoch.
+  const examBeforeReset = examination === null || examination.resetEpoch < treatment.resetEpoch;
+  const attemptsBeforeReset = attempts.every(
+    (a) => a.treatmentSnapshot.resetEpoch < treatment.resetEpoch,
+  );
+  if (examBeforeReset && attemptsBeforeReset) {
+    return { state: 'IDLE', note: 'RESET', text: EKG_RESET_TEXT, waveform: [] };
+  }
+
+  const waveform = [...results, ...attempts.flatMap((a) => [a.after.replay, a.after.baseline])].map(
+    (r) => ekgPointForStatus(r.status),
+  );
+
+  // 2. RECOVERED.
+  if (isRecovered(treatment, results, attempts)) return reading('RECOVERED', waveform);
+  // 3. FLATLINE: a recorded flatline whose treatment version is not older than the current one
+  //    (a newer treatment makes it stale, design 4.3.4 "treatment is not newer").
+  const flatlines = [...results, ...attempts.map((a) => a.after.replay)].filter(
+    (r) => r.flatline && r.meta.treatmentVersion >= treatment.version,
+  );
+  if (flatlines.length > 0) return reading('FLATLINE', waveform);
+  // 4. ADVERSE: the latest Examination has any non-VALID_REJECTION finding.
+  if (examination?.findings.some((f) => f.failureClass !== 'VALID_REJECTION')) {
+    return reading('ADVERSE', waveform);
+  }
+  // 5. STABLE.
+  return reading('STABLE', waveform);
+}
+
+/** Text alternative for an EKG (design 4.3.5), e.g. "Ledger patient: flatline recorded". */
+export function ekgAriaLabel(patientName: string, ekg: Pick<EkgReading, 'text'>): string {
+  return `${patientName} patient: ${ekg.text.toLowerCase()}`;
+}

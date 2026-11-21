@@ -13,7 +13,7 @@ import {
   resultRows,
   stageList,
   stoppedNotice,
-  telemetryState,
+  telemetryReading,
 } from './view-model';
 
 const baseline = { status: 200, contentType: 'application/json', bodyAssertions: [] };
@@ -216,20 +216,23 @@ describe('stageList', () => {
   });
 });
 
-describe('telemetryState', () => {
+describe('telemetryReading', () => {
   it('is IDLE with no recorded results', () => {
-    expect(telemetryState(treatment, null)).toBe('IDLE');
+    expect(telemetryReading(treatment, null).state).toBe('IDLE');
     const empty = completedView({ baseline: undefined, results: [], findings: [] });
-    expect(telemetryState(treatment, empty)).toBe('IDLE');
+    expect(telemetryReading(treatment, empty).state).toBe('IDLE');
   });
 
   it('is FLATLINE for a recorded flatline under the current treatment version', () => {
-    expect(telemetryState(treatment, completedView())).toBe('FLATLINE');
+    expect(telemetryReading(treatment, completedView()).state).toBe('FLATLINE');
   });
 
   it('is not FLATLINE once a newer treatment exists, and RESET after a newer reset', () => {
-    expect(telemetryState({ version: 1, resetEpoch: 0 }, completedView())).toBe('ADVERSE');
-    expect(telemetryState({ version: 2, resetEpoch: 1 }, completedView())).toBe('RESET');
+    expect(telemetryReading({ version: 1, resetEpoch: 0 }, completedView()).state).toBe('ADVERSE');
+    expect(telemetryReading({ version: 2, resetEpoch: 1 }, completedView())).toMatchObject({
+      state: 'IDLE',
+      note: 'RESET',
+    });
   });
 
   it('is STABLE when every finding is a valid rejection', () => {
@@ -239,7 +242,7 @@ describe('telemetryState', () => {
       results: view.results.map((r) => ({ ...r, flatline: false })),
       findings: view.findings.map((f) => ({ ...f, failureClass: 'VALID_REJECTION' as const })),
     };
-    expect(telemetryState(treatment, calm)).toBe('STABLE');
+    expect(telemetryReading(treatment, calm).state).toBe('STABLE');
   });
 });
 

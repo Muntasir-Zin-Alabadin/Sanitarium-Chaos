@@ -1,5 +1,5 @@
 import { completedView } from '@/lib/examination/__fixtures__/examination';
-import { telemetryState } from '@/lib/examination/view-model';
+import { telemetryReading } from '@/lib/examination/view-model';
 import { OTHER, PRIMARY, autopsyView, verificationView } from './__fixtures__/care';
 import {
   RESET_ALREADY_INITIAL_NOTICE,
@@ -145,27 +145,27 @@ describe('Verify Cure display', () => {
   });
 });
 
-describe('telemetryState with Verify Cure attempts', () => {
+describe('telemetryReading with Verify Cure attempts', () => {
   const view = completedView();
   const treated = { version: 1, resetEpoch: 0 };
 
   it('is RECOVERED when the latest attempt after the latest flatline is PASS', () => {
     const attempts = [verificationView('FAIL'), verificationView('PASS')];
-    expect(telemetryState(treated, view, attempts)).toBe('RECOVERED');
+    expect(telemetryReading(treated, view, attempts).state).toBe('RECOVERED');
   });
 
   it('is not RECOVERED when the latest attempt is FAIL or the treatment changed since', () => {
-    expect(telemetryState({ version: 0, resetEpoch: 0 }, view, [verificationView('FAIL')])).toBe(
-      'FLATLINE',
-    );
-    expect(telemetryState({ version: 2, resetEpoch: 0 }, view, [verificationView('PASS')])).toBe(
-      'ADVERSE',
-    );
+    expect(
+      telemetryReading({ version: 0, resetEpoch: 0 }, view, [verificationView('FAIL')]).state,
+    ).toBe('FLATLINE');
+    expect(
+      telemetryReading({ version: 2, resetEpoch: 0 }, view, [verificationView('PASS')]).state,
+    ).toBe('ADVERSE');
   });
 
   it('is RESET after a reset newer than every result, even after a PASS', () => {
-    expect(telemetryState({ version: 2, resetEpoch: 1 }, view, [verificationView('PASS')])).toBe(
-      'RESET',
-    );
+    expect(
+      telemetryReading({ version: 2, resetEpoch: 1 }, view, [verificationView('PASS')]),
+    ).toMatchObject({ state: 'IDLE', note: 'RESET' });
   });
 });

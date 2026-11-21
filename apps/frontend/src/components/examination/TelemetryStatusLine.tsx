@@ -1,12 +1,16 @@
 'use client';
 
 import Typography from '@mui/material/Typography';
-import type { ExaminationView, TreatmentView, VerificationView } from '@sanitarium/contracts';
-import { TELEMETRY_TEXT, telemetryState, type TelemetryState } from '@/lib/examination/view-model';
+import type {
+  EkgState,
+  ExaminationView,
+  TreatmentView,
+  VerificationView,
+} from '@sanitarium/contracts';
+import { telemetryReading } from '@/lib/examination/view-model';
 
-const STATE_COLOR: Readonly<Record<TelemetryState, string>> = {
+const STATE_COLOR: Readonly<Record<EkgState, string>> = {
   IDLE: 'text.secondary',
-  RESET: 'text.secondary',
   RECOVERED: 'success.main',
   FLATLINE: 'error.main',
   ADVERSE: 'warning.main',
@@ -23,15 +27,15 @@ export function TelemetryStatusLine({
   view: ExaminationView | null;
   verifications?: readonly VerificationView[];
 }) {
-  const state = telemetryState(treatment, view, verifications);
+  const reading = telemetryReading(treatment, view, verifications);
   return (
     <Typography
       variant="body1"
       data-testid="telemetry-status"
-      data-telemetry={state}
-      sx={{ fontWeight: 600, color: STATE_COLOR[state] }}
+      data-telemetry={reading.note ?? reading.state}
+      sx={{ fontWeight: 600, color: STATE_COLOR[reading.state] }}
     >
-      Telemetry: {TELEMETRY_TEXT[state]}
+      Telemetry: {reading.text}
     </Typography>
   );
 }

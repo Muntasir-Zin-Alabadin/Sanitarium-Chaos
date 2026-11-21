@@ -523,7 +523,7 @@ Order changed 2026-11-21 (user-approved): Phase 5 runs before Phase 4. The D11 t
     - _Requirements: 27.1, 27.2, 28.1_
     - _Design: 4.3.6_
 
-  - [ ] 5.2 `deriveEkgState`
+  - [x] 5.2 `deriveEkgState`
     - Implement the pure `deriveEkgState` in `packages/contracts` with the table of design 4.3.4 (IDLE, STABLE, ADVERSE, FLATLINE, RECOVERED, reset note) and the visible texts.
     - _Requirements: 29.1, 29.2, 29.3, 29.4_
     - _Design: 4.3.4_
