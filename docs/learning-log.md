@@ -321,3 +321,7 @@ Concepts learned while building Sanitarium Chaos. Newest at the bottom. Add an e
 ## 2026-11-28: tasks 5.20 and 5.21
 
 **A mock built from the shipped components.** The flatline mock is one HTML file rendered with `renderToStaticMarkup` from the existing Journey_Step_Bar and StepActionPanel plus static drawings in the draft DARK colors. Jest runs the script (`pnpm --filter frontend mock:flatline`) only because it already compiles TSX and the `@/` paths; no route is added, so the static export still has only `/` and `/help/`. The decorations sit in reserved bands (room layer, 12 px vent strip, paper margin) with `aria-hidden`, so they can never cover text.
+
+## 2026-11-29: Stage_Color_Sets (5.22)
+
+**Crossfade contrast.** When a background fades between two colors while the text color stays fixed, the worst contrast is at whichever end is closest to the text's luminance. Here every stage gets lighter than DARK, so the worst point of each crossfade into DARK is DARK itself (5.36), and the test samples 21 steps to prove there is no worse midpoint. Pinning every computed ratio to the design table in the test keeps the documented numbers from drifting away from the hex values.

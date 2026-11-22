@@ -609,7 +609,7 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
 
   Group 3: Stage_Color_Sets and decay (5.22 to 5.29).
 
-  - [~] 5.22 Stage_Color_Sets and rewritten contrast test
+  - [x] 5.22 Stage_Color_Sets and rewritten contrast test
     - Add `apps/frontend/src/theme/stage-color-sets.ts`: `STAGE_COLOR_SETS` for STERILE, STAINED, DIMMING (with `low` values for `room`, `casing`, `paper`) and DARK, the decorative colors, and `DECLARED_PAIRS` as `(stage, level, fg, bg, kind)` entries exactly as in design 4.3.6.
     - Rewrite `apps/frontend/src/theme/theme.contrast.test.ts` (reuse `contrast.ts`): every declared pair in all four stages and both DIMMING levels (4.5 text, 3.0 non-text, strokes and focus), the trace strokes on `crtSheen` and `crtGrid`, componentwise darkening (DIMMING low at or below high; DARK `room`, `casing`, `paper` at or below every other stage and level), and 21-step sampling of every crossfade into DARK with the DARK text colors.
     - Verify: `pnpm typecheck`, `pnpm lint`, `pnpm test:unit`, `pnpm format:check`.

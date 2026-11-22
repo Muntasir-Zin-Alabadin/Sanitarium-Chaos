@@ -270,6 +270,13 @@ Non-blocking (user asked for no interruption); 5.22 and later proceed without wa
 - What to look at: (1) is the room dark enough while casings stay readable (casing floor `#C8BDA2`; focus on it is the tightest pair, 3.06); (2) is the gore level right (smears, toe tag, stamps) and still stylized; (3) does the maroon key read as the one primary action; (4) is "NO PULSE" in `flatline` on CRT glass the right emphasis; (5) layout at 360 px (Tab through it to see the focus ring).
 - Mock-only shortcuts: hand-drawn casings and charts with inline styles (the components arrive in 5.22 to 5.29), the Status_Area and header are stand-ins, and the MUI theme for the two journey components is a local draft.
 
+## Decisions to review (task 5.22)
+
+- `apps/frontend/src/theme/stage-color-sets.ts` holds the four Stage_Color_Sets, decorative colors, vignette alphas and `DECLARED_PAIRS` (18 pairs x 5 lit states). `DecayStage` is defined locally until 5.24 adds it to contracts; switch the import then.
+- The contrast test also pins every computed ratio to the design 4.3.6 table (rounded down), so the table cannot drift from the hex values. All listed pair ratios matched; no hex changed.
+- Design correction: the 21-step crossfade worst text ratio is 5.36 (DARK `casingTextMuted` and `control` on DARK `casing`), not 5.14 as listed. 5.14 is the static DIMMING low `casingTextMuted` pair. Design 4.3.6 updated; the ui-ux steering table needed no change. Worst focus 3.06 confirmed.
+- `contrast.ts` lost the 5.1 dark-token pair list (only the old test used it); `tokens.ts` and `theme.ts` are unchanged and keep working until 5.23.
+
 ## Decisions to review (task 3.16)
 
 1. The restart drill keeps the old app alive but frozen instead of killing it, because a Nest app cannot be closed while a request is in flight; this also tests the stalled-process case, which found the bug above.
