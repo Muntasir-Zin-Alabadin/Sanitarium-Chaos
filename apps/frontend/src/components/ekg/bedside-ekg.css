@@ -1,17 +1,29 @@
 /*
- * "NO PULSE" halo glow (design 4.3.5.1, Req 28.7): one cycle per 2 s (0.5 Hz). Only the
- * halo (text-shadow) changes; the text fill keeps the `flatline` color, so the text stays
- * at or above 4.5:1 on crtGlass. Reduced motion: no glow (the class is not set, and the
- * media query guards it as well).
+ * "NO PULSE" halo glow (design 4.3.5.1, 4.3.8.2, Req 28.7): one cycle per 2 s (0.5 Hz).
+ *
+ * The halo is a box-shadow around the label's box, never a text-shadow: a text-shadow
+ * sits under the glyphs and blends `flatline` into the background the text is read on
+ * (axe measured #ff5a66 on #502627, below 4.5:1, at some glow phases). The label keeps
+ * a margin at least as wide as the largest blur, so the halo stays inside the label's own
+ * margin box and never reaches neighboring text. The text fill keeps the `flatline` color
+ * on plain `crtGlass` at every phase. Only the halo changes. Reduced motion: no glow (the
+ * class is not set, and the media query guards it as well).
  */
+
+.sc-no-pulse-glow {
+  display: inline-block;
+  margin: 6px;
+  padding: 0 4px;
+  border-radius: 2px;
+}
 
 @keyframes sc-no-pulse-glow {
   0%,
   100% {
-    text-shadow: 0 0 6px var(--sc-ekg-glow);
+    box-shadow: 0 0 6px var(--sc-ekg-glow);
   }
   50% {
-    text-shadow: 0 0 2px var(--sc-ekg-glow);
+    box-shadow: 0 0 2px var(--sc-ekg-glow);
   }
 }
 

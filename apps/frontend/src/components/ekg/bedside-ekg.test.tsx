@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { ThemeProvider } from '@mui/material/styles';
 import {
   EKG_TEXT,
@@ -84,6 +86,17 @@ describe('BedsideEkgView texts and text alternative', () => {
     expect(html).not.toContain('<path');
     expect(html).toContain('RESET, NO NEW TELEMETRY');
     expect(html).toContain('LEADS NOT CONNECTED');
+  });
+
+  it('the "NO PULSE" halo is a box-shadow, never a text-shadow under the glyphs', () => {
+    // A text-shadow blends `flatline` into the background of the text (axe found #ff5a66
+    // on #502627 at some glow phases); design 4.3.8.2 keeps decoration from under text.
+    const css = readFileSync(join(__dirname, 'bedside-ekg.css'), 'utf8').replace(
+      /\/\*[\s\S]*?\*\//g,
+      '',
+    );
+    expect(css).not.toContain('text-shadow');
+    expect(css).toContain('box-shadow');
   });
 
   it('FLATLINE: flat trace in the flatline color, "NO PULSE" with the glow class', () => {
