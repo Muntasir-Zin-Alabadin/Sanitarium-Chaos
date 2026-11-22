@@ -61,7 +61,20 @@ export interface StatusInput {
   examination: ExaminationEntry | null;
   /** Apply Treatment / Reset state of the open Patient, or null on the ward. */
   treatmentOp: TreatmentOpEntry | null;
+  /**
+   * Session creation was rejected for capacity (gate CAPACITY, Req 21.13): the scheduled
+   * wait before the next automatic attempt. Absent or null otherwise.
+   */
+  admissionCapacityWaitMs?: number | null;
   formatTime?: (iso: string) => string;
+}
+
+export const ADMISSIONS_CLOSED_TITLE = 'ADMISSIONS TEMPORARILY CLOSED';
+
+/** Status_Area text of the gate capacity notice; the gate retries by itself. */
+export function admissionCapacityText(waitMs: number | null): string {
+  const seconds = Math.max(1, Math.round((waitMs ?? 0) / 1000));
+  return `${ADMISSIONS_CLOSED_TITLE}: The facility is at capacity. A new admission attempt starts in about ${seconds} ${seconds === 1 ? 'second' : 'seconds'}. No action is needed.`;
 }
 
 /** Every active mandatory notice, at most one per kind. */
@@ -75,6 +88,13 @@ export function statusNotices(input: StatusInput): StatusNotice[] {
   }
   if (input.previousExpired) {
     add({ kind: 'SESSION_EXPIRED', severity: 'NOTICE', text: PREVIOUS_SESSION_EXPIRED_NOTICE });
+  }
+  if (input.admissionCapacityWaitMs !== undefined && input.admissionCapacityWaitMs !== null) {
+    add({
+      kind: 'CAPACITY',
+      severity: 'WARNING',
+      text: admissionCapacityText(input.admissionCapacityWaitMs),
+    });
   }
   const entry = input.examination;
   const limit = entry?.limit ?? null;

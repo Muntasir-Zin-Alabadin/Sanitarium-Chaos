@@ -79,6 +79,13 @@ describe('Status_Area notices', () => {
     expect(notices.find((n) => n.kind === 'EXAMINATION_STATUS')?.severity).toBe('ERROR');
   });
 
+  it('the Session creation capacity notice has no retry key (the gate retries itself)', () => {
+    const [notice] = statusNotices({ ...none, admissionCapacityWaitMs: 1_000 });
+    expect(notice?.kind).toBe('CAPACITY');
+    expect(notice?.text).toContain('starts in about 1 second.');
+    expect(notice?.retry).toBeUndefined();
+  });
+
   it('quota and request-rate limits are their own kinds', () => {
     const entry = (kind: 'QUOTA' | 'RATE') => ({
       ...EMPTY_EXAMINATION_ENTRY,

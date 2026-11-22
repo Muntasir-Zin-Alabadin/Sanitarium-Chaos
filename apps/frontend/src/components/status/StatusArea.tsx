@@ -185,12 +185,24 @@ export function StatusArea() {
   const treatmentOp = useAppStore((s) =>
     patientId === null ? null : (s.care.byPatient[patientId] ?? null),
   );
+  const gateWaitMs = useAppStore((s) => s.gate.waitMs);
   const active = status === 'ACTIVE';
+  const capacity = status === 'CAPACITY';
 
-  const notices = useMemo(
-    () => (active ? statusNotices({ persistence, previousExpired, examination, treatmentOp }) : []),
-    [active, persistence, previousExpired, examination, treatmentOp],
-  );
+  const notices = useMemo(() => {
+    if (active) return statusNotices({ persistence, previousExpired, examination, treatmentOp });
+    // Awakening_Screen: the themed capacity notice of Session creation (Req 21.13).
+    if (capacity) {
+      return statusNotices({
+        persistence: null,
+        previousExpired: false,
+        examination: null,
+        treatmentOp: null,
+        admissionCapacityWaitMs: gateWaitMs ?? 0,
+      });
+    }
+    return [];
+  }, [active, capacity, gateWaitMs, persistence, previousExpired, examination, treatmentOp]);
 
   const [current, setCurrent] = useState<string | null>(null);
   const announcer = useRef<Announcer | null>(null);

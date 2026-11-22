@@ -8,6 +8,7 @@ import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
 import { HeartbeatTrace } from '@/components/HeartbeatTrace';
 import { AWAKENING, AWAKENING_TITLE, describeGateError, type GateState } from '@/state/awakening';
+import { signPlateSx } from '@/theme/sign-plate';
 import { RotatingMessages } from './RotatingMessages';
 
 export interface AwakeningScreenProps {
@@ -37,7 +38,7 @@ export function AwakeningScreen({ gate, origin, onRetry }: AwakeningScreenProps)
       data-gate-status={gate.status}
       sx={{ p: { xs: 2, sm: 3 }, display: 'grid', gap: 2 }}
     >
-      <Typography variant="h4" component="h1">
+      <Typography variant="h4" component="h1" sx={signPlateSx}>
         {AWAKENING_TITLE}
       </Typography>
       <HeartbeatTrace />
@@ -49,7 +50,15 @@ export function AwakeningScreen({ gate, origin, onRetry }: AwakeningScreenProps)
             still be waking; try again.
           </Typography>
           <Box>
-            <Button ref={retryRef} variant="contained" onClick={onRetry}>
+            {/* The one primary key of this panel (maroon key, design 4.3.5). */}
+            <Button
+              ref={retryRef}
+              variant="contained"
+              color="primary"
+              data-key="primary"
+              data-testid="awakening-retry"
+              onClick={onRetry}
+            >
               Retry
             </Button>
           </Box>
@@ -63,7 +72,7 @@ export function AwakeningScreen({ gate, origin, onRetry }: AwakeningScreenProps)
               columnGap: 2,
               rowGap: 0.5,
               '& dt': { color: 'text.secondary' },
-              '& dd': { m: 0, overflowWrap: 'anywhere' },
+              '& dd': { m: 0, overflowWrap: 'anywhere', fontVariantNumeric: 'tabular-nums' },
             }}
           >
             <dt>Target origin</dt>

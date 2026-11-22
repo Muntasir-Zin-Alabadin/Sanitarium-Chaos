@@ -389,3 +389,7 @@ Concepts learned while building Sanitarium Chaos. Newest at the bottom. Add an e
 ## 2026-11-30: task 5.5
 
 **Test the keyboard with the keyboard.** `locator.focus()` skips the browser's keyboard-modality check, so `:focus-visible` and MUI's `Mui-focusVisible` class may not apply and a focus-ring test can pass or fail for the wrong reason. The new Playwright test presses Tab until each control holds focus, then reads the computed outline (2 px solid `rgb(47, 95, 208)`, 2 px offset) and operates the control with Enter or Space. Reviewing the layout for it showed one gap: a scrollable `<pre>` with a 240 px max height had no tab stop, so keyboard users could not scroll a long response body. It now has `tabIndex={0}`.
+
+## 2026-11-30: task 5.6
+
+**Restyle without touching the machine.** The Awakening polish changed only components: the title became a casing sign plate, the rotating messages moved onto a CRT readout, Retry became the panel's one maroon key, and the Session-creation capacity notice is now also listed in the Status_Area. The gate reducer and its Property 34 test were left as they were. The export gate compares the message text exactly, so a decorative prompt glyph in front of each message would have broken that check. It was left out instead of being hidden with CSS.

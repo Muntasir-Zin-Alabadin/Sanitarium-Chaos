@@ -745,7 +745,7 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
     - _Requirements: 27.4, 27.25, 27.27, 28.4, 28.6, 28.7_
     - _Design: 4.3.5, 4.3.9_
 
-  - [~] 5.6 Awakening polish
+  - [x] 5.6 Awakening polish
     - Finish the Awakening screen visuals in the STERILE look (casing, CRT readout for the rotating messages, themed capacity notice through the Status_Area, reduced-motion variant) without changing the gate logic. The sticky FacilityHeader with the Sound_Toggle of 5.36 is visible here, and no sound plays before an activation input.
     - Verify: `pnpm typecheck`, `pnpm lint`, `pnpm test:unit`, `pnpm check:static`, `pnpm format:check`, `pnpm --filter frontend build:local`, `pnpm --filter frontend gate:export:local`, `pnpm e2e:local`.
     - _Requirements: 21.2, 21.3, 27.30, 27.31, 28.3_
