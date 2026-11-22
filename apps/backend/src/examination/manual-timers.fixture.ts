@@ -9,13 +9,13 @@ interface Pending {
 }
 
 export class ManualTimers implements RunTimers {
-  private now = 0;
+  private clock = 0;
   private seq = 0;
   private readonly pending = new Map<number, Pending>();
 
   setTimeout(callback: () => void, ms: number): unknown {
     this.seq += 1;
-    this.pending.set(this.seq, { at: this.now + Math.max(0, ms), seq: this.seq, callback });
+    this.pending.set(this.seq, { at: this.clock + Math.max(0, ms), seq: this.seq, callback });
     return this.seq;
   }
 
@@ -23,9 +23,13 @@ export class ManualTimers implements RunTimers {
     this.pending.delete(handle as number);
   }
 
+  now(): number {
+    return this.clock;
+  }
+
   /** Current manual clock time in ms (starts at 0). */
   get time(): number {
-    return this.now;
+    return this.clock;
   }
 
   /** Number of armed timers. */
@@ -35,12 +39,12 @@ export class ManualTimers implements RunTimers {
 
   /** Delays (from now) of the armed timers, ascending. */
   get delays(): number[] {
-    return [...this.pending.values()].map((p) => p.at - this.now).sort((a, b) => a - b);
+    return [...this.pending.values()].map((p) => p.at - this.clock).sort((a, b) => a - b);
   }
 
   /** Moves the clock forward by `ms`, firing due timers in order (including new ones). */
   advance(ms: number): void {
-    const target = this.now + ms;
+    const target = this.clock + ms;
     for (;;) {
       let next: Pending | undefined;
       for (const p of this.pending.values()) {
@@ -53,9 +57,9 @@ export class ManualTimers implements RunTimers {
       }
       if (next === undefined) break;
       this.pending.delete(next.seq);
-      this.now = next.at;
+      this.clock = next.at;
       next.callback();
     }
-    this.now = target;
+    this.clock = target;
   }
 }

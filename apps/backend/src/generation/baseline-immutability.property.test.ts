@@ -4,7 +4,7 @@ import fc from 'fast-check';
 import { acceptAiTests } from './accept-ai-tests';
 import { rawOutputArb, validItemArb } from './ai-test-acceptance.fixture';
 import { baselineArb, objectRefs, syntheticSeedArb } from './generation-seed.fixture';
-import { TestGenerator } from './test-generator';
+import { SYNTHETIC_PROMPT_FACTS, testGenerator } from './test-generator.fixture';
 
 /** Raw output that may also carry the baseline itself as an AI payload. */
 function rawWithBaselineArb(baseline: JsonObject): fc.Arbitrary<unknown> {
@@ -42,13 +42,16 @@ describe('Property 2', () => {
   // Feature: sanitarium-chaos, Property 2: Baseline payload is never mutated
   // **Validates: Requirements 8.6**
   it('leaves the baseline deep-equal to its copy and shares no reference with any payload', async () => {
-    const generator = new TestGenerator();
+    const generator = testGenerator();
     await fc.assert(
       fc.asyncProperty(caseArb, async ([seed, raw, path, examinationId]) => {
         const before = structuredClone(seed.baselinePayload);
         const result =
           path === 'fallback'
-            ? await generator.generate({ seed, examinationId })
+            ? await generator.generate({
+                seed: { ...seed, ...SYNTHETIC_PROMPT_FACTS },
+                examinationId,
+              })
             : acceptAiTests(raw, seed, examinationId);
         expect(seed.baselinePayload).toEqual(before);
 

@@ -2,7 +2,7 @@ import { TestCategory, type TestCategory as Category } from '@sanitarium/contrac
 
 import { SeedRegistry } from '../demo-lab/seed-registry';
 import { acceptAiTests } from './accept-ai-tests';
-import { TestGenerator } from './test-generator';
+import { CountingBudget, testGenerator } from './test-generator.fixture';
 import { expectValidTestSet } from './test-set.fixture';
 
 const seed = new SeedRegistry().get('AUTH_LOGIN');
@@ -149,14 +149,16 @@ describe('acceptAiTests', () => {
   });
 });
 
-describe('TestGenerator.generate', () => {
-  it('returns the fallback set with reason NOT_CONFIGURED while no gateway exists', async () => {
-    const result = await new TestGenerator().generate({ seed, examinationId: EXAM });
+describe('TestGenerator.generate (no key)', () => {
+  it('returns the fallback set with NOT_CONFIGURED and consumes no budget', async () => {
+    const budget = new CountingBudget();
+    const result = await testGenerator(undefined, budget).generate({ seed, examinationId: EXAM });
     expect(result).toMatchObject({
       source: 'DETERMINISTIC_FALLBACK',
       fallbackReason: 'NOT_CONFIGURED',
       discards: [],
     });
     expectValidTestSet(result.testCases);
+    expect(budget.consumed).toBe(0);
   });
 });

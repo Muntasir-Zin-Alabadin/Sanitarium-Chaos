@@ -446,7 +446,14 @@ export class ExaminationOrchestrator {
 
       // Persist the generator's own objects: an own `__proto__` payload key must survive for
       // exact replay, and a Zod parse copy would drop it (handoff note for 2.16).
-      const generation = await run.race(this.generator.generate({ seed, examinationId }));
+      const generation = await run.race(
+        this.generator.generate({
+          seed,
+          examinationId,
+          signal: run.signal,
+          remainingMs: () => run.remainingMs(),
+        }),
+      );
       run.signal.throwIfAborted();
 
       const job = await this.leases.acquire('JOB', examinationId);

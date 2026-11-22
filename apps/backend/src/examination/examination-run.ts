@@ -39,6 +39,8 @@ export class LeaseLostError extends Error {
 export interface RunTimers {
   setTimeout(callback: () => void, ms: number): unknown;
   clearTimeout(handle: unknown): void;
+  /** Monotonic process time in ms, for the in-flight budget only (never persisted). */
+  now(): number;
 }
 
 export const RUN_TIMERS = Symbol.for('sanitarium.RunTimers');
@@ -46,6 +48,7 @@ export const RUN_TIMERS = Symbol.for('sanitarium.RunTimers');
 export const SYSTEM_TIMERS: RunTimers = {
   setTimeout: (callback, ms) => setTimeout(callback, ms),
   clearTimeout: (handle) => clearTimeout(handle as NodeJS.Timeout),
+  now: () => performance.now(),
 };
 
 export interface RunTimings {
@@ -75,18 +78,25 @@ export class ExaminationRun {
   private readonly held: LeaseHandle[];
   private readonly timers = new Set<unknown>();
   private disposed = false;
+  private readonly deadlineAt: number;
 
   constructor(
     private readonly deps: RunDeps,
     examinationLease: LeaseHandle,
   ) {
     this.held = [examinationLease];
+    this.deadlineAt = deps.timers.now() + deps.timings.examMaxMs;
     this.arm(deps.timings.examMaxMs, () => this.abort(new DeadlineError('EXAMINATION')));
     this.scheduleRenewal();
   }
 
   get signal(): AbortSignal {
     return this.controller.signal;
+  }
+
+  /** Milliseconds left until EXAM_MAX_MS (design 3.7.4 `remaining()`); never below 0. */
+  remainingMs(): number {
+    return Math.max(0, this.deadlineAt - this.deps.timers.now());
   }
 
   /** Leases currently held (read-only copies of the handles). */

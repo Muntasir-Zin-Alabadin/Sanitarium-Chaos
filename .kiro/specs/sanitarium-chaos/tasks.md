@@ -800,7 +800,7 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
     - _Requirements: 9.1, 9.3, 9.4, 9.5, 9.6, 9.9_
     - _Design: 3.7.1_
 
-  - [~] 4.7 Wire Gemini into the TestGenerator
+  - [x] 4.7 Wire Gemini into the TestGenerator
     - Apply the time budget rule (`remaining() >= GEMINI_TIMEOUT_MS + EXEC_RESERVE_MS`, else `TIME_BUDGET`), call `GeminiBudget.tryConsume()` before each call (`RATE_LIMIT` on zero rows), run `acceptAiTests`, fall back with the reason category on any failure, record discards, set `genSource` (`AI_GENERATED`, `DETERMINISTIC_FALLBACK` or `MIXED`) on the Examination.
     - _Requirements: 8.1, 8.11, 9.4, 9.5, 9.6, 9.8, 9.10, 10.1, 10.5, 10.6, 38.5_
     - _Design: 3.7.3, 3.7.4_

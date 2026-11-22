@@ -421,3 +421,7 @@ Concepts learned while building Sanitarium Chaos. Newest at the bottom. Add an e
 ## 2026-11-22: task 4.6
 
 **Read the installed types, not memory.** The Gemini SDK's `.d.ts` files settled the call shape: both `responseSchema` and `responseJsonSchema` exist, `abortSignal` only stops the client (Google still runs and bills the call), and two settings can re-send a request (`retryOptions.attempts`, documented as 5 when not given, and `automaticContinuation`, on by default), so the adapter sets 1 attempt and turns continuation off. A port with one adapter keeps the SDK in a single file, and a scripted fake replaces it in tests through Nest DI, so no test ever calls Google.
+
+## 2026-11-22: task 4.7 (Gemini in the TestGenerator)
+
+**Cheap checks before the paid one.** The generator now tries Gemini once per Examination, in a fixed order: no key means NOT_CONFIGURED; less than 27 s left (Gemini timeout plus the execution reserve) means TIME_BUDGET; then the database budget is consumed, and zero rows means RATE_LIMIT. Only after those checks does the gateway get called. The key and time checks run first so a skipped call never spends a count. A count spent on a call that then fails is never refunded. The remaining time comes from a `now()` added to the run's timer port, so the manual test clock drives it too. `generate` never throws: a budget database error becomes PROVIDER_ERROR and the fallback, so the journey with no key behaves exactly as before.

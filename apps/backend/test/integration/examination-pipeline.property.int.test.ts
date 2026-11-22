@@ -199,6 +199,7 @@ describeWithDatabase('Property 31 (Examination pipeline invariants)', () => {
     const timers: RunTimers = {
       setTimeout: (callback, ms) => current().timers.setTimeout(callback, ms),
       clearTimeout: (handle) => current().timers.clearTimeout(handle),
+      now: () => current().timers.now(),
     };
     const testApp: TestApp = await createTestApp({
       config: createTestConfig(PIPELINE_ENV),
