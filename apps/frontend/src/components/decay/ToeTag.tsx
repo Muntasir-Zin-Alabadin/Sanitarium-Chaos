@@ -41,6 +41,16 @@ export function ToeTag({ ekgState }: { ekgState: EkgState | null }) {
         viewBox="0 0 22 14"
         style={{ ...decorStyle, position: 'absolute', left: 2, top: '50%', marginTop: -7 }}
       >
+        {/* Textured (task 5.10): a reinforcement ring around the string hole. */}
+        <circle
+          cx="12"
+          cy="7"
+          r="5"
+          fill="none"
+          stroke="var(--sc-casing-text-muted)"
+          strokeWidth="1"
+          opacity="0.6"
+        />
         <circle cx="12" cy="7" r="3" fill="var(--sc-casing-text-muted)" />
         <path
           d="M 12 7 q -6 -6 -12 -2"

@@ -733,7 +733,7 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
     - _Requirements: 27.3, 29.5, 36.9_
     - _Design: 4.3.4, 4.3.10_
 
-  - [~] 5.10 Elaborate animation (cut line: reduce first, dropped first)
+  - [x] 5.10 Elaborate animation (cut line: reduce first, dropped first)
     - Re-scoped for A-15: the sweep and the crimson pulse are gone (pen trace in 5.31, flicker and darkening in 5.28). This task adds only the optional extras: Framer Motion (`LazyMotion` with `domAnimation`) transitions for step changes and panel reveals, the "NO PULSE" halo glow at 0.5 Hz, and the textured versions of stains, smears, vignette, morgue-drawer frame and toe-tag graphics. Every effect at most 1 Hz and static under reduced motion. Under the cut line of design 4.3.10 these may drop to flat CSS shapes or no animation; the toe tag and stamp texts stay.
     - Verify: `pnpm typecheck`, `pnpm lint`, `pnpm test:unit`, `pnpm check:static`, `pnpm format:check`, `pnpm --filter frontend build:local`, `pnpm --filter frontend gate:export:local`.
     - _Requirements: 27.5, 28.6, 28.7, 36.9_

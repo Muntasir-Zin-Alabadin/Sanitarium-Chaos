@@ -114,7 +114,7 @@
     },
     "5.3 Write property test for Property 33: EKG state and whispers derive only from recorded data": {
       "status": "passed",
-      "lastRunTimestamp": 1795223348463
+      "lastRunTimestamp": 1795354321140
     },
     "5.14 Write property test for Property 43: The journey step is a function of recorded data and follows the table order": {
       "status": "passed",

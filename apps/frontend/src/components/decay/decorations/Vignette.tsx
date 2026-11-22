@@ -18,7 +18,12 @@ export function Vignette({ stage }: { stage: DecayStage }) {
         position: 'absolute',
         inset: 0,
         zIndex: 0,
-        background: `radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 40%, rgba(0, 0, 0, ${alpha}) 100%)`,
+        // Textured (task 5.10): an uneven damp patch in the lower left over the even
+        // falloff. Both layers are static and lie on the room layer, which holds no text.
+        background: [
+          `radial-gradient(ellipse 40% 30% at 12% 88%, rgba(0, 0, 0, ${(alpha * 0.3).toFixed(2)}) 0%, rgba(0, 0, 0, 0) 100%)`,
+          `radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 40%, rgba(0, 0, 0, ${alpha}) 100%)`,
+        ].join(', '),
       }}
     />
   );

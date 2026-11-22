@@ -30,6 +30,7 @@ import { TreatmentControls } from '@/components/care/TreatmentControls';
 import { VerifyCurePanel } from '@/components/care/VerifyCurePanel';
 import { WATCHER_RAIL_PX, Watcher } from '@/components/watcher/Watcher';
 import { ForensicWhispers } from '@/components/whispers/ForensicWhispers';
+import { Reveal } from '@/components/motion/Reveal';
 import { useInView } from '@/lib/use-in-view';
 import { ExaminationPanel } from '@/components/examination/ExaminationPanel';
 import { ResultsOverview } from '@/components/examination/ResultsOverview';
@@ -297,22 +298,24 @@ export function PatientWorkspace({ patient }: { patient: PatientView }) {
         </Paper>
         <ExaminationPanel entry={entry} />
         {terminalView === null ? null : (
-          <Paper sx={{ ...casingSx, gap: 2 }}>
-            <CasingDecor />
-            <ResultsOverview
-              view={terminalView}
-              currentResetEpoch={patient.treatment.resetEpoch}
-              careByFinding={careByFinding}
-              expectedBaseline={patient.expectedBaseline}
-              inactive={running}
-              selectedFindingId={chosen?.id ?? null}
-              onSelectAutopsy={setChosenId}
-              onVerifyCure={(findingId) =>
-                void verifyCure(appStore, client(), patient.id, findingId, browserDeps)
-              }
-              onContinue={continueFrom}
-            />
-          </Paper>
+          <Reveal>
+            <Paper sx={{ ...casingSx, gap: 2 }}>
+              <CasingDecor />
+              <ResultsOverview
+                view={terminalView}
+                currentResetEpoch={patient.treatment.resetEpoch}
+                careByFinding={careByFinding}
+                expectedBaseline={patient.expectedBaseline}
+                inactive={running}
+                selectedFindingId={chosen?.id ?? null}
+                onSelectAutopsy={setChosenId}
+                onVerifyCure={(findingId) =>
+                  void verifyCure(appStore, client(), patient.id, findingId, browserDeps)
+                }
+                onContinue={continueFrom}
+              />
+            </Paper>
+          </Reveal>
         )}
         <ForensicWhispers
           findings={terminalView?.findings ?? NO_FINDINGS}
@@ -321,15 +324,17 @@ export function PatientWorkspace({ patient }: { patient: PatientView }) {
         />
         {chosen === null || chosen.failureClass === 'VALID_REJECTION' ? null : (
           <Box ref={autopsyRef} sx={{ minWidth: 0 }}>
-            <MorgueDrawerFrame>
-              <AutopsyPanel
-                finding={chosen}
-                testName={testNameById.get(chosen.testCaseId) ?? 'Test'}
-                entry={chosenCare}
-                autopsy={chosenAutopsy}
-                onRequest={() => void requestAutopsy(appStore, client(), chosen.id, browserDeps)}
-              />
-            </MorgueDrawerFrame>
+            <Reveal>
+              <MorgueDrawerFrame>
+                <AutopsyPanel
+                  finding={chosen}
+                  testName={testNameById.get(chosen.testCaseId) ?? 'Test'}
+                  entry={chosenCare}
+                  autopsy={chosenAutopsy}
+                  onRequest={() => void requestAutopsy(appStore, client(), chosen.id, browserDeps)}
+                />
+              </MorgueDrawerFrame>
+            </Reveal>
           </Box>
         )}
         {chosen !== null && showApplyTreatment(chosen, chosenAutopsy) ? (

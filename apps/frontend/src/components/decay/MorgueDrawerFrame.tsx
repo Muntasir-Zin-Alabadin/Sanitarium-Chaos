@@ -47,6 +47,15 @@ export function MorgueDrawerFrame({ children }: { children: ReactNode }) {
           stroke="var(--sc-casing-text-muted)"
           strokeWidth="3"
         />
+        {/* Textured steel (task 5.10): brushed lines on the label plate and two rivets. */}
+        <path
+          d="M 2 7 H 20 M 2 9 H 20 M 2 11 H 20"
+          stroke="var(--sc-casing-text-muted)"
+          strokeWidth="0.5"
+          opacity="0.5"
+        />
+        <circle cx="104" cy="9" r="2.5" fill="var(--sc-casing-text-muted)" />
+        <circle cx="114" cy="9" r="2.5" fill="var(--sc-casing-text-muted)" />
       </svg>
       {children}
     </Box>

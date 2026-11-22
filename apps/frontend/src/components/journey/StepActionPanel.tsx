@@ -5,6 +5,7 @@ import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
 import type { JourneyAction, JourneyView } from '@sanitarium/contracts';
 import { ResetControl } from '@/components/care/ResetControl';
+import { Reveal } from '@/components/motion/Reveal';
 import { EXAMINATION_IN_PROGRESS, PRIMARY_KEY_LABEL } from '@/lib/journey/summaries';
 import type { TreatmentOpEntry } from '@/state/store';
 
@@ -60,13 +61,16 @@ export function StepActionPanel(props: StepActionPanelProps) {
       data-testid="step-action-panel"
       sx={{ display: 'grid', gap: 1, gridTemplateColumns: 'minmax(0, 1fr)' }}
     >
-      <Typography
-        variant="body1"
-        data-testid="step-summary"
-        sx={{ fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere' }}
-      >
-        {summary}
-      </Typography>
+      {/* Step transition: only the sentence fades in, the keys keep their focus. */}
+      <Reveal revealKey={journey.step}>
+        <Typography
+          variant="body1"
+          data-testid="step-summary"
+          sx={{ fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere' }}
+        >
+          {summary}
+        </Typography>
+      </Reveal>
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
         {primary}
         {inactive ? (

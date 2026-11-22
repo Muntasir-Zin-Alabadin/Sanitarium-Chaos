@@ -80,6 +80,23 @@ describe('decorations per stage', () => {
   });
 });
 
+describe('textured decorations (task 5.10)', () => {
+  it.each(['STAINED', 'DARK'] as const)(
+    '%s: every filter reference is defined and static',
+    (stage) => {
+      const html = renderMarkup(allDecorations(stage));
+      const refs = [...html.matchAll(/filter="url\(#([^)]+)\)"/g)].map((match) => match[1]);
+      expect(refs.length).toBeGreaterThan(0);
+      for (const id of refs) {
+        expect(id).toMatch(/^[A-Za-z0-9_-]+$/);
+        expect(html).toContain(`<filter id="${id}"`);
+      }
+      expect(new Set(refs).size).toBe(refs.length);
+      expect(html).not.toMatch(/<animate|animation/);
+    },
+  );
+});
+
 describe('toe tag and stamps', () => {
   const states: EkgState[] = ['IDLE', 'STABLE', 'ADVERSE', 'FLATLINE', 'RECOVERED'];
 

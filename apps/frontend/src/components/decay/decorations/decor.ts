@@ -18,6 +18,14 @@ export const decorProps = {
   'data-decor': 'true',
 } as const;
 
+/**
+ * Element id from `useId` usable in `url(#...)` (task 5.10): React ids may hold characters
+ * that need escaping in a CSS url fragment, so keep only letters, digits, `-` and `_`.
+ */
+export function svgSafeId(prefix: string, reactId: string): string {
+  return `${prefix}-${reactId.replace(/[^A-Za-z0-9_-]/g, '')}`;
+}
+
 /** Common style of every decoration element. */
 export const decorStyle = { pointerEvents: 'none', userSelect: 'none' } as const;
 

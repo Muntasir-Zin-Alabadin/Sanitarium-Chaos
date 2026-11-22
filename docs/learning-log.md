@@ -381,3 +381,7 @@ Concepts learned while building Sanitarium Chaos. Newest at the bottom. Add an e
 ## 2026-11-30: task 5.9
 
 **Put a rule where its test can reach it.** Property 33 lives in `packages/contracts`, and that package cannot import frontend code. So the whisper templates went into a pure `deriveWhispers` in contracts, next to `deriveEkgState`, and the frontend only renders its output on CRT glass. The property test now also checks every whisper: either it links to an existing finding of the current reset epoch and quotes that finding's recorded status, or it is the single ambient line tagged "atmosphere".
+
+## 2026-11-30: task 5.10
+
+**Animate the sentence, not the key.** A Framer Motion fade keyed on the journey step mounts its children again on every change. Wrapping the whole StepActionPanel that way would drop keyboard focus from the primary key each time the step moved. So only the summary sentence is keyed; panels fade once on mount without a key. The textured stains and smears use a static `feTurbulence` displacement filter, with ids from `useId` stripped to `[A-Za-z0-9_-]` so `url(#id)` never needs escaping.
