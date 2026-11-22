@@ -266,3 +266,116 @@ for (const label of patients) {
     expect(await page.evaluate(() => window.__cspViolations)).toEqual([]);
   });
 }
+
+// Keyboard, focus and layout (task 5.5, design 4.3.5, 4.3.9, Req 27.4, 27.25, 27.27, 28.4).
+// Every control below is reached with Tab and operated with Enter or Space only.
+const FOCUS_RING = {
+  outlineStyle: 'solid',
+  outlineWidth: '2px',
+  outlineColor: 'rgb(47, 95, 208)',
+  outlineOffset: '2px',
+};
+
+/** Presses Tab until `target` holds the focus; fails after `max` presses. */
+async function tabTo(page, target, max = 250) {
+  for (let i = 0; i < max; i += 1) {
+    if (await target.evaluate((el) => el === document.activeElement)) return;
+    await page.keyboard.press('Tab');
+  }
+  throw new Error('focus never reached the target with Tab');
+}
+
+async function focusRingOf(target) {
+  return target.evaluate((el) => {
+    const s = getComputedStyle(el);
+    return {
+      outlineStyle: s.outlineStyle,
+      outlineWidth: s.outlineWidth,
+      outlineColor: s.outlineColor,
+      outlineOffset: s.outlineOffset,
+    };
+  });
+}
+
+/** Horizontal overflow of the page and any clipped Status_Area notice, in px. */
+async function layoutOverflow(page) {
+  return page.evaluate(() => {
+    const root = document.documentElement;
+    const clipped = [...document.querySelectorAll('[data-testid="status-area"] li *')].filter(
+      (el) => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1,
+    ).length;
+    return { page: root.scrollWidth - root.clientWidth, clippedNotices: clipped };
+  });
+}
+
+test('keyboard, focus ring and layout from 360 px to 1920 px', async ({ page }) => {
+  const label = 'Ledger/Transfer';
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/');
+  await expect(page.getByTestId('facility-shell')).toBeVisible({ timeout: 60_000 });
+
+  await test.step('Sound_Toggle by keyboard', async () => {
+    const toggle = page.getByRole('button', { name: 'MONITOR SOUND' });
+    await tabTo(page, toggle);
+    expect(await focusRingOf(toggle)).toEqual(FOCUS_RING);
+    await page.keyboard.press('Space');
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await page.keyboard.press('Enter');
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  await test.step('Admission and Examination by keyboard', async () => {
+    const card = page
+      .getByTestId('patient-card')
+      .filter({ has: page.getByRole('heading', { name: label, exact: true }) });
+    const open = card.getByRole('button', { name: 'OPEN ROOM' });
+    await tabTo(page, open);
+    expect(await focusRingOf(open)).toEqual(FOCUS_RING);
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('admitted-patient')).toHaveText(`Admitted patient: ${label}`);
+
+    const stepKey = page.getByTestId('step-primary-key');
+    await tabTo(page, stepKey);
+    expect(await focusRingOf(stepKey)).toEqual(FOCUS_RING);
+    const response = page.waitForResponse(
+      (r) => r.request().method() === 'POST' && new URL(r.url()).pathname === '/examinations',
+      { timeout: EXAMINATION_WAIT_MS },
+    );
+    await page.keyboard.press('Enter');
+    expect((await response).status()).toBe(200);
+    await expect(page.getByTestId('telemetry-status')).toHaveText('Telemetry: FLATLINE RECORDED');
+    // The step changed under the focused key: the key keeps the focus (no remount).
+    await expect(stepKey).toHaveText('PERFORM AUTOPSY');
+    expect(await stepKey.evaluate((el) => el === document.activeElement)).toBe(true);
+  });
+
+  await test.step('Folded rejections and Show details by keyboard (DARK room)', async () => {
+    const rejections = page.getByTestId('rejections-toggle');
+    if ((await rejections.count()) > 0) {
+      await tabTo(page, rejections);
+      expect(await focusRingOf(rejections)).toEqual(FOCUS_RING);
+      await page.keyboard.press('Space');
+      await expect(rejections).toHaveAttribute('aria-expanded', 'true');
+    }
+    const details = page.getByTestId('show-details');
+    await tabTo(page, details);
+    expect(await focusRingOf(details)).toEqual(FOCUS_RING);
+    await page.keyboard.press('Enter');
+    await expect(details).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByTestId('execution-results')).toBeVisible();
+    // Chart paper: the primary body box is a keyboard stop with the same ring.
+    const body = page.getByTestId('primary-body');
+    if ((await body.count()) > 0) {
+      await tabTo(page, body);
+      expect(await focusRingOf(body)).toEqual(FOCUS_RING);
+    }
+  });
+
+  await test.step('Layout at 360 px and 1920 px', async () => {
+    for (const width of [360, 600, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(page.getByTestId('patient-workspace')).toBeVisible();
+      expect(await layoutOverflow(page)).toEqual({ page: 0, clippedNotices: 0 });
+    }
+  });
+});

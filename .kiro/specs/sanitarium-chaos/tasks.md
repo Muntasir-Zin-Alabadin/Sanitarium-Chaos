@@ -739,7 +739,7 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
     - _Requirements: 27.5, 28.6, 28.7, 36.9_
     - _Design: 4.3.5, 4.3.8.3, 4.3.10_
 
-  - [~] 5.5 Responsive layout, keyboard and focus
+  - [x] 5.5 Responsive layout, keyboard and focus
     - Re-scoped for A-15: apply across the new layout (header, Status_Area, Journey_Step_Bar, StepActionPanel, ResultsOverview, BedsideEkg, decay scopes). Responsive from 360 px to 1920 px with `minmax(0,1fr)` grids, stacked result cards and the collapsed step bar under 600 px, Status_Area never truncated at 360 px. Focus ring 2 px stage `focus` color `#2F5FD0` with 2 px offset on casing, paper and CRT glass (replacing the `#00F5A0` ring), focus-trapped dialogs, keyboard operation of every control including Show details, the folded VALID_REJECTION line and the Sound_Toggle, the disabled primary key still focusable, nothing flashing above 1 Hz, no control in the `crtSheen` band.
     - Verify: `pnpm typecheck`, `pnpm lint`, `pnpm test:unit`, `pnpm check:static`, `pnpm format:check`, `pnpm --filter frontend build:local`, `pnpm --filter frontend gate:export:local`, `pnpm e2e:local`.
     - _Requirements: 27.4, 27.25, 27.27, 28.4, 28.6, 28.7_

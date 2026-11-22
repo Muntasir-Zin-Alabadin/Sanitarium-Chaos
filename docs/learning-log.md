@@ -385,3 +385,7 @@ Concepts learned while building Sanitarium Chaos. Newest at the bottom. Add an e
 ## 2026-11-30: task 5.10
 
 **Animate the sentence, not the key.** A Framer Motion fade keyed on the journey step mounts its children again on every change. Wrapping the whole StepActionPanel that way would drop keyboard focus from the primary key each time the step moved. So only the summary sentence is keyed; panels fade once on mount without a key. The textured stains and smears use a static `feTurbulence` displacement filter, with ids from `useId` stripped to `[A-Za-z0-9_-]` so `url(#id)` never needs escaping.
+
+## 2026-11-30: task 5.5
+
+**Test the keyboard with the keyboard.** `locator.focus()` skips the browser's keyboard-modality check, so `:focus-visible` and MUI's `Mui-focusVisible` class may not apply and a focus-ring test can pass or fail for the wrong reason. The new Playwright test presses Tab until each control holds focus, then reads the computed outline (2 px solid `rgb(47, 95, 208)`, 2 px offset) and operates the control with Enter or Space. Reviewing the layout for it showed one gap: a scrollable `<pre>` with a 240 px max height had no tab stop, so keyboard users could not scroll a long response body. It now has `tabIndex={0}`.

@@ -12,6 +12,8 @@ export function UntrustedText({ text, testId }: { text: string; testId?: string 
     <Box
       component="pre"
       data-testid={testId}
+      // A long body scrolls inside its 240 px box; a tab stop lets keyboard users scroll it.
+      tabIndex={0}
       sx={{
         m: 0,
         p: 1,
