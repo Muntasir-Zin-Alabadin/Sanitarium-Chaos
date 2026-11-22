@@ -50,7 +50,7 @@ describe('EkgMonitorView', () => {
     const html = render({ reading: IDLE });
     expect(attr(html, 'role')).toBe('img');
     expect(unescapeHtmlText(attr(html, 'aria-label') ?? '')).toBe(
-      'Ledger patient: no telemetry recorded',
+      'Ledger patient: no telemetry recorded, leads not connected',
     );
     expect(html).not.toContain('<path');
     expect(html).not.toContain('data-testid="ekg-sweep"');
@@ -62,7 +62,7 @@ describe('EkgMonitorView', () => {
   it('FLATLINE: draws the recorded waveform in the flatline color and sweeps', () => {
     const html = render({ reading: FLATLINE });
     expect(unescapeHtmlText(attr(html, 'aria-label') ?? '')).toBe(
-      'Ledger patient: flatline recorded',
+      'Ledger patient: flatline recorded, no pulse',
     );
     expect(pathStroke(html)).toBe(tokens.flatline);
     expect(attr(html, 'data-ekg-state')).toBe('FLATLINE');
@@ -90,7 +90,7 @@ describe('EkgMonitorView', () => {
     expect(attr(html, 'data-ekg-state')).toBe('RESET');
     expect(html).not.toContain('<path');
     expect(unescapeHtmlText(attr(html, 'aria-label') ?? '')).toBe(
-      'Ledger patient: reset, no new telemetry',
+      'Ledger patient: reset, no new telemetry, leads not connected',
     );
   });
 

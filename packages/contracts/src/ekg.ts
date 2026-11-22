@@ -188,7 +188,25 @@ export function deriveEkgState(input: EkgInput): EkgReading {
   return reading('STABLE', waveform);
 }
 
-/** Text alternative for an EKG (design 4.3.5), e.g. "Ledger patient: flatline recorded". */
-export function ekgAriaLabel(patientName: string, ekg: Pick<EkgReading, 'text'>): string {
-  return `${patientName} patient: ${ekg.text.toLowerCase()}`;
+/** Monitor text shown with every IDLE reading (Req 29.4, A-15). */
+export const LEADS_NOT_CONNECTED = 'LEADS NOT CONNECTED';
+/** Alarm text shown while FLATLINE (Req 29.15). */
+export const NO_PULSE = 'NO PULSE';
+
+/**
+ * Text alternative for an EKG (design 4.3.5, 4.3.5.1), e.g. "Ledger patient: flatline
+ * recorded, no pulse". IDLE (both variants) adds ", leads not connected"; FLATLINE adds
+ * ", no pulse".
+ */
+export function ekgAriaLabel(
+  patientName: string,
+  ekg: Pick<EkgReading, 'text'> & { readonly state?: EkgState },
+): string {
+  const suffix =
+    ekg.state === 'IDLE'
+      ? `, ${LEADS_NOT_CONNECTED.toLowerCase()}`
+      : ekg.state === 'FLATLINE'
+        ? `, ${NO_PULSE.toLowerCase()}`
+        : '';
+  return `${patientName} patient: ${ekg.text.toLowerCase()}${suffix}`;
 }

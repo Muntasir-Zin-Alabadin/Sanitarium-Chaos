@@ -673,7 +673,7 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
     - _Requirements: 29.4, 29.12, 29.13, 29.14, 29.15, 29.16, 29.17_
     - _Design: 4.3.4, 4.3.5.1_
 
-  - [~] 5.31 BedsideEkg pen trace
+  - [x] 5.31 BedsideEkg pen trace
     - Add `apps/frontend/src/components/ekg/BedsideEkg.tsx` and `use-pen-loop.ts`: one SVG in the CRT glass, loop path drawn twice with two clip rectangles and a 6% erase gap ahead of the pen dot, one `requestAnimationFrame` loop writing through refs (paused while `document.hidden`, cancelled on unmount), "NO PULSE" in `flatline` with the optional 0.5 Hz halo glow, history strip "PRIOR FLATLINE (RECORDED)" in RECOVERED, "LEADS NOT CONNECTED" and no trace in IDLE, static path without clips or pen under reduced motion. Container `role="img"` with `ekgAriaLabel(name, reading)`; visible texts outside the `img` element; no live region of its own.
     - Unit tests `bedside-ekg.test.tsx`: texts and aria-label per state, no trace in IDLE, static rendering under reduced motion.
     - Verify: `pnpm typecheck`, `pnpm lint`, `pnpm test:unit`, `pnpm check:static`, `pnpm format:check`.

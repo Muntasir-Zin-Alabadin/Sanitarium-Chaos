@@ -1,0 +1,22 @@
+/*
+ * "NO PULSE" halo glow (design 4.3.5.1, Req 28.7): one cycle per 2 s (0.5 Hz). Only the
+ * halo (text-shadow) changes; the text fill keeps the `flatline` color, so the text stays
+ * at or above 4.5:1 on crtGlass. Reduced motion: no glow (the class is not set, and the
+ * media query guards it as well).
+ */
+
+@keyframes sc-no-pulse-glow {
+  0%,
+  100% {
+    text-shadow: 0 0 6px var(--sc-ekg-glow);
+  }
+  50% {
+    text-shadow: 0 0 2px var(--sc-ekg-glow);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sc-no-pulse-glow {
+    animation: sc-no-pulse-glow 2s ease-in-out infinite;
+  }
+}

@@ -849,7 +849,7 @@ async function checkExamination(page) {
   );
   const cardEkgs = page.locator('[data-testid="patient-card"] [data-testid="ekg-monitor"]');
   check((await cardEkgs.count()) === 3, 'each Patient card has a mini EKG');
-  const idle = await checkEkg(page, 'idle', 'no telemetry recorded');
+  const idle = await checkEkg(page, 'idle', 'no telemetry recorded, leads not connected');
   check(
     (await idle.large.locator('path').count()) === 0 &&
       (await idle.large.getByTestId('ekg-sweep').count()) === 0 &&
@@ -913,7 +913,7 @@ async function checkExamination(page) {
     telemetry === 'Telemetry: FLATLINE RECORDED',
     `telemetry line from results ("${telemetry}")`,
   );
-  const flat = await checkEkg(page, 'flatline', 'flatline recorded');
+  const flat = await checkEkg(page, 'flatline', 'flatline recorded, no pulse');
   const stroke = await flat.large
     .locator('path')
     .evaluate((el) => getComputedStyle(el).stroke)
@@ -1110,7 +1110,7 @@ async function checkCare(page) {
     telemetry === 'Telemetry: RESET, NO NEW TELEMETRY',
     `telemetry after reset ("${telemetry}")`,
   );
-  await checkEkg(page, 'after reset', 'reset, no new telemetry');
+  await checkEkg(page, 'after reset', 'reset, no new telemetry, leads not connected');
   const history = await text(page.getByTestId('verify-attempt').first());
   check(
     history.includes('TREATED (version 1'),

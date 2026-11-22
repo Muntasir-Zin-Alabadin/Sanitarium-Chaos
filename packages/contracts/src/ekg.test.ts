@@ -267,6 +267,13 @@ describe('waveform points and text alternative', () => {
       treatment: { version: 0, resetEpoch: 0 },
       examination: crashed(),
     });
-    expect(ekgAriaLabel('Ledger', flat)).toBe('Ledger patient: flatline recorded');
+    expect(ekgAriaLabel('Ledger', flat)).toBe('Ledger patient: flatline recorded, no pulse');
+    const idle = deriveEkgState({ treatment: { version: 0, resetEpoch: 0 }, examination: null });
+    expect(ekgAriaLabel('Auth', idle)).toBe(
+      'Auth patient: no telemetry recorded, leads not connected',
+    );
+    expect(ekgAriaLabel('Ledger', { text: 'ANOMALIES RECORDED' })).toBe(
+      'Ledger patient: anomalies recorded',
+    );
   });
 });
