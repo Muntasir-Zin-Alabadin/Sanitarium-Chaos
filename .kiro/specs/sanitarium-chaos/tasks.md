@@ -560,7 +560,7 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
     - File `packages/contracts/src/journey.property.test.ts`; generator over `JourneyInput` (any terminal status, findings with and without a primary, attempts with matching and stale treatment snapshots, `running` true or false).
     - **Validates: Requirements 27.21, 27.22, 27.34, 27.35, 27.38**
 
-  - [~] 5.15 Journey_Step_Bar
+  - [x] 5.15 Journey_Step_Bar
     - Add `apps/frontend/src/lib/journey/journey-input.ts` (builds `JourneyInput` from the store: latest terminal Examination of the current reset epoch, primary autopsy flag, attempts, treatment, EKG reading, `PRIMARY_UNTREATED_IS_CRASH`, `running`) and `apps/frontend/src/components/journey/JourneyStepBar.tsx`: `<nav aria-label="Journey">`, ordered list of seven steps, `aria-current="step"`, visible text "Step N of 7: Label", collapsed text line plus seven markers under 600 px, fixed step 1 on the Admissions ward without calling the function.
     - Unit tests `journey-input.test.ts` and `journey-step-bar.test.tsx` (text per step, Profile/Update reads "Finding recorded", ward shows "Step 1 of 7: Admit").
     - Verify: `pnpm typecheck`, `pnpm lint`, `pnpm test:unit`, `pnpm check:static`, `pnpm format:check`.
