@@ -361,3 +361,7 @@ Concepts learned while building Sanitarium Chaos. Newest at the bottom. Add an e
 ## 2026-11-30: task 5.33
 
 **Retire the old component in one change.** The cards and the Room now use `BedsideEkg` (mini and large), and `EkgMonitor` with its sweep and its tests is deleted in the same commit, so no screen can show both drawings. The export gate and the Playwright journey now look for the bedside monitor and assert "LEADS NOT CONNECTED" while IDLE and after Reset and "NO PULSE" after Execute. The moving trace is two clipped copies of one path, so a locator that reads its stroke must pick `.first()`.
+
+## 2026-11-30: task 5.34
+
+**Put the audio clock behind a port.** The sound engine talks only to an `AudioBackend` port (clock, running state, oscillator, gain), so the tests use a recording fake and check the schedule itself: nothing is created before activation or while sound is off, the master gain is only ever set to 0 or 0.2, and after a mute every source stops by `t + 0.04 s` on the audio clock. Voices never overlap: beeps that would land inside the alarm or the flatline tone are dropped or cut, and when one response asks for both, the alarm plays first and the tone starts 250 ms after it. A stop time earlier than a source's start means the source never sounds, which is how a mute also cancels sounds scheduled for later.

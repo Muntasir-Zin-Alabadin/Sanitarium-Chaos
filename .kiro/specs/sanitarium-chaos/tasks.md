@@ -693,7 +693,7 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
 
   Group 5: monitor sound (5.34 to 5.37).
 
-  - [~] 5.34 Sound engine
+  - [x] 5.34 Sound engine
     - Add `apps/frontend/src/lib/sound/audio-backend.ts` (injected `AudioBackend` port plus a Web Audio adapter, oscillators and gain nodes only, no audio files or `AudioWorklet`), `apps/frontend/src/lib/sound/engine.ts` (`play` discards when disabled or not activated; beat beep 1000 Hz and weak beep 800 Hz, flatline tone 4.0 s, alarm 3 x 150 ms; `MAX_OUTPUT_GAIN = 0.2`, voice gain at most 0.5, no overlapping voices, alarm first and tone 250 ms after it; mute ramps to 0 in 30 ms and stops every source at `t + 0.04 s`) and a recording fake backend under `apps/frontend/src/lib/sound/__fixtures__/`.
     - Unit tests `engine.test.ts` with the fake backend: nothing plays before activation and nothing replays later, gain values only 0 and 0.2, silence by `t + 0.1 s` after mute, alarm then tone order.
     - Verify: `pnpm typecheck`, `pnpm lint`, `pnpm test:unit`, `pnpm check:static`, `pnpm format:check`.
