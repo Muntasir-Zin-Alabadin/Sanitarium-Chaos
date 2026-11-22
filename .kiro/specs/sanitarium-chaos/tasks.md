@@ -823,7 +823,7 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
     - _Requirements: 8.5, 8.11, 9.8, 15.5, 16.6_
     - _Design: 4.3.3_
 
-  - [~] 4.12 Gemini integration tests with a double
+  - [x] 4.12 Gemini integration tests with a double
     - Jest and Supertest tests using the fake gateway: timeout, 429, malformed JSON, extra keys, extra items, valid output, no key, time budget skip, daily and per-minute exhaustion for both Examination and Autopsy. Confirm the Playwright journey still passes with no key.
     - _Requirements: 9.4, 9.5, 9.6, 9.10, 32.2, 32.6, 38.5_
     - _Design: 8.4_

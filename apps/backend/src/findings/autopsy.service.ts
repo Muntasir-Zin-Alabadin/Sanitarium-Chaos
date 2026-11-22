@@ -8,8 +8,9 @@
 //
 // The report comes from AutopsyGenerator: the Gemini path with the rule-based report as the
 // fallback. The request has its own deadline AUTOPSY_MAX_MS, counted from the start of the
-// request (a process timer for in-flight work only). The remaining time decides the
-// "time budget" skip, and the deadline signal aborts a call that is still running.
+// request (a process timer for in-flight work only, from the RunTimers port so tests can
+// move the clock). The remaining time decides the "time budget" skip, and the deadline
+// signal aborts a call that is still running.
 import { Inject, Injectable } from '@nestjs/common';
 import {
   type AutopsyReport,
@@ -22,6 +23,7 @@ import {
 
 import { APP_CONFIG, type AppConfig } from '../config/app-config';
 import { SeedRegistry } from '../demo-lab/seed-registry';
+import { RUN_TIMERS, type RunTimers } from '../examination/examination-run';
 import type { ReadonlyJsonValue } from '../execution/executor.port';
 import { ApiException, GENERIC_MESSAGES as M } from '../http/api-exception';
 import { withDbRetry } from '../prisma/db-retry';
@@ -37,11 +39,12 @@ export class AutopsyService {
     private readonly seeds: SeedRegistry,
     private readonly generator: AutopsyGenerator,
     @Inject(APP_CONFIG) private readonly config: Pick<AppConfig, 'AUTOPSY_MAX_MS'>,
+    @Inject(RUN_TIMERS) private readonly timers: RunTimers,
   ) {}
 
   /** The stored AutopsyView of the finding, created on the first request. */
   async getOrCreate(sessionId: string, findingId: string): Promise<AutopsyView> {
-    const deadline = Date.now() + this.config.AUTOPSY_MAX_MS;
+    const deadline = this.timers.now() + this.config.AUTOPSY_MAX_MS;
     const finding = await withDbRetry(() =>
       this.prisma.finding.findFirst({
         where: { id: findingId, sessionId },
@@ -66,8 +69,10 @@ export class AutopsyService {
     const seed = this.seeds.get(finding.patient.seedKey);
 
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), Math.max(0, deadline - Date.now()));
-    timer.unref();
+    const timer = this.timers.setTimeout(
+      () => controller.abort(),
+      Math.max(0, deadline - this.timers.now()),
+    );
     let report: AutopsyReport;
     try {
       report = await this.generator.generate(
@@ -94,10 +99,10 @@ export class AutopsyService {
           payload: finding.testCase.payload as ReadonlyJsonValue,
           actual: FindingActual.parse(finding.actual),
         },
-        { signal: controller.signal, remainingMs: () => deadline - Date.now() },
+        { signal: controller.signal, remainingMs: () => deadline - this.timers.now() },
       );
     } finally {
-      clearTimeout(timer);
+      this.timers.clearTimeout(timer);
     }
 
     try {
