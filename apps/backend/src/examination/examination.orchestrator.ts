@@ -58,7 +58,11 @@ import { APP_CONFIG, type AppConfig } from '../config/app-config';
 import { DemoLabExecutor } from '../demo-lab/demo-lab.executor';
 import { SeedRegistry, type Seed } from '../demo-lab/seed-registry';
 import { executionResultData } from '../execution/execution-result.mapper';
-import type { ExecutionResultDraft, ReadonlyJsonValue } from '../execution/executor.port';
+import {
+  adversarialRequest,
+  type ExecutionResultDraft,
+  type ReadonlyJsonValue,
+} from '../execution/executor.port';
 import { truncateUtf8 } from '../execution/truncate';
 import type { Prisma } from '../generated/prisma/client';
 import { TestGenerator } from '../generation/test-generator';
@@ -563,16 +567,9 @@ export class ExaminationOrchestrator {
     run: ExaminationRun,
   ): Promise<void> {
     const result = await run.race(
-      this.executor.execute(
-        {
-          sessionId,
-          patient: { id: patient.id, seedKey: patient.seedKey },
-          kind: 'ADVERSARIAL',
-          testCaseId: testCase.id,
-          payload: testCase.payload,
-        },
-        { signal: run.signal },
-      ),
+      this.executor.execute(adversarialRequest(sessionId, patient, testCase), {
+        signal: run.signal,
+      }),
     );
     const classified = classify(testCase, result, seed);
     // design 3.5.5: set by the orchestrator from the recorded meta, never by the Classifier.

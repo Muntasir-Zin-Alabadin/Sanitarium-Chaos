@@ -805,7 +805,7 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
     - _Requirements: 8.1, 8.11, 9.4, 9.5, 9.6, 9.8, 9.10, 10.1, 10.5, 10.6, 38.5_
     - _Design: 3.7.3, 3.7.4_
 
-  - [~] 4.8 Write property test for Property 29: Any model output yields valid test cases or the fallback, and cannot redirect execution
+  - [x] 4.8 Write property test for Property 29: Any model output yields valid test cases or the fallback, and cannot redirect execution
     - **Property 29: Any model output yields valid test cases or the fallback, and cannot redirect execution**
     - **Validates: Requirements 9.4, 10.1, 10.2, 10.3, 10.4**
 

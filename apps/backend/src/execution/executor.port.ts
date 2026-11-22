@@ -28,6 +28,25 @@ export interface ExecutionRequest {
   readonly payload: ReadonlyJsonValue;
 }
 
+/**
+ * The ExecutionRequest of one TestCase (Req 10.2 to 10.4). Target, method and headers are
+ * never taken from the TestCase: the executor derives them from the stored Patient, and the
+ * TestCase contributes its id and payload only.
+ */
+export function adversarialRequest(
+  sessionId: string,
+  patient: PatientRef,
+  testCase: { readonly id: string; readonly payload: ReadonlyJsonValue },
+): ExecutionRequest {
+  return {
+    sessionId,
+    patient: { id: patient.id, seedKey: patient.seedKey },
+    kind: 'ADVERSARIAL',
+    testCaseId: testCase.id,
+    payload: testCase.payload,
+  };
+}
+
 /** A JSON value that may be (deeply) readonly, such as frozen seed data. */
 export type ReadonlyJsonValue =
   JsonPrimitive | readonly ReadonlyJsonValue[] | { readonly [key: string]: ReadonlyJsonValue };
