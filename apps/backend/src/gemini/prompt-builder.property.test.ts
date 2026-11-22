@@ -71,7 +71,12 @@ interface PatientInput {
   readonly secrets: readonly string[];
 }
 
-const leafArb: fc.Arbitrary<{ json: JsonValue; secrets: readonly string[] }> = fc.oneof(
+interface Leaf {
+  readonly json: JsonValue;
+  readonly secrets: readonly string[];
+}
+
+const leafArb: fc.Arbitrary<Leaf> = fc.oneof(
   stringArb.map(({ text, secrets }) => ({ json: text, secrets })),
   fc.integer().map((json) => ({ json, secrets: [] })),
   fc.constant({ json: null, secrets: [] }),
@@ -79,10 +84,38 @@ const leafArb: fc.Arbitrary<{ json: JsonValue; secrets: readonly string[] }> = f
   fc.array(fc.integer(), { maxLength: 4000 }).map((json) => ({ json, secrets: [] })),
 );
 
+/** A leaf that alone exceeds the largest prompt limit, so the cut path always runs. */
+const overLimitLeafArb: fc.Arbitrary<Leaf> = fc.oneof(
+  fc
+    .tuple(
+      fc.constantFrom('a', 'é', '€', '😀', '<', '"', '\n', 'x '),
+      fc.integer({ min: AI_PROMPT_MAX_BYTES, max: 2 * AI_PROMPT_MAX_BYTES }),
+    )
+    .map(([unit, count]) => ({ json: unit.repeat(count), secrets: [] })),
+  // At least 5 bytes per number, so 5000 numbers pass the limit with no string to cut.
+  fc
+    .array(fc.integer({ min: 1000, max: 99_999 }), { minLength: 5000, maxLength: 6000 })
+    .map((json) => ({ json, secrets: [] })),
+);
+
+type Entry = [string, Leaf | Leaf[]];
+
+const entriesArb: fc.Arbitrary<Entry[]> = fc.array(
+  fc.tuple(keyArb, fc.oneof(leafArb, fc.array(leafArb, { maxLength: 3 }))),
+  { maxLength: 6 },
+);
+
+// About 40% of runs carry one over-limit entry, so the cut path is reached often.
 const patientArb: fc.Arbitrary<PatientInput> = fc
-  .array(fc.tuple(keyArb, fc.oneof(leafArb, fc.array(leafArb, { maxLength: 3 }))), {
-    maxLength: 6,
-  })
+  .oneof(
+    { weight: 3, arbitrary: entriesArb },
+    {
+      weight: 2,
+      arbitrary: fc
+        .tuple(entriesArb, keyArb, overLimitLeafArb)
+        .map(([entries, key, leaf]): Entry[] => [...entries, [key, leaf]]),
+    },
+  )
   .map((entries) => {
     const payload: JsonObject = {};
     const secrets: string[] = [];
