@@ -786,7 +786,7 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
     - **Property 26: The Redactor removes secret patterns and leaves the original untouched**
     - **Validates: Requirements 10.9, 15.1, 16.1, 16.7**
 
-  - [~] 4.4 Prompt builder
+  - [x] 4.4 Prompt builder
     - Build prompts only from `Sanitized<T>` inputs: fixed system instruction (untrusted-data rule, JSON only, no URLs/methods/headers), `<untrusted_data>` wrapper, 24 KB limit with the `…[TRUNCATED: n bytes omitted]` marker and `_truncated` flag. No tool or function calling configured.
     - _Requirements: 8.1, 10.7, 10.9, 16.2, 16.3, 16.4_
     - _Design: 3.7.2_

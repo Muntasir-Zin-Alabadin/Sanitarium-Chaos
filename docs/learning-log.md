@@ -409,3 +409,7 @@ Concepts learned while building Sanitarium Chaos. Newest at the bottom. Add an e
 ## 2026-11-22: task 4.3 (Property 26)
 
 **Plant the secret, then look for it.** The generator builds random JSON trees whose strings mix filler words with planted emails, phone numbers, bearer tokens, JWT-like triples, keys, long hex runs and credential URLs, and whose keys include `password`, `Authorization`, `cookie` and `__proto__`. Each planted secret travels with the tree, so the test knows exactly which substrings must be gone. It deep-freezes the input, then checks that no planted secret survives, keys and shape are unchanged, filler-only strings stay identical, and a second pass changes nothing. Writing the generator exposed a rule-order gap before the first run: a phone pattern could take the last digits of a hex run and leave the rest too short to count as a long run, so the long-run rule now runs before the phone rules.
+
+## 2026-11-22: task 4.4 (prompt builder)
+
+**Data cannot close its own tag.** `buildPrompt` takes only `Sanitized<JsonObject>` and puts it as JSON inside `<untrusted_data>`. `<` and `>` are written as the JSON escapes `\u003c` and `\u003e`, so a payload holding `</untrusted_data>` stays text and the tag closes only once. Over 24 KB, the largest string is cut first to a prefix plus `…[TRUNCATED: n bytes omitted]`, and the cut prefix is redacted again because a cut can complete a pattern (a phone number whose next digit was dropped). A literal marker already in the data is rewritten with ASCII dots, so the marker means a cut happened.
