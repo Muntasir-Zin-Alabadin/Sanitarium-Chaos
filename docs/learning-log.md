@@ -305,3 +305,7 @@ Concepts learned while building Sanitarium Chaos. Newest at the bottom. Add an e
 ## 2026-11-28: tasks 5.15 and 5.16
 
 **One step function, many views.** The Journey_Step_Bar, the action key and the summary sentence all read the same `deriveJourneyStep` result, built from recorded data only by `buildJourneyInput`. While a new Examination runs, the Room keeps the previous terminal Examination, so the step stays put and only the key becomes `aria-disabled` (still focusable, so keyboard users can reach it and read "EXAMINATION IN PROGRESS").
+
+## 2026-11-28: task 5.17
+
+**Group first, then show details on request.** `resultsOverview` is a pure function that splits the latest Examination into the primary finding, other weaknesses and a count of correct rejections, and builds the always-visible label line (source, modes, status, NOT EXECUTED, BEFORE RESET) from recorded data. The full table moves behind a native "Show details" button with `aria-expanded` and `aria-controls`, so Enter and Space work without extra code. "NOT COVERED BY THIS TREATMENT" appears on other findings only once the primary finding has an Autopsy or a Verify Cure attempt.

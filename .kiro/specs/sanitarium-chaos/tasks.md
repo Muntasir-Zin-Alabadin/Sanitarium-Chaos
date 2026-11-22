@@ -574,7 +574,7 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
     - _Requirements: 27.23, 27.26, 27.34, 27.37, 17.5, 18.8_
     - _Design: 4.3.9.2_
 
-  - [~] 5.17 Grouped ResultsOverview
+  - [x] 5.17 Grouped ResultsOverview
     - Add `apps/frontend/src/lib/examination/results-overview.ts` (pure grouping: primary finding, other non-VALID_REJECTION findings, VALID_REJECTION count without the Baseline_Test, distinct recorded Execution_Modes) and `apps/frontend/src/components/examination/ResultsOverview.tsx`: collapsed label line (source label with fallback reason, one `labelForExecutionMode` label per distinct mode, "EXAMINATION INTERRUPTED" or "EXAMINATION ABORTED: TIME LIMIT EXCEEDED" with counts, "BASELINE_FAILED" with the secondary "CONTINUE EXAMINATION" key, "{n} NOT EXECUTED", "BEFORE RESET"), the primary full chart or the sentence "The tested payloads did not reproduce the primary weakness.", short cards with "NOT COVERED BY THIS TREATMENT" where Req 17.1 or 18.11 holds, the folded "{n} tests rejected correctly" line (`aria-expanded`), and "Show details" (`aria-expanded`, `aria-controls`) revealing the existing `ExecutionResultsView` and `FindingsList`.
     - Unit tests: grouping table, every required label present in the collapsed or detail view, folded line omitted at zero, keyboard toggle of Show details.
     - Verify: `pnpm typecheck`, `pnpm lint`, `pnpm test:unit`, `pnpm check:static`, `pnpm format:check`.
