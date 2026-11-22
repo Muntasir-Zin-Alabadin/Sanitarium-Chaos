@@ -814,7 +814,7 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
     - _Requirements: 15.1, 15.2, 15.5, 15.10, 15.11, 15.12, 9.8_
     - _Design: 3.7.7_
 
-  - [~] 4.10 Write property test for Property 30: A short remaining budget skips Gemini
+  - [x] 4.10 Write property test for Property 30: A short remaining budget skips Gemini
     - **Property 30: A short remaining budget skips Gemini**
     - **Validates: Requirements 9.10, 15.10**
 
