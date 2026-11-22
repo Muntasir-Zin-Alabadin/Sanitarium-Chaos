@@ -555,7 +555,7 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
     - _Requirements: 27.21, 27.22, 27.34, 27.35, 27.38_
     - _Design: 4.3.4.2_
 
-  - [~] 5.14 Write property test for Property 43: The journey step is a function of recorded data and follows the table order
+  - [x] 5.14 Write property test for Property 43: The journey step is a function of recorded data and follows the table order
     - **Property 43: The journey step is a function of recorded data and follows the table order**
     - File `packages/contracts/src/journey.property.test.ts`; generator over `JourneyInput` (any terminal status, findings with and without a primary, attempts with matching and stale treatment snapshots, `running` true or false).
     - **Validates: Requirements 27.21, 27.22, 27.34, 27.35, 27.38**

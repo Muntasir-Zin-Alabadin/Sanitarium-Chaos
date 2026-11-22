@@ -297,3 +297,7 @@ Concepts learned while building Sanitarium Chaos. Newest at the bottom. Add an e
 ## 2026-11-22: task 5.13 (journey step)
 
 **A decision table read from the top.** `deriveJourneyStep` checks the seven rows of design 4.3.4.2 from row 7 (Recovered) down to row 1 (Admit) and returns the first that holds. A final residual row makes the function total, so the Journey_Step_Bar can never be left without a step. "Since treatment" compares the attempt's stored treatment version and reset epoch with the current ones, so it needs no clock. The step-3 label ("Crash found" or "Finding recorded") comes from a per-seed constant, and a backend test checks that constant against each seed's primary rule.
+
+## 2026-11-22: task 5.14 (Property 43)
+
+**A coverage check catches a weak generator.** Property 43 compares `deriveJourneyStep` with a row-by-row copy of the 4.3.4.2 table and records which row each run hit. One run never reached row 4 (an Autopsy recorded, treatment not yet applied), because random data rarely combined all four conditions. No step was wrong, but the test would have passed without checking that row. An extra "early" input family (untreated, current Examination with a primary finding) now reaches it every run.
