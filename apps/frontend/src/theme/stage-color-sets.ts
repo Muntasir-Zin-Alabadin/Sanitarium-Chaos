@@ -3,9 +3,7 @@
 // theme or the `--sc-*` custom properties built from these values (5.23).
 // The old dark tokens in `tokens.ts` stay until 5.23 migrates every component.
 
-/** Decay_Stage order, from full light to dark (design 4.3.4.1). */
-export const DECAY_STAGES = ['STERILE', 'STAINED', 'DIMMING', 'DARK'] as const;
-export type DecayStage = (typeof DECAY_STAGES)[number];
+import { DECAY_STAGES, type DecayStage } from '@sanitarium/contracts';
 
 /**
  * Lighting level. DIMMING flickers between `high` and `low`; every other

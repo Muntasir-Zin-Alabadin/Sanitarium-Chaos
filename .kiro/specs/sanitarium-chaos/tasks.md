@@ -623,7 +623,7 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
     - _Requirements: 27.1, 27.2, 27.6, 27.7, 28.1, 28.2_
     - _Design: 4.3.5, 4.3.6_
 
-  - [~] 5.24 Contracts `deriveDecayStage` and `worstDecayStage`
+  - [x] 5.24 Contracts `deriveDecayStage` and `worstDecayStage`
     - Add `packages/contracts/src/decay.ts` (`DECAY_STAGES`, `deriveDecayStage`, `worstDecayStage`, `DECAY_STAGE_TEXT`, `STAINED_HISTORY_NOTE`) and export it from `index.ts`.
     - `packages/contracts/src/decay.test.ts`: the EKG_State to stage table of 4.3.4.1, both IDLE variants give STERILE, the room and ward texts, `worstDecayStage([])` is STERILE and the result ignores input order for a few fixed lists.
     - Verify: `pnpm typecheck`, `pnpm lint`, `pnpm test:unit`, `pnpm format:check`.

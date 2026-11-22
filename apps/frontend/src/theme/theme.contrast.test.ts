@@ -3,9 +3,9 @@
 // in all four stages and both DIMMING levels, the trace strokes under the
 // decorative CRT layers, the componentwise darkening rules and a 21-step
 // sampling of every crossfade into DARK.
+import { DECAY_STAGES, type DecayStage } from '@sanitarium/contracts';
 import { componentwiseAtOrBelow, contrastRatio, mixHex, relativeLuminance } from './contrast';
 import {
-  DECAY_STAGES,
   DECLARED_PAIRS,
   DECORATIVE_COLORS,
   PAIR_THRESHOLD,
@@ -13,7 +13,6 @@ import {
   stageColors,
   stageLevels,
   type DeclaredPair,
-  type DecayStage,
   type LightLevel,
   type StageColorName,
 } from './stage-color-sets';

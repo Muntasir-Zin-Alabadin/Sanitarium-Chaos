@@ -13,6 +13,7 @@ export const FACILITY_NAME = 'Sanitarium Chaos';
 export const CONTRACTS_VERSION = '0.0.0';
 
 export * from './constants';
+export * from './decay';
 export * from './ekg';
 export * from './enums';
 export * from './errors';
