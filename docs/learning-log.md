@@ -393,3 +393,7 @@ Concepts learned while building Sanitarium Chaos. Newest at the bottom. Add an e
 ## 2026-11-30: task 5.6
 
 **Restyle without touching the machine.** The Awakening polish changed only components: the title became a casing sign plate, the rotating messages moved onto a CRT readout, Retry became the panel's one maroon key, and the Session-creation capacity notice is now also listed in the Status_Area. The gate reducer and its Property 34 test were left as they were. The export gate compares the message text exactly, so a decorative prompt glyph in front of each message would have broken that check. It was left out instead of being hidden with CSS.
+
+## 2026-11-30: task 5.7
+
+**Help text must match the build it ships in.** The `/help/` data handling notice says that tests and Autopsy reports come from the rule-based generator and that no Examination data goes to an AI provider. That is true only while no Gemini code exists, so task 4.11 has to replace it with the Req 16.6 wording when Phase 4 lands. The export gate now checks each help topic and fails if the page uses the word "secure". The Sound_Toggle label is written out on the page instead of being imported, because a constant exported from a `'use client'` module becomes a client reference when a server page imports it.

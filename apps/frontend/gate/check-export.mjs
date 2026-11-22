@@ -1300,6 +1300,26 @@ async function run() {
       check(text.includes('are not exercised'), '/help/ shows the execution mode limitation');
       const body = (await page.locator('body').innerText()) ?? '';
       check(!/\breal\b/i.test(body), '/help/ does not use the word "real"');
+      check(!/\bsecure\b/i.test(body), '/help/ does not use the word "secure"');
+      check(
+        body.includes('controlled in-process simulation'),
+        '/help/ uses the "controlled in-process simulation" wording',
+      );
+      const scope = (await page.getByTestId('help-verify-scope').textContent()) ?? '';
+      check(
+        scope.includes('covers only the tested payload'),
+        '/help/ states that Verify Cure covers only the tested payload',
+      );
+      check(
+        body.includes('DETERMINISTIC FALLBACK') && body.includes('synthetic'),
+        '/help/ shows the data handling notice',
+      );
+      check(
+        body.includes('derived from recorded results') && body.includes('atmosphere'),
+        '/help/ explains display rhythms and room conditions',
+      );
+      const soundOff = (await page.getByTestId('help-sound-off').textContent()) ?? '';
+      check(soundOff.includes('MONITOR SOUND'), '/help/ explains how to turn monitor sound off');
     });
     await asleep.close();
 

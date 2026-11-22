@@ -751,7 +751,7 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
     - _Requirements: 21.2, 21.3, 27.30, 27.31, 28.3_
     - _Design: 3.10, 4.3.3, 4.3.7_
 
-  - [~] 5.7 Help page final text
+  - [x] 5.7 Help page final text
     - Finalize `/help/`: Execution_Mode limitation text for DIRECT_SERVICE_INVOCATION (Req 37.6), "controlled in-process simulation" wording, data handling notice, the statement that a passing Verify Cure covers only the tested payload, a short note that display rhythms and room conditions are derived from recorded results (rhythm numerals are atmosphere, not measured vitals), and how to turn monitor sound off.
     - Phase 4 dependency: the Gemini data-handling notice (Req 16.6) is added to `/help/` by 4.11. Build the deterministic fallback wording first (no Gemini key configured); the AI wording is checked when Phase 4 lands (4.11).
     - Verify: `pnpm typecheck`, `pnpm lint`, `pnpm check:static`, `pnpm format:check`, `pnpm --filter frontend build:local`, `pnpm --filter frontend gate:export:local`.
