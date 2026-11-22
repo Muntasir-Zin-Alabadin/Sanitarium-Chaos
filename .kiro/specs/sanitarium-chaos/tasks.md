@@ -643,7 +643,7 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
     - _Requirements: 27.8, 27.10, 27.11, 27.15, 27.17a, 27.17b, 28.10, 28.15_
     - _Design: 4.3.3, 4.3.8.1_
 
-  - [~] 5.27 Decay decorations
+  - [x] 5.27 Decay decorations
     - Add `apps/frontend/src/components/decay/decorations/` (`Stains.tsx`, `Smears.tsx`, `Vignette.tsx`, `VentSlats.tsx`), `ToeTag.tsx` (text "FLATLINE RECORDED" in `tagText` on `tag`, string graphic `aria-hidden`, only while FLATLINE), `Stamp.tsx` (Patient-level "FLATLINE RECORDED" and finding-chart stamps naming only the recorded Failure_Class, none for VALID_REJECTION, at least 14 px bold uppercase, at most 4 degrees) and `MorgueDrawerFrame.tsx` around `AutopsyPanel`. Every graphic is SVG or CSS, `aria-hidden="true"`, `pointer-events: none`, placed only in the reserved decor bands per design 4.3.8.2.
     - Unit tests: decorations per stage table, toe tag and stamp texts exposed, decorations hidden from assistive technology, no stamp for VALID_REJECTION.
     - Verify: `pnpm typecheck`, `pnpm lint`, `pnpm test:unit`, `pnpm check:static`, `pnpm format:check`.

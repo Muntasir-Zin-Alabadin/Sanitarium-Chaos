@@ -15,6 +15,7 @@ import {
 } from '@sanitarium/contracts';
 import { AutopsyPanel } from '@/components/care/AutopsyPanel';
 import { DecayScope } from '@/components/decay/DecayScope';
+import { MorgueDrawerFrame } from '@/components/decay/MorgueDrawerFrame';
 import { EkgMonitor } from '@/components/ekg/EkgMonitor';
 import { TreatmentControls } from '@/components/care/TreatmentControls';
 import { VerifyCurePanel } from '@/components/care/VerifyCurePanel';
@@ -248,13 +249,15 @@ export function PatientWorkspace({ patient }: { patient: PatientView }) {
         </Paper>
       )}
       {chosen === null || chosen.failureClass === 'VALID_REJECTION' ? null : (
-        <AutopsyPanel
-          finding={chosen}
-          testName={testNameById.get(chosen.testCaseId) ?? 'Test'}
-          entry={chosenCare}
-          autopsy={chosenAutopsy}
-          onRequest={() => void requestAutopsy(appStore, client(), chosen.id, browserDeps)}
-        />
+        <MorgueDrawerFrame>
+          <AutopsyPanel
+            finding={chosen}
+            testName={testNameById.get(chosen.testCaseId) ?? 'Test'}
+            entry={chosenCare}
+            autopsy={chosenAutopsy}
+            onRequest={() => void requestAutopsy(appStore, client(), chosen.id, browserDeps)}
+          />
+        </MorgueDrawerFrame>
       )}
       {chosen !== null && showApplyTreatment(chosen, chosenAutopsy) ? (
         <TreatmentControls

@@ -337,3 +337,7 @@ Concepts learned while building Sanitarium Chaos. Newest at the bottom. Add an e
 ## 2026-11-30: task 5.26
 
 **The stage is a wrapper, not a flag on every component.** `DecayScope` sets `data-decay-stage`, the `--sc-*` CSS variables and a nested MUI theme once, so every casing, chart and key inside picks up the stage colors without knowing the stage. The header and the Status_Area read the view's stage from the store (STERILE while the Awakening screen shows). A stage change of the view on screen is announced once ("Ledger room condition: dark"); the first stage after a view opens or its telemetry loads is only a baseline, so opening a Room says nothing and a no-op reset stays silent.
+
+## 2026-11-30: task 5.27
+
+**Decorations can't cover text if they have their own lanes.** Each graphic (vent slats, stains, smears, vignette, the morgue-drawer handle) is an `aria-hidden`, `pointer-events: none` SVG or gradient placed only in a reserved band: the room layer behind the opaque casings, a 12 px vent strip at the top of a casing, or the 24 px punched margin of chart paper. One table (`STAGE_DECORATIONS`) says which stage draws what, and the test renders every decoration per stage and checks it matches the table. The toe tag and stamps are the exception: they are text, stay visible to screen readers and appear only when the record says so (FLATLINE, or the finding's own Failure_Class; never for VALID_REJECTION).
