@@ -12,6 +12,7 @@ import {
 } from '@sanitarium/contracts';
 import request from 'supertest';
 import { PrismaService } from '../../src/prisma/prisma.service';
+import { FakeGeminiGateway } from '../helpers/fake-gemini-gateway';
 import { describeWithDatabase, useTestDatabase } from '../helpers/test-database';
 import { createTestApp, type TestApp } from '../helpers/testing-module';
 
@@ -136,5 +137,66 @@ describeWithDatabase('Autopsy and finding endpoints (task 2.21)', () => {
       expect([res.status, errorCode(res)]).toEqual([status, code]);
     }
     expect(await db().prisma.autopsyReport.count({ where: { findingId: id } })).toBe(0);
+  });
+});
+
+describeWithDatabase('Autopsy via the Gemini gateway double (task 4.9)', () => {
+  const db = useTestDatabase();
+  // Test generation gets a provider error (rule-based tests, so the primary crash is
+  // recorded); every Autopsy call gets the default step, valid output.
+  const gateway = new FakeGeminiGateway([], { kind: 'valid' });
+  let testApp: TestApp;
+
+  beforeAll(async () => {
+    testApp = await createTestApp({
+      geminiGateway: gateway,
+      overrides: [{ token: PrismaService, useValue: db().prisma }],
+    });
+  });
+
+  afterAll(async () => {
+    await testApp?.close();
+  });
+
+  it('stores an AI_GENERATED report once and answers a repeat without a Gemini call', async () => {
+    const token = randomBytes(32).toString('base64url');
+    const created = await request(testApp.server).post('/sessions').set(HEADER, token).send({});
+    const patientId = SessionView.parse(created.body).patients.find(
+      (p) => p.seedKey === 'LEDGER_TRANSFER',
+    )!.id;
+    gateway.enqueue({ kind: 'provider_error' });
+    const exam = ExaminationView.parse(
+      (
+        await request(testApp.server)
+          .post('/examinations')
+          .set(HEADER, token)
+          .send({ patientId, clientRequestId: randomUUID() })
+      ).body,
+    );
+    const primary = exam.findings.find((f) => f.isPrimary)!;
+    const callsBefore = gateway.calls.length;
+
+    const first = await request(testApp.server)
+      .post(`/findings/${primary.id}/autopsy`)
+      .set(HEADER, token)
+      .send({});
+    expect(first.status).toBe(200);
+    const view = AutopsyView.parse(first.body);
+    expect(view.report).toMatchObject({
+      source: 'AI_GENERATED',
+      fallbackReason: null,
+      severity: primary.severity,
+      codeExample: { isExactPatch: true },
+    });
+    expect(gateway.calls.slice(callsBefore).map((c) => c.method)).toEqual(['generateAutopsy']);
+    const row = await db().prisma.autopsyReport.findFirst({ where: { findingId: primary.id } });
+    expect([row?.source, row?.fallbackReason]).toEqual(['AI_GENERATED', null]);
+
+    const again = await request(testApp.server)
+      .post(`/findings/${primary.id}/autopsy`)
+      .set(HEADER, token)
+      .send({});
+    expect(AutopsyView.parse(again.body)).toEqual(view);
+    expect(gateway.calls.length).toBe(callsBefore + 1);
   });
 });

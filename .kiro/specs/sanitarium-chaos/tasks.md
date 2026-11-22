@@ -809,7 +809,7 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
     - **Property 29: Any model output yields valid test cases or the fallback, and cannot redirect execution**
     - **Validates: Requirements 9.4, 10.1, 10.2, 10.3, 10.4**
 
-  - [~] 4.9 Autopsy via Gemini
+  - [x] 4.9 Autopsy via Gemini
     - Add the Gemini path to `AutopsyService` with its own deadline `AUTOPSY_MAX_MS` (15 s), no Examination or job lease, Sanitized_Copy evidence, strict `AutopsyReport` Zod validation and 16 KB limit, `TIME_BUDGET` skip when the remaining deadline is below the Gemini timeout, deterministic fallback with the reason on any failure, stored report returned on repeat requests without a Gemini call.
     - _Requirements: 15.1, 15.2, 15.5, 15.10, 15.11, 15.12, 9.8_
     - _Design: 3.7.7_

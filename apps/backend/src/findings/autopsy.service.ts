@@ -1,28 +1,33 @@
-// AutopsyService (design 3.7.7, 4.1 row 12, 4.2; Req 14.4, 15.2 to 15.7, 15.9, 15.12).
+// AutopsyService (design 3.7.7, 4.1 row 12, 4.2; Req 14.4, 15.1 to 15.7, 15.9 to 15.12).
 //
 // One AutopsyReport per finding (unique `finding_id`). A repeat request returns the stored
-// report. A concurrent second request that loses the insert race reads the winner's row.
-// Every query is scoped by the Session id, so a finding of another Session is 404, exactly
-// like an unknown id. The request holds no Examination or job lease (Req 15.12).
+// report and spends no Gemini call. A concurrent second request that loses the insert race
+// reads the winner's row. Every query is scoped by the Session id, so a finding of another
+// Session is 404, exactly like an unknown id. The request holds no Examination or job lease
+// (Req 15.12).
 //
-// P0 builds the rule-based report only (`deterministicAutopsy`, reason NOT_CONFIGURED).
-// Task 4.9 adds the Gemini path in `generate`: Sanitized_Copy prompt, AUTOPSY_MAX_MS
-// deadline, "time budget" skip, and this deterministic report as the fallback.
-import { Injectable } from '@nestjs/common';
+// The report comes from AutopsyGenerator: the Gemini path with the rule-based report as the
+// fallback. The request has its own deadline AUTOPSY_MAX_MS, counted from the start of the
+// request (a process timer for in-flight work only). The remaining time decides the
+// "time budget" skip, and the deadline signal aborts a call that is still running.
+import { Inject, Injectable } from '@nestjs/common';
 import {
+  type AutopsyReport,
   AutopsyView,
   Confidence,
   ExpectedOutcome,
-  type AutopsyReport,
+  FindingActual,
   Severity,
 } from '@sanitarium/contracts';
 
+import { APP_CONFIG, type AppConfig } from '../config/app-config';
 import { SeedRegistry } from '../demo-lab/seed-registry';
+import type { ReadonlyJsonValue } from '../execution/executor.port';
 import { ApiException, GENERIC_MESSAGES as M } from '../http/api-exception';
 import { withDbRetry } from '../prisma/db-retry';
 import { isUniqueViolation } from '../prisma/prisma-errors';
 import { PrismaService } from '../prisma/prisma.service';
-import { type AutopsyInput, deterministicAutopsy } from './deterministic-autopsy';
+import { AutopsyGenerator } from './autopsy-generator';
 import { autopsyReportData, toAutopsyView } from './finding-view.mapper';
 
 @Injectable()
@@ -30,17 +35,20 @@ export class AutopsyService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly seeds: SeedRegistry,
+    private readonly generator: AutopsyGenerator,
+    @Inject(APP_CONFIG) private readonly config: Pick<AppConfig, 'AUTOPSY_MAX_MS'>,
   ) {}
 
   /** The stored AutopsyView of the finding, created on the first request. */
   async getOrCreate(sessionId: string, findingId: string): Promise<AutopsyView> {
+    const deadline = Date.now() + this.config.AUTOPSY_MAX_MS;
     const finding = await withDbRetry(() =>
       this.prisma.finding.findFirst({
         where: { id: findingId, sessionId },
         include: {
           autopsyReport: true,
           result: { select: { status: true, flatline: true, stackTrace: true } },
-          testCase: { select: { category: true } },
+          testCase: { select: { category: true, name: true, payload: true } },
           patient: { select: { seedKey: true } },
         },
       }),
@@ -57,25 +65,40 @@ export class AutopsyService {
     }
     const seed = this.seeds.get(finding.patient.seedKey);
 
-    const report = this.generate({
-      finding: {
-        failureClass: finding.failureClass,
-        ruleId: finding.ruleId,
-        severity: Severity.parse(finding.severity),
-        confidence: Confidence.parse(finding.confidence),
-        justification: finding.justification,
-        expected: ExpectedOutcome.parse(finding.expected),
-        actualStatus: finding.result.status,
-        deterministicObservation: finding.deterministicObservation,
-        isPrimary: finding.isPrimary,
-      },
-      category: finding.testCase.category,
-      flatline: finding.result.flatline,
-      stackTrace: finding.result.stackTrace,
-      seed,
-      sourceContext: seed.sourceContext,
-      fallbackReason: 'NOT_CONFIGURED',
-    });
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), Math.max(0, deadline - Date.now()));
+    timer.unref();
+    let report: AutopsyReport;
+    try {
+      report = await this.generator.generate(
+        {
+          finding: {
+            failureClass: finding.failureClass,
+            ruleId: finding.ruleId,
+            severity: Severity.parse(finding.severity),
+            confidence: Confidence.parse(finding.confidence),
+            justification: finding.justification,
+            expected: ExpectedOutcome.parse(finding.expected),
+            actualStatus: finding.result.status,
+            deterministicObservation: finding.deterministicObservation,
+            isPrimary: finding.isPrimary,
+          },
+          category: finding.testCase.category,
+          flatline: finding.result.flatline,
+          stackTrace: finding.result.stackTrace,
+          seed,
+          sourceContext: seed.sourceContext,
+          patientLabel: seed.label,
+          method: seed.method,
+          testName: finding.testCase.name,
+          payload: finding.testCase.payload as ReadonlyJsonValue,
+          actual: FindingActual.parse(finding.actual),
+        },
+        { signal: controller.signal, remainingMs: () => deadline - Date.now() },
+      );
+    } finally {
+      clearTimeout(timer);
+    }
 
     try {
       const row = await this.prisma.autopsyReport.create({
@@ -91,10 +114,5 @@ export class AutopsyService {
       if (stored === null) throw error;
       return AutopsyView.parse(toAutopsyView(stored));
     }
-  }
-
-  /** Seam for task 4.9 (Gemini). P0: the rule-based report only. */
-  private generate(input: AutopsyInput): AutopsyReport {
-    return deterministicAutopsy(input);
   }
 }
