@@ -3,50 +3,19 @@
 import type { CSSProperties } from 'react';
 import Box from '@mui/material/Box';
 import { ThemeProvider } from '@mui/material/styles';
-import Link from '@mui/material/Link';
-import Typography from '@mui/material/Typography';
-import { FACILITY_NAME } from '@sanitarium/contracts';
 import { AwakeningGate } from '@/components/awakening/AwakeningGate';
+import { FacilityHeader } from '@/components/facility/FacilityHeader';
 import { SessionBootstrap } from '@/components/session/SessionBootstrap';
 import { SoundProvider } from '@/components/sound/SoundProvider';
 import { StatusArea } from '@/components/status/StatusArea';
 import { useAppStore } from '@/state/store';
 import { stageCssVars, stageTheme } from '@/theme/theme';
 
-/** Sticky facility header (design 4.3.3), rendered from the first screen. */
-function FacilityHeader() {
-  return (
-    <Box
-      component="header"
-      data-testid="facility-header"
-      sx={{
-        bgcolor: 'background.paper',
-        px: { xs: 2, sm: 3 },
-        py: 1,
-        display: 'flex',
-        flexWrap: 'wrap',
-        gap: 2,
-        alignItems: 'baseline',
-        justifyContent: 'space-between',
-        borderBottom: 1,
-        borderColor: 'divider',
-      }}
-    >
-      <Typography component="p" variant="subtitle1" sx={{ fontWeight: 700, m: 0 }}>
-        {FACILITY_NAME}
-      </Typography>
-      <Link href="/help/" variant="body2">
-        Help
-      </Link>
-    </Box>
-  );
-}
-
 /**
- * The whole facility app on `/` (design 4.3.3): sticky header with the Status_Area
- * directly under it, then the Awakening gate, Session initialization and the facility UI.
- * The Status_Area holds the page's single polite live region and is mounted in every gate
- * state.
+ * The whole facility app on `/` (design 4.3.3): sticky header with the Sound_Toggle and
+ * the Status_Area directly under it, then the Awakening gate, Session initialization and
+ * the facility UI. The Status_Area holds the page's single polite live region and is
+ * mounted in every gate state.
  */
 export function FacilityApp() {
   const active = useAppStore((s) => s.gate.status === 'ACTIVE');

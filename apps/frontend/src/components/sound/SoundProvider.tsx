@@ -8,6 +8,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from 'react';
 import type { EkgReading } from '@sanitarium/contracts';
@@ -16,6 +17,7 @@ import { createSoundActivation } from '@/lib/sound/activation';
 import { createWebAudioBackend, type AudioBackend } from '@/lib/sound/audio-backend';
 import { createBeepScheduler } from '@/lib/sound/beep-scheduler';
 import { createSoundEngine, type SoundEngine } from '@/lib/sound/engine';
+import { getBrowserSoundPref } from '@/lib/sound/sound-pref';
 import { createToneTrigger, subscribeAlarm } from '@/lib/sound/triggers';
 import { appStore } from '@/state/store';
 
@@ -37,9 +39,11 @@ export function useSound(): SoundControls | null {
   return useContext(SoundContext);
 }
 
+const subscribeSoundPref = (listener: () => void) => getBrowserSoundPref().subscribe(listener);
+const loadSoundPref = () => getBrowserSoundPref().load();
+
 export function SoundProvider({ children }: { children: ReactNode }) {
   const [engine] = useState(() => createSoundEngine({ enabled: true }));
-  const [enabled, setEnabledState] = useState(true);
   const [activated, setActivated] = useState(false);
 
   useEffect(() => {
@@ -63,10 +67,19 @@ export function SoundProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => subscribeAlarm(appStore, (event) => engine.play(event)), [engine]);
 
+  // The stored preference is read only on the client; the prerender and the hydration pass
+  // use the default ON, which plays nothing because no activation input can have occurred
+  // yet (design 4.3.7).
+  const enabled = useSyncExternalStore(subscribeSoundPref, loadSoundPref, () => true);
+  useEffect(() => {
+    engine.setEnabled(enabled);
+  }, [engine, enabled]);
+
   const setEnabled = useCallback(
     (on: boolean) => {
+      // Mute at once on the audio clock, then persist and re-render.
       engine.setEnabled(on);
-      setEnabledState(on);
+      getBrowserSoundPref().save(on);
     },
     [engine],
   );

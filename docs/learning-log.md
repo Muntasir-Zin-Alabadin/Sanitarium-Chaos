@@ -369,3 +369,7 @@ Concepts learned while building Sanitarium Chaos. Newest at the bottom. Add an e
 ## 2026-11-30: task 5.35
 
 **Browsers decide when audio may start.** An `AudioContext` created before a user gesture stays `suspended`, and not every key counts as a gesture, so the SoundProvider calls `resume()` inside the first qualifying `pointerdown`, `keydown` or `touchend` and treats sound as activated only once the context reports `running`; otherwise its listeners stay attached for the next input. Beeps come from a 50 ms timer that looks 200 ms ahead on the same rhythm clock as the pen trace and books each beat on the audio clock. The alarm is driven by the store's per-response flatline counter, so it sounds at most once per response and its announcement is made whether sound is on or off.
+
+## 2026-11-30: task 5.36
+
+**Read browser storage without a hydration mismatch.** The static export is prerendered with no `window`, so the stored sound preference cannot be read during render. Calling `setState` in an effect works but triggers an extra render, and the React lint rule rejects it. `useSyncExternalStore` solves both: the server snapshot is the default ON, the client snapshot reads `sanitarium.sound.v1`, and saving notifies subscribers. The Playwright test holds the readiness probe so the Awakening_Screen stays visible, switches the toggle off, reloads, and checks it is still off.

@@ -707,7 +707,7 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
     - _Requirements: 27.28a, 27.28b, 27.28c, 27.31, 28.11, 28.3_
     - _Design: 4.3.7_
 
-  - [~] 5.36 FacilityHeader with Sound_Toggle and persistence
+  - [x] 5.36 FacilityHeader with Sound_Toggle and persistence
     - Add `apps/frontend/src/components/facility/FacilityHeader.tsx` (`position: sticky; top: 0`, rendered outside `AwakeningGate`, facility name, help link, Sound_Toggle `<button type="button" aria-pressed>` labeled "MONITOR SOUND" with a speaker icon and an `aria-hidden` ON or OFF lamp, secondary key style, stage focus ring) and `apps/frontend/src/lib/sound/sound-pref.ts` (key `sanitarium.sound.v1`, values `"on"` and `"off"`, read and written only in effects, `localStorage` then `sessionStorage` then memory, missing or unknown value gives ON).
     - Unit tests `sound-pref.test.ts` and `facility-header.test.tsx`; extend the Playwright journey to assert the toggle is visible on the Awakening_Screen and its pressed state survives a reload.
     - Verify: `pnpm typecheck`, `pnpm lint`, `pnpm test:unit`, `pnpm check:static`, `pnpm format:check`, `pnpm --filter frontend build:local`, `pnpm --filter frontend gate:export:local`, `pnpm e2e:local`.

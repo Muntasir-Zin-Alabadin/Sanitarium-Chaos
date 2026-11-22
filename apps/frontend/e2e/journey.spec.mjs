@@ -36,6 +36,39 @@ async function runExamination(page, key) {
   return answer.json();
 }
 
+// Sound_Toggle (task 5.36, design 4.3.7, Req 27.30, 27.32): visible on the Awakening_Screen
+// and its pressed state survives a reload (sanitarium.sound.v1).
+test('Sound_Toggle: visible while awakening, state survives a reload', async ({ page }) => {
+  // Hold the readiness probe so the Awakening_Screen stays on screen until released.
+  let release = () => undefined;
+  const held = new Promise((resolve) => {
+    release = resolve;
+  });
+  await page.route(
+    (url) => url.pathname === '/health/ready',
+    async (route) => {
+      await held;
+      await route.continue();
+    },
+  );
+  const toggle = page.getByRole('button', { name: 'MONITOR SOUND' });
+  await page.goto('/');
+  await expect(page.getByTestId('awakening-screen')).toBeVisible();
+  await expect(toggle).toBeVisible();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('sound-lamp')).toHaveText('ON');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByTestId('sound-lamp')).toHaveText('OFF');
+  release();
+  await expect(page.getByTestId('facility-shell')).toBeVisible({ timeout: 60_000 });
+
+  await page.reload();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByTestId('sound-lamp')).toHaveText('OFF');
+  expect(await page.evaluate(() => window.localStorage.getItem('sanitarium.sound.v1'))).toBe('off');
+});
+
 for (const label of patients) {
   test(`journey: ${label}`, async ({ page }) => {
     const pageErrors = [];
