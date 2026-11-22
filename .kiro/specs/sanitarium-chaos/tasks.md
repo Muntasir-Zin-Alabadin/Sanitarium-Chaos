@@ -782,7 +782,7 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
     - _Requirements: 16.1, 16.2, 16.8, 15.7_
     - _Design: 4.2_
 
-  - [~] 4.3 Write property test for Property 26: The Redactor removes secret patterns and leaves the original untouched
+  - [x] 4.3 Write property test for Property 26: The Redactor removes secret patterns and leaves the original untouched
     - **Property 26: The Redactor removes secret patterns and leaves the original untouched**
     - **Validates: Requirements 10.9, 15.1, 16.1, 16.7**
 

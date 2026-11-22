@@ -123,6 +123,10 @@
     "5.25 Write property test for Property 42: The Decay_Stage derives only from recorded data and the ward shows the worst Patient stage": {
       "status": "passed",
       "lastRunTimestamp": 1795344387265
+    },
+    "4.3 Write property test for Property 26: The Redactor removes secret patterns and leaves the original untouched": {
+      "status": "passed",
+      "lastRunTimestamp": 1795365784983
     }
   },
   "executionHistory": {

@@ -64,18 +64,19 @@ export const SECRET_TEXT_RULES: readonly TextRule[] = [
     pattern: /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g,
     replace: toMarker,
   },
+  {
+    // Long hex or base64 runs. A UUID and a run without any digit (for example a
+    // file path or a long identifier) are kept; random key material contains digits.
+    // Runs before the phone rules so a phone match cannot take the tail digits of a run.
+    name: 'long-run',
+    pattern: /(?<![A-Za-z0-9+/_=-])[A-Za-z0-9+/_-]{32,}={0,2}/g,
+    replace: (match) => (UUID.test(match) || !/\d/.test(match) ? match : REDACTED),
+  },
   { name: 'phone-e164', pattern: /\+[1-9]\d{7,14}(?!\d)/g, replace: toMarker },
   {
     name: 'phone-separated',
     pattern: /(?<!\d)(?:\+?\d{1,3}[-. ])?\(?\d{3}\)?[-. ]\d{3}[-. ]\d{4}(?!\d)/g,
     replace: toMarker,
-  },
-  {
-    // Long hex or base64 runs. A UUID and a run without any digit (for example a
-    // file path or a long identifier) are kept; random key material contains digits.
-    name: 'long-run',
-    pattern: /(?<![A-Za-z0-9+/_=-])[A-Za-z0-9+/_-]{32,}={0,2}/g,
-    replace: (match) => (UUID.test(match) || !/\d/.test(match) ? match : REDACTED),
   },
 ];
 
