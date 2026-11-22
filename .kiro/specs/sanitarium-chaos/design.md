@@ -1316,6 +1316,7 @@ Redactor rules (Req 16.1): JSON keys matching `/pass(word)?|secret|token|api[-_]
 #### 4.3.1 State, session token and API client
 
 - **State:** Zustand store with slices `gate` (Awakening machine, 3.10), `session`, `patients`, `selection` (patient id, mirrored to `?patient=`), `examination` (current view, polling state), `findings`, `treatment`, `verification`. Pure reducer for the gate so it is property-testable. Rejected: Redux (weight), React context only (re-render breadth for EKG updates).
+- **A-15 slices (Req 27.12, 27.27, 27.28, 27.30 to 27.33):** `sound` (`{ enabled, activated, storage: 'local' | 'session' | 'memory' }`, 4.3.7), `notices` (the Status_Area list, 4.3.9.4), and `flatlines` (`{ seenResultIds: Set<string>, pendingDarkening: { patientId, responseSeq } | null, pendingAlarm: number | null }`, 4.3.8.3). `seenResultIds` is filled with the ids of every flatline result loaded as history (session bootstrap, Room open, any `GET` that is not a polling tick), so those results never count as a Newly_Observed_Flatline. Only the response handlers of `POST /examinations`, `POST /examinations/:id/continue`, the polling controller and `POST /findings/:id/verify-cure` call `observeFlatlines(response)`, which returns the flatline results whose id was not yet in the set and then adds them.
 - **Session token (Req 2.1):** `crypto.getRandomValues(new Uint8Array(32))`, base64url. Storage order: `localStorage` (key `sanitarium.session.v1`), on exception `sessionStorage`, on exception in-memory with a visible notice "Session will not survive a reload". Rationale: `sessionStorage` still survives a reload within the tab and has the same exposure to scripts as `localStorage`; memory-only is the last resort. All three are read only inside effects (static export prerender has no `window`). The token is sent only in the `X-Session-Token` header, never in URLs, never logged by the client, and never put in analytics or error text.
 - **401 handling (Req 2.7):** on `SESSION_EXPIRED` the client generates a new token, calls `POST /sessions`, replaces state and shows "Your previous session expired".
 
@@ -1334,24 +1335,31 @@ Polling runs only while a viewed Examination is `RUNNING` and stops at any termi
 #### 4.3.3 Component tree
 
 ```
-RootLayout (server component: html, AppRouterCacheProvider, ThemeProvider)
+RootLayout (server component: html, AppRouterCacheProvider, ThemeProvider for STERILE)
 └ FacilityApp (client)
-  └ AwakeningGate (state machine, Awakening screen, retry, diagnostics)
-    └ SessionBootstrap (token, POST /sessions, 401 recovery, capacity notice)
-      └ FacilityShell (header: facility name, session expiry, help link, execution-mode legend)
-        ├ AdmissionsDashboard
-        │   └ PatientCard x3 (label, treatment chip, mini EkgMonitor, Admit button)
-        └ PatientWorkspace (selected patient)
-            ├ PatientHeader (treatment state, Reset button with confirm dialog, BEFORE RESET marker)
-            ├ EkgMonitor (large) + Watcher (decorative, fixed to viewport corner)
-            ├ ExaminationPanel (Begin Examination, stage list, GenerationSource badge, fallback reason)
-            ├ ExecutionResultsView (baseline + adversarial table, label chip per row, escaped bodies and stacks)
-            ├ FindingsList (class chips with icon and text, severity, confidence, isPrimary, NOT COVERED)
-            ├ ForensicWhispers (derived text, decorative lines tagged)
-            ├ AutopsyPanel (deterministic observation block, AI interpretation block, root cause, remediation, CodeCompare with copy buttons)
-            ├ TreatmentControls (Apply recommended treatment, names the single weakness it resolves, "simulated patch" notice)
-            └ VerifyCurePanel (before and after side by side, assertion table, scope disclaimer, execution-mode labels)
+  └ SoundProvider (one AudioContext after the first activation input, 4.3.7)
+    ├ FacilityHeader (fixed: facility name, Sound_Toggle, help link; rendered from the first screen, Req 27.30)
+    ├ StatusArea (CRT strip: mandatory notices + the single aria-live="polite" region, 4.3.9.4)
+    └ AwakeningGate (state machine, Awakening screen, retry, diagnostics)
+      └ SessionBootstrap (token, POST /sessions, 401 recovery, capacity notice)
+        └ FacilityShell (session expiry, execution-mode legend)
+          ├ AdmissionsWard (DecayScope with worstDecayStage of the three Patients, ward stage text)
+          │   ├ JourneyStepBar (always step 1, Req 27.36)
+          │   └ PatientCard x3 (clipboard chart: wristband tag, mini EkgMonitor, toe tag while FLATLINE, own "OPEN ROOM" control)
+          └ PatientRoom (DecayScope with deriveDecayStage of the open Patient, room stage text)
+              ├ JourneyStepBar + StepActionPanel (current step text, one primary maroon key, one-sentence summary, 4.3.9)
+              ├ PatientHeader (treatment state, Reset as secondary key with confirm dialog, BEFORE RESET marker)
+              ├ BedsideEkg (large CRT: pen trace, history strip, NO PULSE, LEADS NOT CONNECTED, 4.3.5) + Watcher (decorative, fixed to viewport corner)
+              ├ ExaminationPanel (stage list, GenerationSource badge, fallback reason, EXAMINATION IN PROGRESS)
+              ├ ResultsOverview (collapsed labels, primary full chart, short cards, folded VALID_REJECTION line, 4.3.9.3)
+              │   └ "Show details" → ExecutionResultsView (full table, every column and label) + FindingsList
+              ├ ForensicWhispers (derived text, decorative lines tagged)
+              ├ AutopsyPanel inside MorgueDrawerFrame (deterministic observation block, AI interpretation block, root cause, remediation, CodeCompare with copy buttons)
+              ├ TreatmentControls (names the single weakness it resolves, "simulated patch" notice)
+              └ VerifyCurePanel (chart paper: before and after side by side, assertion table, scope disclaimer, execution-mode labels)
 ```
+
+`DecayScope` sets `data-decay-stage`, the stage CSS custom properties and a nested MUI `ThemeProvider` built from the Stage_Color_Set (4.3.6, 4.3.8). The header and the Status_Area use the stage of the view on screen: the open Room, the Admissions ward, or STERILE on the Awakening_Screen.
 
 Rendering rule (Req 16.5): all model output, response bodies and stack traces are rendered as text nodes in `<pre>` or MUI `Typography`; `dangerouslySetInnerHTML` is banned by ESLint `react/no-danger: error`. Copy buttons use `navigator.clipboard.writeText` with text from state.
 
@@ -1372,36 +1380,357 @@ Execution results view (Req 27.3): per row test name, category, source label ("A
 
 Waveform points are generated from the ordered recorded results (status class to amplitude: 2xx baseline pulse, 4xx small notch, 5xx flat line). Whispers are templates over findings, for example `Telemetry lost: "{testName}" returned {status}` (class UNEXPECTED_CRASH) and are tagged "from findings"; any ambient text is tagged "atmosphere".
 
-#### 4.3.5 Watcher, motion and accessibility (Req 27, 28)
+A-15 additions to this table (Req 29.4 amended, 27.34): every IDLE monitor also shows "LEADS NOT CONNECTED" next to its IDLE text and draws no trace. The input Examination is the latest **terminal** Examination of the Patient (`COMPLETED`, `BASELINE_FAILED`, `INTERRUPTED` or `ABORTED_TIMEOUT`). While the latest Examination is `RUNNING`, the caller passes the latest terminal one instead (or `null`, which gives IDLE) and the Room shows "EXAMINATION IN PROGRESS". TestCases marked "NOT EXECUTED" have no ExecutionResult and no finding, so they never reach the function. `EkgPoint` gains one additive field, `anomalous: boolean`: true when a recorded finding with `resultId` equal to the result has a class other than `VALID_REJECTION` (Verify Cure points are `false`). The EKG input findings therefore pick `resultId` as well as `failureClass`. The bedside engine (4.3.5) uses this flag only to place compensatory pauses in the ADVERSE rhythm; it never changes the template of the result itself.
 
-- Watcher: SVG eye whose pupil follows `pointermove` clamped to a radius, updated in `requestAnimationFrame`. With `prefers-reduced-motion: reduce` (MUI `useMediaQuery` and Framer `useReducedMotion`) tracking, EKG sweep and pulse animations are replaced by static drawings; the screen still shows the same text states.
-- Text alternatives: EKG and Watcher have `role="img"` with `aria-label` built from the derived state ("Ledger patient: flatline recorded"); state changes are announced in a single `aria-live="polite"` region.
-- Class chips: icon + text + color, never color alone (Req 28.2). Verify Cure result: text "PASS" or "FAIL" with icon.
-- Keyboard: MUI components, visible focus ring (2 px `#00F5A0` offset 2 px) via theme override, dialogs trap focus.
-- No element flashes faster than 1 Hz; crimson pulse maximum 1 Hz.
+##### 4.3.4.1 Decay_Stage functions (Req 27.8 to 27.11, 27.34)
+
+New file `packages/contracts/src/decay.ts`, pure (no clock, no randomness, no I/O, no decorative state):
+
+```ts
+export const DECAY_STAGES = ['STERILE', 'STAINED', 'DIMMING', 'DARK'] as const; // increasing decay
+export type DecayStage = (typeof DECAY_STAGES)[number];
+
+/** Req 27.8. The reading comes from deriveEkgState over the latest terminal Examination (27.34). */
+export function deriveDecayStage(reading: Pick<EkgReading, 'state'>): DecayStage;
+
+/** Req 27.10. Most decayed stage in DECAY_STAGES order; [] gives 'STERILE'. Order of the input is irrelevant. */
+export function worstDecayStage(stages: readonly DecayStage[]): DecayStage;
+
+export const DECAY_STAGE_TEXT: Readonly<Record<DecayStage, string>>;     // visible text, Req 27.11
+export const STAINED_HISTORY_NOTE = 'RECORDED HISTORY IS PRESERVED';      // Req 27.15
+```
+
+| EKG_State (from `deriveEkgState`) | Decay_Stage | Room text | Admissions ward text (worst stage) |
+| --------------------------------- | ----------- | --------- | ---------------------------------- |
+| IDLE (both variants)              | STERILE     | "ROOM CONDITION: STERILE" | "WARD CONDITION: STERILE" |
+| STABLE (includes BASELINE_FAILED, Q5) | STERILE | "ROOM CONDITION: STERILE" | "WARD CONDITION: STERILE" |
+| RECOVERED                         | STAINED     | "ROOM CONDITION: STAINED" plus "RECORDED HISTORY IS PRESERVED" | "WARD CONDITION: STAINED" |
+| ADVERSE                           | DIMMING     | "ROOM CONDITION: DIMMING" | "WARD CONDITION: DIMMING" |
+| FLATLINE                          | DARK        | "ROOM CONDITION: DARK" | "WARD CONDITION: DARK" |
+
+`deriveDecayStage` reads only `reading.state`, so it inherits the recorded-data-only guarantee of `deriveEkgState` (Property 33). The text is rendered in a sign plate in casing colors (no text sits directly on the room surface, 4.3.6) and is exposed to assistive technology only as that text (Req 28.15). A Decay_Stage change of the view on screen is announced once in the aria-live region ("Ledger room condition: dark"). After an effective reset (Req 27.17a) the new Current_Reset_Epoch has no terminal Examination, so `deriveEkgState` returns the IDLE reset variant and the Room shows STERILE together with the "history was preserved" text of Req 19.5. A no-op reset (27.17b) changes no recorded data, so the stage and the journey step stay as they are; the Status_Area shows the already-initial notice.
+
+##### 4.3.4.2 Journey step function (Req 27.21, 27.22, 27.34 to 27.38)
+
+New file `packages/contracts/src/journey.ts`, pure:
+
+```ts
+export type JourneyStep = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+export type JourneyAction =
+  | 'START_EXAMINATION' | 'CONTINUE_EXAMINATION' | 'NEW_EXAMINATION'
+  | 'AUTOPSY' | 'APPLY_TREATMENT' | 'VERIFY_CURE' | 'RESET_PATIENT';
+
+/** One recorded Verification_Attempt (a VerificationView fits). */
+export interface JourneyAttempt {
+  readonly findingId: string;
+  readonly result: VerifyResult;
+  readonly createdAt: string;
+  readonly treatmentSnapshot: Pick<TreatmentSnapshot, 'state' | 'version' | 'resetEpoch'>;
+}
+
+export interface JourneyInput {
+  /** Latest terminal Examination of the Patient, or null. Read only when its resetEpoch equals the current one. */
+  readonly latestTerminal: {
+    readonly status: Exclude<ExaminationStatus, 'RUNNING'>;
+    readonly resetEpoch: number;
+    readonly findings: readonly Pick<Finding, 'id' | 'isPrimary' | 'failureClass'>[];
+  } | null;
+  /** True when an AutopsyReport exists for the primary finding. */
+  readonly primaryAutopsyExists: boolean;
+  /** Recorded Verification_Attempts of the latest terminal Examination's findings (NOT_COVERED creates none). */
+  readonly verifications: readonly JourneyAttempt[];
+  readonly treatment: Pick<TreatmentView, 'state' | 'version' | 'resetEpoch'>;
+  /** EKG reading of the same latest terminal Examination (27.34). */
+  readonly ekg: Pick<EkgReading, 'state'>;
+  /** PRIMARY_UNTREATED_IS_CRASH[seedKey] (below). */
+  readonly primaryIsCrash: boolean;
+  /** True while the latest Examination of the Patient is RUNNING. */
+  readonly running: boolean;
+}
+
+export interface JourneyView {
+  readonly step: JourneyStep;
+  readonly label: string;               // "Crash found" or "Finding recorded" for step 3
+  readonly text: string;                // "Step 3 of 7: Crash found"
+  readonly action: JourneyAction;
+  readonly actionDisabled: boolean;     // equals input.running
+}
+
+export function deriveJourneyStep(input: JourneyInput): JourneyView;
+export const PRIMARY_UNTREATED_IS_CRASH: Readonly<Record<SeedKey, boolean>>;
+```
+
+Definitions used by the table, all computed from the input only:
+
+- `current = latestTerminal !== null && latestTerminal.resetEpoch === treatment.resetEpoch`.
+- `primary` = the finding of `latestTerminal` with `isPrimary` true and a class other than `VALID_REJECTION`, only when `current`. A treated primary payload that is now rejected correctly is not a primary finding (consistent with Req 27.24b).
+- "since treatment" = attempts whose `treatmentSnapshot` has `state: 'TREATED'`, `version === treatment.version` and `resetEpoch === treatment.resetEpoch`. Apply Treatment and Reset both increment the version, so this needs no timestamp. Attempts are ordered by `createdAt` (recorded data); the latest one wins.
+
+Decision table, checked from row 7 down to row 1; the first row whose condition holds is the step:
+
+| Row | Step | Condition | Label | Action |
+| --- | ---- | --------- | ----- | ------ |
+| 7 | 7 | `ekg.state === 'RECOVERED'` | Recovered | `RESET_PATIENT` (a new Examination is a secondary control, Q4) |
+| 6 | 6 | `primary` exists and the latest attempt for it since treatment is `FAIL` | Verify | `VERIFY_CURE` |
+| 5 | 5 | `treatment.state === 'TREATED'`, `primary` exists, no attempt for it since treatment | Treat | `VERIFY_CURE` |
+| 4 | 4 | `primary` exists, `primaryAutopsyExists`, `treatment.state === 'VULNERABLE'` | Autopsy | `APPLY_TREATMENT` |
+| 3 | 3 | `primary` exists and `!primaryAutopsyExists` | `primaryIsCrash ? 'Crash found' : 'Finding recorded'` | `AUTOPSY` |
+| 2 | 2 | `current` and no `primary` | Examine | `CONTINUE_EXAMINATION` when `latestTerminal.status === 'BASELINE_FAILED'`, else `NEW_EXAMINATION` |
+| 1 | 1 | `!current` (no terminal Examination in the Current_Reset_Epoch, including directly after an effective reset) | Admit | `START_EXAMINATION` |
+| R | 6 | Residual: none of the rows above holds | Verify | `VERIFY_CURE` |
+
+The residual row makes the function total. Rows 1 and 2 cover every input without `primary`, and rows 3 to 6 cover every input with `primary` except one: treated, latest attempt since treatment `PASS`, and an EKG_State other than RECOVERED. With the P0 seeds this cannot happen, because a passing attempt is newer than every recorded flatline and only primary findings produce attempts. If it ever happens, asking for another Verify Cure is the honest next action. The step-3 label always comes from the seed (Req 27.22), never from a recorded finding: `PRIMARY_UNTREATED_IS_CRASH = { AUTH_LOGIN: true, LEDGER_TRANSFER: true, PROFILE_UPDATE: false }`. The rule behind it is `primaryVulnerability.untreated.status >= 500 && primaryVulnerability.untreatedPassThrough === undefined`, and a backend seed-registry test asserts that the constant equals this rule for every seed. Profile/Update is `false` because part of its untreated trigger set (`role` in viewer, editor or admin) is accepted with 200 and produces a POTENTIAL_SECURITY_ISSUE, even though its fallback trigger payload crashes. The constant lives in contracts instead of a new `PatientView` field because `PatientView` is `.strict()`, and a Static Site built before a backend change would reject the extra key.
+
+Consequences that need no extra code: a `NOT_COVERED` Verify Cure creates no attempt row, so the step does not change (Req 27.38); a no-op reset changes no input (27.17b); while `running`, the step comes from the latest terminal Examination and `actionDisabled` is true (27.34). On the Admissions ward the bar shows step 1 without calling the function (27.36).
+
+#### 4.3.5 Watcher, bedside EKG, motion and accessibility (Req 27, 28, 29.11 to 29.18)
+
+- Watcher: SVG eye whose pupil follows `pointermove` clamped to a radius, updated in `requestAnimationFrame`. With `prefers-reduced-motion: reduce` (MUI `useMediaQuery` and Framer `useReducedMotion`) tracking, the EKG pen trace, the DIMMING flicker, the DARK darkening transition and every glow are replaced by static versions; the screen still shows the same text states and the same Decay_Stage, and sound is unchanged (Req 28.3).
+- Text alternatives: EKG and Watcher have `role="img"` with `aria-label` built from the derived state ("Ledger patient: flatline recorded"; IDLE adds "leads not connected"). State changes (EKG_State, Decay_Stage, alarm, mandatory notices) are announced in the single `aria-live="polite"` region inside the Status_Area (Req 28.10).
+- Class chips and the Verify Cure result: icon + text + color, never color alone (Req 28.2). Chips are small inset CRT readouts (`crtGlass` background), because the state role colors are declared only against `crtGlass` (4.3.6).
+- Keyboard: MUI components, visible focus ring 2 px in the stage `focus` color (`#2F5FD0`, ward blue) with a 2 px offset, via theme override; dialogs trap focus. The old 2 px `#00F5A0` ring is replaced because green on beige fails 3:1. No control sits directly on the room surface. Controls sit on casing or paper, and the retry controls of Status_Area notices sit on CRT glass, so the ring is declared against all three surfaces in every stage, including the DIMMING low levels.
+- No flicker, glow or pulse runs faster than 1 Hz (Req 28.7). A continuously drawn pen trace that keeps its brightness is not flashing content.
 - Layout: responsive from 360 px to 1920 px, primary content never needs horizontal scroll (CSS grid with `minmax(0,1fr)`; tables become stacked cards under 600 px).
 
-#### 4.3.6 Theme tokens and contrast verification
+##### 4.3.5.1 Bedside EKG engine (Req 29.4, 29.11 to 29.18)
 
-| Token       | Value     | Use                      |
-| ----------- | --------- | ------------------------ |
-| `bg`        | `#07080A` | page background          |
-| `panel`     | `#0D1015` | clinical panels          |
-| `healthy`   | `#00F5A0` | healthy, primary actions |
-| `adverse`   | `#FFB020` | warnings                 |
-| `flatline`  | `#FF1E42` | crash, errors            |
-| `text`      | `#E6EDF3` | primary text             |
-| `textMuted` | `#9BA7B4` | secondary text           |
-| `border`    | `#1E2530` | dividers                 |
-| `onHealthy` | `#07080A` | text on green buttons    |
-| `accent` | `#2EC4D6` | cold clinical teal (hue 186): headings, ward signs, chart labels, decorative frames only, never a state |
-| `grid` | `#14201C` | EKG grid lines behind panels, decorative only, carries no information |
+**Beat strip (pure, `apps/frontend/src/lib/ekg/beat-strip.ts`).** `buildBeatStrip(reading: EkgReading): BeatStrip` turns the ordered `reading.waveform` (baseline, adversarial results in recorded order, then Verify Cure replay and baseline pairs; the same order as `deriveEkgState`) into slots. It uses no clock and no random values.
 
-Visual direction (approved 2026-11-21, steering `ui-ux.md`): monitor-style monospace tabular numerals, a static faint EKG grid in `grid` behind panels, clipboard-chart Patient cards with a text wristband ID tag, and ward-sign headings as h1 to h3 in `accent`; these details are atmosphere only and fall under the cut line (Req 27.3, 36.9).
+```ts
+type BeatTemplate = 'NORMAL' | 'WEAK' | 'FLAT' | 'PAUSE';
+interface BeatSlot { readonly template: BeatTemplate; readonly durationMs: number; readonly rPeakAt: number /* 0..1 of slot */; readonly sourceIndex: number | null }
+interface BeatStrip {
+  readonly rhythm: 'NONE' | 'REGULAR_60' | 'IRREGULAR_110' | 'FLAT';
+  readonly slots: readonly BeatSlot[];
+  readonly loopMs: number;            // sum of slot durations
+  readonly history: readonly BeatSlot[] | null; // RECOVERED only: the recorded flatline segment
+  readonly rateLabel: string | null;  // "RHYTHM 60/MIN", tagged "atmosphere" when shown
+}
+```
 
-Hand-computed WCAG 2.x ratios (approximate, reconfirmed by the CI test below): green on `bg` about 13.9:1, green on `panel` about 13.2:1, amber on `bg` about 10.9:1, amber on `panel` about 10.4:1, crimson on `bg` about 5.3:1, crimson on `panel` about 5.0:1, `textMuted` on `panel` about 7.8:1, `accent` on `bg` about 9.52:1, `accent` on `panel` about 9.06:1 (both declared pairs at the 4.5:1 text threshold). `grid` is not a declared pair: it is decorative, so the 3:1 non-text rule does not apply, and it stays behind or outside text areas or below 0.5 opacity where it passes under text. Crimson is close to the 4.5:1 limit, so it is not used for body text under 14 px and never on a lighter surface.
+Beat templates, one per recorded result (Req 29.12), drawn in a slot of width 1 and amplitude units of half the trace height:
 
-Verification approach: (1) `theme.contrast.test.ts` in the frontend computes WCAG contrast for a declared list of (foreground, background, size) pairs and fails below 4.5 (3.0 for large text); (2) Playwright runs `@axe-core/playwright` on the idle, flatline and recovered states with `color-contrast` enabled. Contrast of animated waveform strokes is checked against `panel` at 3:1 (non-text, WCAG 1.4.11).
+| Result | Template | Shape |
+| ------ | -------- | ----- |
+| 2xx | `NORMAL` | P bump +0.12 at 0.15 to 0.25, Q -0.10 at 0.38, R +1.0 at 0.42, S -0.25 at 0.46, T bump +0.25 at 0.62 to 0.75 |
+| 4xx | `WEAK` | no P, low wide R +0.35 at 0.40 to 0.50, inverted T -0.15 at 0.65 to 0.78 |
+| 5xx (and 1xx or 3xx, unused in P0) | `FLAT` | baseline for the whole slot |
+| inserted after an `anomalous` result in ADVERSE only | `PAUSE` | baseline; the skipped beat of Req 29.14 |
+
+Display rhythm per EKG_State:
+
+| EKG_State | Rhythm | Slot timing | Visible text on the CRT |
+| --------- | ------ | ----------- | ----------------------- |
+| IDLE | `NONE` | no slots, no pen, no trace (Req 29.4) | IDLE text plus "LEADS NOT CONNECTED" |
+| STABLE | `REGULAR_60` | every slot 1000 ms (60 per minute) | "NO ANOMALIES IN LAST EXAMINATION", "RHYTHM 60/MIN" + "atmosphere" tag |
+| ADVERSE | `IRREGULAR_110` | base 60000 / 110 = 545.45 ms; slot `i` gets the multiplier `[1.00, 0.85, 1.15][(status_i + i) mod 3]` (a `PAUSE` uses the multiplier of the slot before it); then every duration is scaled so the mean slot equals 545.45 ms exactly | "ANOMALIES RECORDED", "RHYTHM 110/MIN IRREGULAR" + "atmosphere" tag |
+| FLATLINE | `FLAT` | one flat slot per result at 1000 ms; no complexes (Req 29.15) | "FLATLINE RECORDED" and the alarm text "NO PULSE" in `flatline` |
+| RECOVERED | `REGULAR_60` | as STABLE (Req 29.16); `history` holds the latest recorded flatline result as one `FLAT` slot | "CURE VERIFIED FOR THE TESTED PAYLOAD", history strip "PRIOR FLATLINE (RECORDED)" |
+
+The ADVERSE rate counts slots, so the slot rate is exactly 110 per minute (inside the 100 to 120 tolerance) and each `PAUSE` is a skipped beat. The pattern depends only on the recorded statuses, their order and the `anomalous` flags. Beat-rate numerals describe the display rhythm, never a measured vital, and carry the "atmosphere" tag (Req 29.17). A mini monitor on a Patient card uses the same strip with the pen loop, without the history strip and without sound.
+
+**Pen trace (Req 29.11).** `BedsideEkg` renders one SVG inside the CRT glass: the full loop path `P` built from the slots (x = elapsed slot time / `loopMs` × width), drawn twice with two clip rectangles: the current pass `[0, penX]` and the previous pass `[penX + gap, width]`, where `gap` is 6% of the width (the erased gap ahead of the pen). A small pen dot sits at `penX`. One `requestAnimationFrame` loop per monitor computes `phase = (now - loopStart) mod loopMs` and writes the clip widths and the dot position through refs, so React does not re-render per frame. The loop pauses while `document.hidden` and is cancelled on unmount. The Awakening trace (`HeartbeatTrace`, Framer `pathLength`) stays as it is: decorative and not Patient telemetry. Framer Motion `useAnimationFrame` is an allowed drop-in for the raw rAF loop; the static export is unaffected either way. The trace brightness never changes, so the moving pen is not flashing content (Req 28.7). The "NO PULSE" text may glow between opacity 1.0 and 0.8 at 0.5 Hz; both levels keep `flatline` on `crtGlass` at or above 4.5:1 because the glow dims a halo, never the text fill.
+
+**Reduced motion (Req 29.18).** The same SVG shows `P` once without clips or a pen dot: the same recorded beats and the same texts. The rhythm clock still runs for the beeps (4.3.7), because sound is unchanged by the motion setting.
+
+**Rhythm clock.** `beatTimes(strip, loopStart)` returns the R-peak times of every `NORMAL` and `WEAK` slot in the loop. The pen and the sound scheduler both read it, so each audible beep matches a drawn complex (Req 28.11).
+
+**Text alternative.** The CRT container is `role="img"` with `aria-label = ekgAriaLabel(name, reading)` (IDLE adds ", leads not connected"; FLATLINE adds ", no pulse"). Its visible texts sit outside the `img` element so they stay readable as text. Changes are announced only through the Status_Area live region.
+
+#### 4.3.6 Stage_Color_Sets and contrast verification (Req 27.1, 27.6, 27.7, 28.1, 28.8, 28.9)
+
+Amendment A-15 replaced the 2026-11-21 dark palette (`bg #07080A`, `panel #0D1015`, `healthy #00F5A0`, `adverse #FFB020`, `flatline #FF1E42`, `text`, `textMuted`, `border`, `onHealthy`) and the `accent` and `grid` tokens with the four Stage_Color_Sets below.
+
+**Visual translation of the 1980s beige computer reference (Req 27.2, 27.6).** Panels are aged off-white or beige plastic **casings** with a vent-slat strip along one edge, grime in the corners, and a small red badge (decorative). EKGs, telemetry readouts, class chips and the Status_Area are **inset CRT screens**: a dark bezel, dark glass, a faint sheen across the top band, and phosphor-colored trace and text. Each primary action is a **maroon key** with an off-white label, drawn as a raised key cap. Patient charts, AutopsyReports and Verify Cure comparisons are **off-white chart paper** with dark ink. Monospace tabular numerals (`font-variant-numeric: tabular-nums`) are kept for latency, status codes, counts and display rhythms. The clipboard-chart Patient card, the wristband ID tag (text, Patient name plus short id) and ward-sign headings as h1 to h3 are kept. Ward signs are now casing-colored sign plates with `casingText` lettering instead of `accent` teal.
+
+**Surface rules that make one focus color work in every stage.**
+
+1. Text and controls sit only on `casing`, `paper`, `crtGlass`, `key` or `tag`. The `room` surface (the wall behind the casings) carries no text and no control, so it may darken freely; it is decorative and has no declared pair.
+2. `casing` and `paper` keep a relative luminance of at least 0.50 in every stage and at every flicker or transition level. `crtGlass` stays at 0.0055. The focus color `#2F5FD0` (luminance 0.133) sits between them, which gives at least 3:1 against both.
+3. Darkness comes from the room surface, the vignette, the smears and the dimmer casings. Every text color is dark on casing and paper in all four stages, so a crossfade between stages never passes through a low-contrast midpoint (4.3.8.3).
+4. The state role colors (`healthy`, `adverse`, `flatline`) are declared only against `crtGlass` and appear only on CRT surfaces: traces, CRT text, class chips, the Verify Cure PASS or FAIL readout and Status_Area severity labels. They never color casing, paper, keys, frames or decorations (Req 27.7). The maroon `key`, `stampInk` and every decorative color are distinct hex values from the three roles.
+
+**Tokens per Stage_Color_Set.** Values shared by all four sets are listed once.
+
+| Token | STERILE | STAINED | DIMMING (high / low flicker level) | DARK | Role |
+| ----- | ------- | ------- | ---------------------------------- | ---- | ---- |
+| `room` | `#D7DAD2` | `#D4CDB8` | `#3A3730` / `#2C2A25` | `#070707` | page and room wall, decorative, no text |
+| `casing` | `#E4DCC8` | `#D8CAA2` | `#CFC5AC` / `#C9BFA6` | `#C8BDA2` | beige plastic panels, header, sign plates |
+| `casingText` | `#2B2620` | `#2B2620` | `#2B2620` | `#2B2620` | casing text and ward signs |
+| `casingTextMuted` | `#5C5347` | `#564C3C` | `#4E4538` | `#4A4134` | secondary casing text |
+| `paper` | `#F7F4EA` | `#EFE2BC` (yellowed) | `#DDD4BD` / `#D4CBB4` | `#CFC6AE` | chart paper |
+| `ink` | `#1C1A2B` | `#1C1A2B` | `#1C1A2B` | `#1C1A2B` | chart ink |
+| `inkMuted` | `#4B4859` | `#4A4535` | `#433F33` | `#3F3B30` | secondary ink |
+| `stampInk` | `#8E1520` | `#8E1520` | `#8E1520` | `#8E1520` | red-ink stamp text and stamp border on paper |
+| `control` | `#5E5244` | `#56493A` | `#4E4436` | `#4A4134` | secondary key label and edge on casing or paper |
+| `key` / `keyLabel` | `#7A1F2B` / `#F5EBDD` | same | same | same | maroon primary key and its label |
+| `keyEdge` | `#5A1620` | `#5A1620` | `#4A121A` | `#4A121A` | key cap edge against casing |
+| `focus` | `#2F5FD0` | same | same | same | 2 px focus ring, 2 px offset |
+| `tag` / `tagText` | `#E6D3A0` / `#2A2112` | same | same | same | manila toe tag and wristband tag |
+| `crtGlass` | `#0C120F` | same | same | same | CRT glass (self-lit, does not flicker) |
+| `crtText` | `#D3E8DA` | same | same | same | CRT text (pale phosphor white, not a state) |
+| `crtTextMuted` | `#8FAA9A` | same | same | same | secondary CRT text, "atmosphere" tags |
+| `healthy` | `#3DF59A` | same | same | same | state role: healthy (trace and text) |
+| `adverse` | `#FFB43A` | same | same | same | state role: adverse (trace and text) |
+| `flatline` | `#FF5A66` | same | same | same | state role: flatline (trace, text, "NO PULSE") |
+
+Decorative colors, no declared pair, never under text or a control, never the color of a state role (Req 27.7, 27.20): `grime #8C8170` (casing corners), `ventShadow #00000026` (vent slats), `badge #B0302E` (small red casing badge), `stain #A88A4E` (STAINED, DIMMING and DARK; paper margins and casing edges), `smear #5C1218` (DARK only; room wall and casing bezels), `crtGrid #16231C` (EKG grid on the glass, static), `crtSheen` (white at 6% over the top band of the large EKG glass, which gives `#1B201D`), `vignette` (radial black on the room surface: none in STERILE and STAINED, 0.45 alpha at the edges in DIMMING, 0.70 in DARK). The vignette only darkens the room surface, which carries no text.
+
+**Declared pairs and computed ratios.** WCAG 2.x relative luminance: each sRGB channel `c = v / 255` becomes `c / 12.92` when `c <= 0.04045`, otherwise `((c + 0.055) / 1.055) ^ 2.4`; `L = 0.2126 R + 0.7152 G + 0.0722 B`; ratio `(L1 + 0.05) / (L2 + 0.05)` with `L1` the lighter. Ratios were computed with that formula and rounded down to two decimals, so no listed value overstates the true ratio. Thresholds: 4.5 for text, 3.0 for non-text, waveform strokes and focus (Req 28.1, 28.8).
+
+| Foreground on background | Threshold | STERILE | STAINED | DIMMING high | DIMMING low | DARK |
+| ------------------------ | --------- | ------- | ------- | ------------ | ----------- | ---- |
+| `casingText` on `casing` | 4.5 | 10.97 | 9.20 | 8.73 | 8.19 | 8.03 |
+| `casingTextMuted` on `casing` | 4.5 | 5.52 | 5.16 | 5.48 | 5.14 | 5.36 |
+| `control` on `casing` | 4.5 | 5.55 | 5.34 | 5.55 | 5.21 | 5.36 |
+| `keyEdge` on `casing` | 3.0 | 9.78 | 8.20 | 8.78 | 8.24 | 8.08 |
+| `focus` on `casing` | 3.0 | 4.18 | 3.51 | 3.33 | 3.13 | 3.06 |
+| `ink` on `paper` | 4.5 | 15.48 | 13.20 | 11.54 | 10.55 | 10.01 |
+| `inkMuted` on `paper` | 4.5 | 8.05 | 7.41 | 7.12 | 6.50 | 6.56 |
+| `stampInk` on `paper` | 4.5 | 8.37 | 7.14 | 6.24 | 5.70 | 5.41 |
+| `control` on `paper` | 4.5 | 6.89 | 6.75 | 6.45 | 5.89 | 5.88 |
+| `focus` on `paper` | 3.0 | 5.20 | 4.43 | 3.87 | 3.54 | 3.36 |
+| `keyLabel` on `key` | 4.5 | 8.65 | 8.65 | 8.65 | 8.65 | 8.65 |
+| `tagText` on `tag` | 4.5 | 10.71 | 10.71 | 10.71 | 10.71 | 10.71 |
+| `crtText` on `crtGlass` | 4.5 | 14.71 | 14.71 | 14.71 | 14.71 | 14.71 |
+| `crtTextMuted` on `crtGlass` | 4.5 | 7.55 | 7.55 | 7.55 | 7.55 | 7.55 |
+| `healthy` on `crtGlass` (text and trace) | 4.5 | 13.27 | 13.27 | 13.27 | 13.27 | 13.27 |
+| `adverse` on `crtGlass` (text and trace) | 4.5 | 10.67 | 10.67 | 10.67 | 10.67 | 10.67 |
+| `flatline` on `crtGlass` (text and trace) | 4.5 | 6.22 | 6.22 | 6.22 | 6.22 | 6.22 |
+| `focus` on `crtGlass` | 3.0 | 3.30 | 3.30 | 3.30 | 3.30 | 3.30 |
+
+Supporting checks, same formula:
+
+- Trace strokes under the decorative layers: `healthy`, `adverse` and `flatline` on `crtSheen #1B201D` are 11.58, 9.31 and 5.43; on `crtGrid #16231C` they are 11.40, 9.17 and 5.34, and `crtText` on `crtGrid` is 12.64. All pass 4.5, so a grid line under CRT text does not lower it below the threshold. `focus` on `crtSheen` is 2.88, so no control is placed in the sheen band.
+- The `key` body against `casing` is 7.46, 6.26, 5.94 and 5.46 (STERILE to DARK), above 3.0 even without `keyEdge`.
+- DIMMING flicker: each low level is componentwise (R, G and B each) at or below its high level, so every interpolated value lies between the two declared levels. The luminance drops are 0.0152 (room), 0.0374 (casing) and 0.0613 (paper). All are below the 0.10 change that WCAG 2.3.1 counts as a flash.
+- Darkening transition: DARK `room`, `casing` and `paper` are componentwise at or below the same token of every other stage, including the DIMMING low levels. Sampling 21 steps of every crossfade into DARK with the DARK text colors gives a worst text ratio of 5.14 and a worst focus ratio of 3.06.
+- Crimson rule carried over: `flatline` (6.22) and `stampInk` (5.41 at worst) pass 4.5, but neither is used for body text under 14 px. Stamps are at least 14 px bold uppercase.
+- Margins: the tightest pairs are `focus` on DARK `casing` (3.06) and on DIMMING low `casing` (3.13). Any change to `casing`, its low level or `focus` must rerun the CI test before merge.
+
+**Code shape.** `apps/frontend/src/theme/stage-color-sets.ts` exports `STAGE_COLOR_SETS: Readonly<Record<DecayStage, StageColorSet>>` (DIMMING carries `low` values for `room`, `casing` and `paper`) and `DECLARED_PAIRS`, the list above as `(stage, level, fg, bg, kind)` entries. `stageTheme(stage)` builds one MUI theme per stage, memoized (four themes). `stageCssVars(stage)` maps the set to `--sc-*` custom properties for SVG and decorations. Components read colors only from the theme or these variables; no ad-hoc hex values.
+
+Verification approach: (1) `theme.contrast.test.ts` iterates `DECLARED_PAIRS` for all four stages and both DIMMING levels, fails below 4.5 for text and below 3.0 for non-text, strokes and focus, and also checks the componentwise-darkening rules and the 21-step transition sampling above (Req 28.8, 28.9); (2) Playwright runs `@axe-core/playwright` with `color-contrast` enabled on the idle (STERILE), flatline (DARK) and recovered (STAINED) states, plus an ADVERSE (DIMMING) state with the flicker held at its low level by a test-only CSS override.
+
+#### 4.3.7 Monitor sound engine (Req 27.28a to 27.33, 28.11 to 28.14)
+
+**Synthesis only (Req 27.29).** Every sound is a Web Audio API `OscillatorNode` through a per-voice `GainNode` envelope into one master `GainNode` and the destination. No audio file, no `<audio>` element, no `AudioWorklet`. The CSP of 9 therefore needs no `media-src` change and no new `script-src` source.
+
+**One AudioContext, created on the first activation input (Req 27.31).** `SoundProvider` registers capture-phase listeners on `window` for `pointerdown`, `keydown` and `touchend`. A `keydown` whose key is only a modifier (`Shift`, `Control`, `Alt`, `Meta`, `CapsLock`, `Fn`) does not count; pointer movement, hover, wheel and scroll are not listened to. Activating the Sound_Toggle is a `pointerdown` or `keydown` and therefore counts. Inside the first qualifying handler the provider creates the `AudioContext` (or reuses it) and calls `resume()`. `activated` becomes true only when `context.state === 'running'`. Browsers do not treat every key (for example `Escape`) as user activation, so if `resume()` leaves the context suspended, the listeners stay attached and the next activation input tries again. After success the listeners are removed. If the context later leaves `running` (an OS audio interruption), `activated` returns to false and the listeners are attached again.
+
+**Discard, never queue.** `engine.play(event)` returns immediately, and nothing is stored, when `enabled` is false or `activated` is false. This applies on the Awakening_Screen too. A flatline observed before activation produces its aria-live announcement and its visible texts but no sound later.
+
+**Sound parameters.**
+
+| Sound | Trigger | Waveform and pitch | Envelope and duration | Voice gain |
+| ----- | ------- | ------------------ | --------------------- | ---------- |
+| Beat beep, normal complex | each `NORMAL` R-peak of the open Room's large trace while EKG_State is STABLE, ADVERSE or RECOVERED (27.28a) | sine 1000 Hz | 5 ms attack, 60 ms hold, 15 ms release (80 ms) | 0.5 |
+| Beat beep, weak beat | each `WEAK` R-peak, same states | sine 800 Hz | same 80 ms | 0.35 |
+| Flatline tone | open Room's EKG_State changes to FLATLINE, or the user opens a Room already in FLATLINE (27.28b, Q3) | sine 1000 Hz, continuous | 20 ms attack, steady, 300 ms release; **4.0 s total** | 0.4 |
+| Alarm | a response with at least one Newly_Observed_Flatline, whatever view is open (27.28c) | triangle 880 Hz | 3 pulses of 150 ms with 100 ms gaps (0.75 s total), 10 ms ramps per pulse | 0.5 |
+
+- **Maximum gain (Req 28.14).** `MAX_OUTPUT_GAIN = 0.2`. The master gain is only ever set to 0 or 0.2, and every voice gain is at most 0.5, so one voice peaks at 0.1 of full scale. Voices never overlap: beeps are suppressed while the alarm or the flatline tone plays, and when one response triggers both, the alarm plays first and the tone starts 250 ms after it ends. Output therefore never exceeds 0.2 of full scale. The UI offers no volume control, only the Sound_Toggle.
+- **Flatline tone length.** 4 s is long enough to read as the familiar sustained bedside cue and short enough not to linger. Because it is longer than 3 s, WCAG 1.4.2 applies; the Sound_Toggle in the fixed header is the stop mechanism (Req 28.12). It plays once per change or opening and never loops.
+- **Beep scheduling.** A 50 ms process timer (in-flight UI work, not persisted state) schedules every beat of `beatTimes` (4.3.5.1) that falls in the next 200 ms, mapping each rhythm-clock time to `context.currentTime`. The scheduler skips while `document.hidden`. Beeps follow the display rhythm whether the trace is animated or static (Req 27.28a, 29.18). FLATLINE and IDLE produce no beeps; mini monitors produce none.
+- **Text equivalents (Req 28.11).** Each beep matches a drawn complex and the state text. The flatline tone matches the visible "NO PULSE" and "FLATLINE RECORDED". The alarm matches one aria-live announcement per response, for example "Alarm: flatline recorded for Ledger patient", made whether sound is on or off.
+
+**Mute within 100 ms (Req 28.13).** On mute, at `t = context.currentTime`: `master.gain.cancelScheduledValues(t)`, `setValueAtTime(master.gain.value, t)`, `linearRampToValueAtTime(0, t + 0.03)`; every started or scheduled source gets `stop(t + 0.04)` and is disconnected on `ended`; the scheduler queue is cleared and the timer stopped. All of this runs on the audio clock, so silence is reached within 40 ms even when main-thread timers are throttled. Unmute ramps the master gain back to 0.2 over 30 ms and replays nothing; beeps resume with the next beat.
+
+**Sound_Toggle (Req 27.30, 28.12).** A `<button type="button" aria-pressed={enabled}>` at the right end of `FacilityHeader`, which is `position: sticky; top: 0` and rendered outside `AwakeningGate`, so it is visible from the first screen. Visible label "MONITOR SOUND" (constant, also the accessible name) with a speaker icon and a lamp that reads "ON" or "OFF". The lamp text is `aria-hidden` because `aria-pressed` exposes the state. It is styled as a secondary key with the stage `focus` ring.
+
+**Persistence (Req 27.32, 27.33).** Key `sanitarium.sound.v1`, values `"on"` and `"off"`. Reads and writes happen only inside effects, in the order `localStorage`, then `sessionStorage` when `localStorage` throws, then memory for the page lifetime. A missing or unrecognized value yields ON. Until the effect has run, the state is the default ON, which plays nothing because no activation input can have occurred yet.
+
+**Testability.** The engine takes an injected `AudioBackend` (create context, create oscillator and gain, current time), so unit and property tests use a fake backend that records node starts, stops and gain automation. The reduced-motion setting is not an input of the engine (Req 28.3).
+
+#### 4.3.8 Decay rendering (Req 27.8 to 27.20, 28.3, 28.7, 28.9, 28.15)
+
+##### 4.3.8.1 Stage scope
+
+`DecayScope` wraps the Room (`deriveDecayStage` of the open Patient) and the Admissions ward (`worstDecayStage` of the three Patient stages). It sets `data-decay-stage`, the `--sc-*` custom properties of 4.3.6 and the memoized stage theme. Surfaces use three classes: `.sc-room`, `.sc-casing` and `.sc-paper`. CRT, key and tag colors do not change with the lighting. The stage text of 4.3.4.1 is a sign plate at the top of the scope, an h2 inside the Room and the ward.
+
+##### 4.3.8.2 Decorations
+
+Each decoration is stylized SVG or a CSS gradient, never a photograph (Req 27.18), with `aria-hidden="true"` and `pointer-events: none` (Req 27.20, 28.15). Placement is structural, so a decoration cannot cover information:
+
+- Room-surface decorations (vignette, wall smears) live on the room layer behind the opaque casings.
+- Casing decorations (vent slats, grime, bezel smears) live in a reserved decor band, a vent strip of 12 px along one edge plus the corners, where no text or control is placed.
+- Paper decorations (stains) live in the 24 px punched left margin and the header band corners of the chart, where no text is placed.
+- Content boxes inside casings and paper have opaque backgrounds, so no decoration renders under text. The contrast rules of 4.3.6 therefore cover every text at every effect level (Req 28.9).
+
+| Stage | Lighting | Decorations |
+| ----- | -------- | ----------- |
+| STERILE | full | vent slats, red badge; nothing else |
+| STAINED | full (Req 27.15) | yellowed `paper`, tea-colored `stain` rings in paper margins and casing corners, plus the visible note "RECORDED HISTORY IS PRESERVED" |
+| DIMMING | lowered (DIMMING set) with flicker | stains, vignette 0.45 |
+| DARK | room black, casings at the DARK floor | stains, `smear` streaks on the room wall and casing bezels, vignette 0.70, toe tag on the Patient card, "FLATLINE RECORDED" stamp on the Patient chart |
+
+Horror items (Req 27.18, 27.19):
+
+- **Toe tag.** A manila tag on the Patient card, shown only while that Patient's EKG_State is FLATLINE. Its text is "FLATLINE RECORDED" in `tagText` on `tag`. The string hole and the string are `aria-hidden` graphics; the tag text stays exposed. The wristband ID tag keeps its place and its text.
+- **Patient-level stamp.** "FLATLINE RECORDED" on the Patient chart header band, only while the EKG_State is FLATLINE.
+- **Finding-chart stamps.** A stamp names only the recorded Failure_Class of that finding: "UNHANDLED SERVER ERROR OBSERVED" (UNEXPECTED_CRASH), "POTENTIAL SECURITY ISSUE" (POTENTIAL_SECURITY_ISSUE), "IMPROPER VALIDATION", "SUSPICIOUS ACCEPTANCE". VALID_REJECTION findings get no stamp.
+- **Stamp style.** Every stamp is text: `stampInk` on `paper`, a 2 px `stampInk` border, at least 14 px bold uppercase, rotated at most 4 degrees, placed in the chart header band and never over another text.
+- **Morgue-drawer frame.** The AutopsyPanel sits inside a steel-drawer frame: a CSS border in `casingTextMuted`, a drawn handle and an empty label plate, all `aria-hidden`. The frame contains no text, and the report inside stays on chart paper.
+
+##### 4.3.8.3 Motion: flicker and darkening
+
+- **DIMMING flicker (Req 27.14, 28.7).** A CSS keyframe animation on the `background-color` of `.sc-room`, `.sc-casing` and `.sc-paper`, period 2 s (0.5 Hz): high level from 0% to 70%, eased to the declared low level at 80%, back to high from 90% to 100%. The animation alternates only between the declared high and low levels; 4.3.6 shows that every interpolated value passes. With reduced motion the scope stays at the high level, without animation.
+- **DARK darkening transition (Req 27.12, 27.13).** `observeFlatlines` (4.3.1) sets `pendingDarkening = { patientId, responseSeq }` when a response holds at least one Newly_Observed_Flatline, the response's Patient is the open Room, the Room's stage before the response was not DARK, and the stage after it is DARK. `DecayScope` consumes the token once: the DARK text colors apply at once, and `room`, `casing` and `paper` crossfade over `2000 ms linear` (inside the 2 s ± 0.5 s tolerance). The transition class is removed on `transitionend`, or after 2500 ms at the latest. Because the token carries the response sequence number, one response darkens the Room exactly once, however many new flatlines it holds. The Admissions ward and Rooms that are not open never receive the token. After a reload every flatline is history, so the Room shows DARK at once. With reduced motion the Room switches to DARK at once, with the same text.
+- All other stage changes (to STERILE, STAINED or DIMMING, and out of DARK) are instant.
+
+#### 4.3.9 Clarity layout (Req 27.21 to 27.27, 27.34 to 27.38)
+
+##### 4.3.9.1 Journey_Step_Bar
+
+`<nav aria-label="Journey">` holding an ordered list of the seven steps. The current step has `aria-current="step"` and a marker, and the bar always shows the visible text from `deriveJourneyStep(...).text`, for example "Step 3 of 7: Crash found" (Req 27.21). Step 3 reads "Finding recorded" for Profile/Update (27.22). Under 600 px the bar collapses to the text line plus seven small markers. On the Admissions ward it shows "Step 1 of 7: Admit" (27.36).
+
+##### 4.3.9.2 Step action panel and summaries
+
+Directly under the bar, the `StepActionPanel` shows the single maroon primary key for `JourneyView.action` and one summary sentence (Req 27.23). Key labels: "START EXAMINATION", "CONTINUE EXAMINATION", "NEW EXAMINATION", "PERFORM AUTOPSY", "APPLY RECOMMENDED TREATMENT", "VERIFY CURE", "RESET PATIENT" (with the existing confirm dialog). While `running`, the key is `aria-disabled="true"`, stays focusable, and "EXAMINATION IN PROGRESS" is shown next to it (27.34). Every other control is a secondary beige key with a `control` edge: Reset Patient on steps 1 to 6, a new Examination on step 7, Autopsy and Verify Cure on other findings, every control on items marked "BEFORE RESET" (27.37), and the Show details toggle. Panels never render a second primary key. The one exception is the BASELINE_FAILED continuation control required in the collapsed results view (27.26), which is a secondary key that triggers the same action.
+
+On the Admissions ward, the step-1 action is the "OPEN ROOM" control on each Patient card (27.36). These are the only maroon keys on the ward, one per card, because each card opens a different Room.
+
+Summary templates. Values in braces come from recorded data and are rendered as text nodes. Every template follows the copy rules: it avoids the banned word, uses "potential" for POTENTIAL_SECURITY_ISSUE and "unhandled server error observed" for UNEXPECTED_CRASH, never calls anything secure, and claims nothing beyond the tested payload.
+
+| Step | Case | Summary sentence |
+| ---- | ---- | ---------------- |
+| 1 | any | "No examination is recorded for this Patient since admission or the last reset." |
+| 2 | BASELINE_FAILED | "The baseline request did not match the expected response, so the examination paused before any adversarial test." |
+| 2 | INTERRUPTED | "The last examination was interrupted with {executed} tests completed and {notExecuted} not executed, and the tested payloads did not reproduce the primary weakness." |
+| 2 | ABORTED_TIMEOUT | "The last examination reached its time limit with {executed} tests completed and {notExecuted} not executed, and the tested payloads did not reproduce the primary weakness." |
+| 2 | COMPLETED, ADVERSE | "The last examination recorded {n} anomalies, and the tested payloads did not reproduce the primary weakness." |
+| 2 | COMPLETED, STABLE | "The last examination recorded no anomalies, and the tested payloads did not reproduce the primary weakness." |
+| 2 | COMPLETED, FLATLINE | "Unhandled server error observed in the last examination, outside the primary weakness." |
+| 3 | primary is UNEXPECTED_CRASH | "Unhandled server error observed: test \"{testName}\" returned status {status}." |
+| 3 | primary is POTENTIAL_SECURITY_ISSUE | "Potential security issue recorded: test \"{testName}\" returned status {status}." |
+| 3 | primary is IMPROPER_VALIDATION or SUSPICIOUS_ACCEPTANCE | "{Improper validation \| Suspicious acceptance} recorded: test \"{testName}\" returned status {status}." |
+| 4 | any | "The autopsy report for test \"{testName}\" is ready and recommends the simulated patch \"{treatmentTitle}\"." |
+| 5 | any | "The simulated patch \"{treatmentTitle}\" is applied and resolves only this weakness: {resolves}." |
+| 6 | latest attempt FAIL | "The latest Verify Cure attempt failed {failed} of {total} assertions for the tested payload." |
+| 6 | residual row | "The latest Verify Cure attempt passed, but newer telemetry is recorded, so verify the tested payload again." |
+| 7 | any | "Verify Cure passed for the tested payload; findings not covered by this treatment stay as recorded." |
+
+`{resolves}` is `TreatmentView.resolves`, the server text that names the single weakness. `{n}`, `{executed}`, `{notExecuted}`, `{failed}` and `{total}` are recorded counts and use tabular numerals. Singular forms ("1 anomaly", "1 test") are chosen by count.
+
+##### 4.3.9.3 Grouped results view (Req 27.24a, 27.24b, 27.25, 27.26)
+
+`ResultsOverview` presents the latest Examination as one view, top to bottom:
+
+1. **Collapsed label line, always visible (27.26).** The generation source label ("AI GENERATED" or "DETERMINISTIC FALLBACK", with the fallback reason category), one `labelForExecutionMode` label for each distinct recorded Execution_Mode among the baseline and results, the Examination status notice of Req 7.8 or 38.18 where it applies ("EXAMINATION INTERRUPTED" or "EXAMINATION ABORTED: TIME LIMIT EXCEEDED" with counts), "BASELINE_FAILED" with the secondary "CONTINUE EXAMINATION" key when that is the status, "{n} NOT EXECUTED" when the count is above zero, and "BEFORE RESET" when the Examination's epoch is below the current one.
+2. **Primary finding, full chart on paper (27.24a).** Header band with the finding-chart stamp, then test name, category, source label, expected outcome, status, latency, Execution_Mode label, class chip (CRT readout, icon plus text plus color), payload, and response body and stack excerpts (escaped `<pre>`), plus the Autopsy entry. When no primary finding exists, no chart is drawn and the view states "The tested payloads did not reproduce the primary weakness." (27.24b).
+3. **Short cards** for every other finding whose class is not VALID_REJECTION: class chip, test name, status and, where Req 17.1 or 18.11 holds (an AutopsyReport exists for the primary finding, or a Verification_Attempt has been recorded for it), "NOT COVERED BY THIS TREATMENT". Their Autopsy and Verify Cure controls are secondary keys.
+4. **Folded VALID_REJECTION line.** The executed VALID_REJECTION results, Baseline_Test excluded, folded into one line, "{n} tests rejected correctly" ("1 test rejected correctly"), with an expand toggle (`aria-expanded`). The line is omitted when the count is zero.
+5. **"Show details"** (`<button aria-expanded aria-controls>`), keyboard operable (27.25). It reveals the full `ExecutionResultsView` and `FindingsList` of 4.3.3: every result row with test, category, source, expected outcome, status, Failure_Class chip, latency and Execution_Mode label, plus "NOT EXECUTED" rows and "BEFORE RESET" markers. Under 600 px the rows become stacked cards.
+
+##### 4.3.9.4 Status_Area (Req 27.27, 28.10)
+
+A CRT strip directly under the fixed header: `<section aria-label="Facility status">` with a visible list of every active mandatory notice. Each notice has a severity label as text ("NOTICE", "WARNING" or "ERROR"), an icon, a role color (`crtText`, `adverse` or `flatline` on `crtGlass`), its full text, and an optional secondary retry key. The strip grows in height to fit all active notices at once. It never scrolls, truncates or collapses, which also holds at 360 px. Notices are keyed by kind (storage fallback "Session will not survive a reload", "Your previous session expired", capacity with the retry time, execution quota, request rate, Examination status with counts, polling stopped, the already-initial reset notice of Req 19.7). A new notice of the same kind replaces the old one instead of stacking.
+
+The Status_Area also holds the page's only live region, a visually hidden `<div aria-live="polite" aria-atomic="true">`. A small announcer queue writes EKG_State changes, Decay_Stage changes, the alarm text and each new mandatory notice into it, one message at a time. The visible notices carry no `role="alert"` or `role="status"` (MUI `Alert` gets an explicit neutral role), so exactly one live region exists (Req 28.10).
+
+#### 4.3.10 Cut line for A-15 (Req 36.9, 27.3)
+
+Under the "elaborate animation" item, these may be reduced to static versions: the pen trace (to the static trace of Req 29.18), the DIMMING flicker (to the high level), the DARK darkening transition (to an instant change), the "NO PULSE" glow, and the stains, smears, vignette, morgue-drawer frame and toe-tag graphics (to flat CSS shapes). The toe tag and stamp **texts** stay. The Watcher may become a static eye and the forensic whispers a findings summary line; neither is removed. These are never cut: `deriveDecayStage`, `worstDecayStage` and the stage texts; the Stage_Color_Sets and their CI contrast test; the EKG_State texts, "NO PULSE" and "LEADS NOT CONNECTED"; the Journey_Step_Bar, the step action panel and the summaries; the result grouping and "Show details"; the Status_Area and its live region; and the sound accessibility rules (text equivalents, Sound_Toggle, mute within 100 ms, fixed maximum gain, no sound before activation).
 
 ---
 
@@ -1842,6 +2171,36 @@ For any set of resolved A and AAAA addresses that includes at least one loopback
 For any request and response, only allowlisted header names are sent (never the Session_Token), a 3xx response never triggers a second request, and bodies and durations beyond the configured limits are cut.
 **Validates: Requirements 13.9, 13.11, 13.13**
 
+### A-15 properties (user decision 2026-11-22)
+
+The user approved Properties 42 and 43 on 2026-11-22; they are numbered properties and each is exactly one test. Properties 44 and 45 were NOT ADOPTED; they stay below for reference, are not implemented as property tests, and their behavior is covered by example tests. Properties 1 to 41 are unchanged. The A-15 prework reflection merged 27.8, 27.9, 27.10, 27.17a and 27.34 into Property 42; 27.22, 27.34, 27.35 and 27.38 into Property 43; 27.28a, 27.28c, 27.31, 28.13 and 28.14 into Property 44; and 29.4 and 29.12 to 29.16 into Property 45. The result grouping (27.24a, 27.24b), the contrast pairs (27.1, 28.8, 28.9) and the remaining A-15 criteria are covered by example and table tests in the [Testing Strategy](#testing).
+
+### Property 42 (APPROVED 2026-11-22): The Decay_Stage derives only from recorded data and the ward shows the worst Patient stage
+
+For any recorded Patient data (Examinations of any status including RUNNING, ExecutionResults, findings, Verification_Attempts, Treatment_State and reset epochs), `deriveDecayStage(deriveEkgState(latest terminal Examination))` equals the 4.3.4.1 mapping of that EKG_State. It returns the same stage for equal recorded data, adding a RUNNING latest Examination does not change it, and a reset newer than every result gives STERILE. For any three stages, `worstDecayStage` returns the most decayed one in the order STERILE, STAINED, DIMMING, DARK, whatever the input order.
+**Validates: Requirements 27.8, 27.9, 27.10, 27.17a, 27.34**
+
+### Property 43 (APPROVED 2026-11-22): The journey step is a function of recorded data and follows the table order
+
+For any `JourneyInput`, `deriveJourneyStep` returns the step of the first row of the 4.3.4.2 table, checked from row 7 down to row 1, whose condition holds, or the residual row when none holds. The row condition of the returned step holds and no higher row's condition holds. The step-3 label depends only on `primaryIsCrash`. `actionDisabled` equals `running`, and `running` changes nothing else. Equal inputs give equal views, and an input left unchanged by a NOT_COVERED Verify Cure response or a no-op reset gives the same step.
+**Validates: Requirements 27.21, 27.22, 27.34, 27.35, 27.38**
+
+### Property 44 (NOT ADOPTED, user decision 2026-11-22, covered by example tests): The sound controller discards events before activation, never exceeds the maximum gain, and mutes within 100 ms
+
+For any sequence of sound events (beats, flatline changes, responses with and without unseen flatline result ids), activation and non-activation inputs, Sound_Toggle changes and clock advances, run against a fake audio backend:
+
+- No source starts before the first activation input that leaves the context running, and no event from before activation plays later.
+- The master gain only takes the values 0 and `MAX_OUTPUT_GAIN`, every voice gain is at most 0.5, and no two voices overlap.
+- After a mute at time `t`, the master gain reaches 0 and every started or scheduled source is stopped by `t + 0.1 s`.
+- While sound is ON and activated, the number of alarms equals the number of responses holding at least one unseen flatline result id. The number of alarm announcements equals that count whether sound is on or off.
+
+**Validates: Requirements 27.28a, 27.28c, 27.31, 28.13, 28.14**
+
+### Property 45 (NOT ADOPTED, user decision 2026-11-22, covered by example tests): The bedside EKG beat strip is built only from recorded results
+
+For any EKG reading, `buildBeatStrip` is deterministic, and its non-PAUSE slots map one to one and in order onto the recorded waveform points: 2xx to NORMAL, 4xx to WEAK, others to FLAT. IDLE gives no slots. STABLE and RECOVERED give 1000 ms slots. ADVERSE gives a mean slot of 545.45 ms, with a PAUSE exactly after each anomalous point. FLATLINE gives no NORMAL or WEAK slot. RECOVERED gives a non-empty history strip exactly when a flatline result is recorded.
+**Validates: Requirements 29.4, 29.12, 29.13, 29.14, 29.15, 29.16**
+
 ---
 
 ## Error Handling
@@ -1878,7 +2237,7 @@ A global exception filter maps errors to the envelope in 4.1, strips internals, 
 
 | Layer         | Tooling                                                                                                                       | Scope                                                                                                                                                                                                                             |
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Unit          | Jest                                                                                                                          | Classifier rules, Outcome_Rules, SimEngine rules, Redactor, prompt builder, Zod schemas, env schema, label map, `overallVerdict`, `deriveEkgState`, Awakening reducer, polling controller, Fallback_Generator, Egress_Guard (P1)  |
+| Unit          | Jest                                                                                                                          | Classifier rules, Outcome_Rules, SimEngine rules, Redactor, prompt builder, Zod schemas, env schema, label map, `overallVerdict`, `deriveEkgState`, `deriveDecayStage`, `worstDecayStage`, `deriveJourneyStep`, `buildBeatStrip`, sound engine (fake backend), Awakening reducer, polling controller, Fallback_Generator, Egress_Guard (P1)  |
 | Property      | fast-check inside Jest (at least 100 runs per property, `numRuns: 100`, seed and counterexample printed on failure, Req 32.7) | Properties 1 to 41                                                                                                                                                                                                                |
 | Integration   | Jest + Supertest + real PostgreSQL                                                                                            | Session create and resume, concurrency, admission, Examination end to end with fake Gemini, Autopsy fallback, treatment, reset, Verify Cure, leases, counters with simulated restart, cleanup, CORS, limit responses and metadata |
 | End to end    | Playwright against the local stack                                                                                            | Full journey, valid request after treatment, accessibility scans                                                                                                                                                                  |
@@ -1903,6 +2262,7 @@ Local stack only for the full journey (backend with no `GEMINI_API_KEY`, so the 
 - Lease drills: Examination exceeding the cap (fake slow executor) is aborted and released; renewing lease survives past TTL; non-renewed lease reclaimed after TTL; former owner cannot renew (Req 32.10).
 - Restart drill: running Examination plus restart gives `INTERRUPTED` after TTL; counters and leases persist; the overall window resets (Req 32.11).
 - Static export build gate (task 1) and a post-build check that `out/` contains no `NEXT_PUBLIC_` secret-looking strings.
+- A-15 examples (4.3.4 to 4.3.10): the `theme.contrast.test.ts` pair table, componentwise-darkening and transition sampling checks; a seed-registry test that `PRIMARY_UNTREATED_IS_CRASH` matches the seed rule; a table test of toe tag and stamp text per EKG_State and Failure_Class; a static check that summary templates and stage texts contain no banned word, use the required phrases, and never say "secure"; grouping tests for the folded count (Baseline_Test excluded, omitted at zero) and the no-primary statement; darkening token cases (open Room, other Room, ward, two new flatlines in one response, reload); Sound_Toggle storage order and the unrecognized-value fallback to ON; a DOM check for exactly one `aria-live` region and no `role="alert"`; a build check that `out/` contains no audio files; Playwright axe runs on STERILE, STAINED, DIMMING (low level) and DARK. Properties 42 and 43 (approved 2026-11-22) are in the property layer; Properties 44 and 45 were not adopted and their behavior is covered by example tests of the sound controller and `buildBeatStrip`.
 
 ### 8.5 CI gates
 
@@ -2063,7 +2423,7 @@ No decisions remain open. The three decisions that were open in the draft are re
 
 ## 16. Requirement amendments (approved) <a id="amendments"></a>
 
-The user approved these amendments and they are applied to `requirements.md`. Each item names the change that makes the requirements consistent with this design. Rows C-1 to C-3 are the Task 0.10 clean-ups, also approved by the user and applied in `requirements.md` by that task. Row C-4 was approved by the user on 2026-11-19 and applied in `requirements.md` (Req 20.5, Appendix B item 12). Row C-5 was approved by the user on 2026-11-19 and applied in `requirements.md` (Appendix B D-7, item 13) and design 3.2.4.
+The user approved these amendments and they are applied to `requirements.md`. Each item names the change that makes the requirements consistent with this design. Rows C-1 to C-3 are the Task 0.10 clean-ups, also approved by the user and applied in `requirements.md` by that task. Row C-4 was approved by the user on 2026-11-19 and applied in `requirements.md` (Req 20.5, Appendix B item 12). Row C-5 was approved by the user on 2026-11-19 and applied in `requirements.md` (Appendix B D-7, item 13) and design 3.2.4. Row A-15 was approved by the user on 2026-11-22 and applied in `requirements.md` (Appendix B item 14); this design applies it in 4.3.1 and 4.3.3 to 4.3.10 and adds Properties 42 and 43 (approved by the user on 2026-11-22); Properties 44 and 45 were not adopted.
 
 | ID   | Requirement                                   | Previous text (summary)                                                                       | Change                                                                                                                                                                                                             | Reason                                                            | Status  |
 | ---- | --------------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- | ------- |
@@ -2086,3 +2446,4 @@ The user approved these amendments and they are applied to `requirements.md`. Ea
 | C-3  | 7.13, 25.8                                    | `clientRequestId` idempotency                                                                 | A repeated `clientRequestId` returns 200 for a terminal Examination or 202 while it is RUNNING, and never creates a second Examination                                                                             | Task 0.10 clean-up                                                | Applied |
 | C-4  | 20.5                                          | Allowed error statuses 400, 401, 404, 409, 413, 429, 503                                      | Add 500 for an unexpected internal error only, with the standard envelope: code `INTERNAL_ERROR`, generic message, `requestId`, no stack, SQL, payload or internals                                                | Error Handling maps an unexpected pipeline exception to 500 (38.10) | Applied |
 | C-5  | Appendix B D-7, design 3.2.4 | Manual run from a developer machine is the documented recovery path | Recovery is the Neon SQL Editor (delete the unfinished `_prisma_migrations` row or mark it rolled back), or fix forward with a new migration pushed to `main`; local runs are not possible | The development network blocks port 5432 (task 0.4 failure drill) | Applied |
+| A-15 | 27.1, 27.2, 27.6 to 27.38, 28.3, 28.5, 28.7 to 28.15, 29.4, 29.11 to 29.18, 35.6, 36.1, 36.9, Glossary (Appendix B item 14, including (h) and Q1 to Q7) | Fixed dark palette with `accent` and `grid` tokens; EKG sweep; no decay, journey bar or sound | Decaying clinic in the style of a 1980s beige terminal: four Stage_Color_Sets with every pair declared and computed (4.3.6; shared focus `#2F5FD0`; state roles only on CRT glass); pure `deriveDecayStage`, `worstDecayStage` and `deriveJourneyStep` in contracts with the 7-to-1 decision table and a residual row (4.3.4.1, 4.3.4.2); `PRIMARY_UNTREATED_IS_CRASH` (Profile/Update reads "Finding recorded"); bedside EKG beat strip, pen trace with erase gap, fixed display rhythms, "NO PULSE", history strip, "LEADS NOT CONNECTED" (4.3.5.1); Web Audio sound with activation gating, discard-not-queue, beep 1000 Hz 80 ms, 4 s flatline tone, 3-pulse alarm, master gain 0.2, mute within 40 ms, persisted Sound_Toggle `sanitarium.sound.v1` (4.3.7); decay scopes, structural decoration bands, 0.5 Hz flicker, one 2 s darkening per response (4.3.8); Journey_Step_Bar, one primary key with summary templates, grouped results, Status_Area holding the single live region (4.3.9); A-15 cut line (4.3.10); Properties 42 and 43 approved 2026-11-22, Properties 44 and 45 not adopted | User-approved visual direction, journey clarity and monitor sound | Applied in requirements; design updated 2026-11-22; Properties 42 and 43 approved, 44 and 45 not adopted |

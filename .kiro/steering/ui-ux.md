@@ -4,51 +4,80 @@ inclusion: always
 
 # UI/UX rules
 
+Source: requirements.md Appendix B item 14 (A-15, approved 2026-11-22) and design 4.3.4 to 4.3.10. Where this file differs, those win.
+
 ## Visual direction
 
-A fictional medical research facility: clinical panels, monitors, patient charts. Not a generic cyberpunk dashboard. Animated SVG with Framer Motion (use `LazyMotion` with `domAnimation`) or CSS.
+A clean hospital that decays, styled as a 1980s hospital terminal: beige plastic casings, inset dark CRT screens for EKG and telemetry, maroon keys for primary actions, off-white chart paper with dark ink. Not a generic cyberpunk dashboard. Animated SVG with Framer Motion (`LazyMotion` with `domAnimation`) or CSS.
 
-## Hospital details
+- Monospace tabular numerals (`font-variant-numeric: tabular-nums`) for latency, status codes, counts and display rhythms.
+- Patient cards are clipboard charts with a wristband ID tag (text: Patient name and short id).
+- Ward signs (for example "WARD C, ADMISSIONS") are casing sign plates in `casingText`, as h1 to h3.
+- Primary action: one maroon `key` per panel. Every other control is a secondary beige key with a `control` edge.
+- New example copy must not use the word "real".
 
-Approved 2026-11-21.
+## Stage_Color_Sets (design 4.3.6; theme or `--sc-*` vars only, no ad-hoc hex)
 
-- Monitor-style monospace numerals with tabular figures (`font-variant-numeric: tabular-nums`) for latency, status codes, counts and vitals.
-- A faint EKG grid behind panels, using token `grid`. Static, no animation.
-- Patient cards look like clipboard charts. Each card has a wristband-style ID tag with the Patient name and short id. The tag is text, not an image.
-- Section headings look like ward signs, for example "WARD C, ADMISSIONS", in `accent`. Ward sign text uses heading elements (h1 to h3) so screen readers announce it.
-- Teal `accent` never conveys state. State still uses icon plus text plus color.
-- These details are atmosphere. They follow the cut line and may be simplified under "Elaborate animation" pressure, but never at the cost of accessibility or honest labels.
-- New example copy for these details must not use the word "real".
+One color set per Decay_Stage, defined in `apps/frontend/src/theme/stage-color-sets.ts`. Key values:
 
-## Tokens (use the theme, no ad-hoc hex values)
+| Token | STERILE | STAINED | DIMMING (high / low) | DARK |
+| --- | --- | --- | --- | --- |
+| `room` (no text, no control) | `#D7DAD2` | `#D4CDB8` | `#3A3730` / `#2C2A25` | `#070707` |
+| `casing` | `#E4DCC8` | `#D8CAA2` | `#CFC5AC` / `#C9BFA6` | `#C8BDA2` |
+| `paper` | `#F7F4EA` | `#EFE2BC` | `#DDD4BD` / `#D4CBB4` | `#CFC6AE` |
 
-| Token     | Value     | Use                      |
-| --------- | --------- | ------------------------ |
-| bg        | `#07080A` | page background          |
-| panel     | `#0D1015` | clinical panels          |
-| healthy   | `#00F5A0` | healthy, primary actions |
-| adverse   | `#FFB020` | warnings                 |
-| flatline  | `#FF1E42` | crash, errors            |
-| text      | `#E6EDF3` | primary text             |
-| textMuted | `#9BA7B4` | secondary text           |
-| border    | `#1E2530` | dividers                 |
-| onHealthy | `#07080A` | text on green buttons    |
-| accent | `#2EC4D6` | cold clinical teal (hue 186): headings, ward signs, chart labels, decorative frames only, never a state (9.5:1 on bg, 9.1:1 on panel) |
-| grid | `#14201C` | EKG grid lines behind panels, decorative only (1.2:1 on bg, 1.1:1 on panel; exempt from the 3:1 non-text rule) |
+Shared in all stages: `casingText #2B2620`, `ink #1C1A2B`, `stampInk #8E1520`, `key #7A1F2B` / `keyLabel #F5EBDD`, `tag #E6D3A0` / `tagText #2A2112`, `crtGlass #0C120F`, `crtText #D3E8DA`, `crtTextMuted #8FAA9A`, `focus #2F5FD0`. State roles: `healthy #3DF59A`, `adverse #FFB43A`, `flatline #FF5A66`.
 
-Contrast: text 4.5:1, large text 3:1, non-text and waveform strokes 3:1. Crimson is close to the limit (about 5:1 on bg or panel). Do not use it for body text under 14 px and never on a lighter surface. A CI contrast test checks declared foreground, background and size pairs.
+- Text and controls sit only on `casing`, `paper`, `crtGlass`, `key` or `tag`. Never on `room`.
+- State role colors (`healthy`, `adverse`, `flatline`) appear only on `crtGlass`: traces, CRT text, class chips (CRT readouts), the Verify Cure PASS/FAIL readout, Status_Area severity labels. Never on casing, paper, keys, frames or decorations.
+- Decorative colors (grime, vent shadow, badge, stain, smear, `crtGrid`, sheen, vignette) are never under text or a control and never the only means or the color of a state.
+- Contrast: text 4.5:1, non-text, waveform strokes and focus 3:1. Every declared pair in all four stages and both DIMMING levels is checked in CI (`theme.contrast.test.ts`), plus componentwise darkening and 21-step crossfade sampling into DARK. Tightest margin: `focus` on DARK `casing` (3.06). Any change to `casing` or `focus` reruns the test.
+- `flatline` and `stampInk` are never body text under 14 px. Stamps are at least 14 px bold uppercase.
 
-`accent` is hue 186 against hue 159 for `healthy`, so the two read as different colors. It never means healthy, adverse or flatline; those three tokens keep that job. `grid` carries no information, so the 3:1 non-text rule does not apply to it. It must not lower text contrast: text sits on `panel`, and the grid stays behind or outside text areas, or below 0.5 opacity where it passes under text.
+## Decay stages (design 4.3.4.1, 4.3.8)
+
+- `deriveDecayStage` and `worstDecayStage` (contracts, pure) use only `deriveEkgState` of the latest terminal Examination: IDLE and STABLE (incl. BASELINE_FAILED) STERILE, RECOVERED STAINED, ADVERSE DIMMING, FLATLINE DARK. While RUNNING, the stage comes from the latest terminal Examination ("EXAMINATION IN PROGRESS", primary key disabled).
+- The Admissions ward shows the most decayed Patient stage. The stage is always visible text ("ROOM CONDITION: DARK", "WARD CONDITION: ..."); STAINED adds "RECORDED HISTORY IS PRESERVED".
+- STERILE: full light. STAINED: full light, yellowed paper, stains. DIMMING: lowered light, 0.5 Hz flicker only between declared levels, vignette 0.45. DARK: black room, smears, vignette 0.70.
+- DARK darkening: a 2 s crossfade once per response that moves the open Room to DARK with at least one Newly_Observed_Flatline. Never on the ward or a Room that is not open. All other stage changes are instant.
+- Effective reset: STERILE plus the "history was preserved" text. No-op reset: no change, already-initial notice.
+
+## Gore rules
+
+- Stylized, non-photographic only: smears, stains, morgue-drawer Autopsy frame, toe tag, red-ink stamps.
+- Shown only when it matches the recorded state. Toe tag and Patient stamp "FLATLINE RECORDED" only while EKG_State is FLATLINE. Finding-chart stamps name only the recorded Failure_Class ("UNHANDLED SERVER ERROR OBSERVED", "POTENTIAL SECURITY ISSUE", "IMPROPER VALIDATION", "SUSPICIOUS ACCEPTANCE"); VALID_REJECTION gets none.
+- Decorations are `aria-hidden="true"`, `pointer-events: none`, placed in reserved bands (room layer, 12 px vent strip, paper margins). They never cover text or controls. Tag and stamp texts stay exposed.
+
+## Clarity layout (design 4.3.9)
+
+- Journey_Step_Bar: `<nav aria-label="Journey">`, seven steps, `aria-current="step"`, visible text such as "Step 3 of 7: Crash found" (Profile/Update reads "Finding recorded"). Step from `deriveJourneyStep` (contracts, pure, rows 7 down to 1). The ward shows "Step 1 of 7: Admit". A NOT_COVERED Verify Cure does not change the step.
+- Step action panel: one primary key plus one summary sentence from the design templates.
+- Grouped results: always-visible label line (source, Execution_Mode labels, status notices, BASELINE_FAILED with continue key, NOT EXECUTED count, BEFORE RESET); the primary finding as a full chart (or "The tested payloads did not reproduce the primary weakness."); short cards for other findings; folded "{n} tests rejected correctly" (Baseline_Test excluded, omitted at zero); "Show details" reveals every required column.
+- Status_Area: CRT strip under the sticky header listing every active mandatory notice in full (severity text, icon, role color). Never scrolls, truncates or collapses. A new notice of the same kind replaces the old one.
 
 ## Accessibility
 
 - Never color alone. Class chips and PASS/FAIL use icon plus text plus color.
-- Everything is keyboard operable. Visible focus ring: 2 px `#00F5A0`, 2 px offset. Dialogs trap focus.
-- EKG and Watcher: `role="img"` with an `aria-label` stating the Patient state (for example "Ledger patient: flatline recorded").
-- Exactly one `aria-live="polite"` region for state changes.
-- `prefers-reduced-motion`: replace the EKG sweep, pulse and Watcher tracking with static versions. The text states stay.
-- Nothing flashes above 1 Hz (crimson pulse also at most 1 Hz). Avoid animation faster than 1 Hz during waits. This design rule is stricter than the Req 28.6 ceiling of three flashes per second.
-- Responsive from 360 px to 1920 px. Primary content never scrolls horizontally. Use `minmax(0,1fr)` grids. Tables become stacked cards under 600 px.
+- Everything is keyboard operable. Focus ring 2 px `#2F5FD0`, 2 px offset, in every stage. Dialogs trap focus.
+- EKG and Watcher: `role="img"` with an `aria-label` stating the Patient state (for example "Ledger patient: flatline recorded"; IDLE adds "leads not connected").
+- Exactly one `aria-live="polite"` region, inside the Status_Area. It announces EKG_State and Decay_Stage changes, alarms and new notices. No `role="alert"` or `role="status"` elsewhere.
+- `prefers-reduced-motion`: pen trace, flicker, darkening, glows and Watcher tracking become static. Text states, stage and sound stay.
+- Nothing flashes above 1 Hz. Stricter than the Req 28.6 ceiling of three flashes per second.
+- Responsive from 360 px to 1920 px. No horizontal scroll of primary content. `minmax(0,1fr)` grids. Tables become stacked cards under 600 px.
+
+## Bedside EKG (design 4.3.5.1)
+
+- Pen trace on CRT glass: drawn in a loop with an erase gap ahead of the pen. Beats come only from recorded results: 2xx NORMAL complex, 4xx WEAK, others FLAT.
+- Fixed display rhythms: IDLE no trace, "LEADS NOT CONNECTED"; STABLE and RECOVERED 60/min; ADVERSE 110/min irregular with a pause after each anomaly; FLATLINE flat, "NO PULSE". RECOVERED adds a history strip "PRIOR FLATLINE (RECORDED)".
+- Rate numerals describe the display rhythm, never a measured vital, and carry the "atmosphere" tag.
+
+## Sound (design 4.3.7)
+
+- ON by default. Synthesized with Web Audio only, no audio files.
+- Sound_Toggle "MONITOR SOUND" (`aria-pressed`) in the sticky header, visible from the first screen. Persisted as `sanitarium.sound.v1` (localStorage, sessionStorage, memory); missing or unknown value means ON.
+- Activation gating: nothing plays before the first qualifying `pointerdown`, `keydown` (not a modifier key) or `touchend` leaves the AudioContext running. Earlier events are discarded, never queued, including on the Awakening screen.
+- Beeps follow the display rhythm; flatline tone 4 s once per change or opening; alarm once per response with a Newly_Observed_Flatline. Every sound has a text equivalent; the alarm announcement is made whether sound is on or off.
+- Master gain only 0 or 0.2 (max gain 0.2), no volume control, voices never overlap. Mute reaches silence within 100 ms.
 
 ## Telemetry fidelity
 
@@ -58,13 +87,12 @@ Conditions are evaluated in this order (design 4.3.4):
 
 | Order | State | Text |
 | --- | --- | --- |
-| 1 | IDLE | "NO TELEMETRY RECORDED" (no ExecutionResults; no waveform activity, no fake motion). Reset newer than all results: "RESET, NO NEW TELEMETRY" |
+| 1 | IDLE | "NO TELEMETRY RECORDED" (no ExecutionResults; no trace, "LEADS NOT CONNECTED"). Reset newer than all results: "RESET, NO NEW TELEMETRY" |
 | 2 | RECOVERED | "CURE VERIFIED FOR THE TESTED PAYLOAD" (latest verification after the latest flatline is PASS) |
 | 3 | FLATLINE | "FLATLINE RECORDED" |
 | 4 | ADVERSE | "ANOMALIES RECORDED" |
 | 5 | STABLE | "NO ANOMALIES IN LAST EXAMINATION" |
 
-- Waveform points come from the ordered recorded results (2xx pulse, 4xx small notch, 5xx flat line).
 - Whispers are templates over recorded findings, tagged "from findings". Ambient text is tagged "atmosphere" or decorative.
 - No polling after a terminal response. Poll `GET /examinations/:id` only while an observed Examination is RUNNING (after a 202, a timeout of the 105 s request, a dropped connection or a reload): every 1.5 s, exponential backoff and capacity notice on 429/503, stop at a terminal status or after 150 s. No SSE or WebSockets.
 
@@ -114,6 +142,6 @@ Interrupted and aborted notices show completed and not-executed counts, keep res
 
 1. Watcher: may become a static eye. Never removed.
 2. Forensic whispers: may become a simple findings summary line. Never removed.
-3. Elaborate animation: may be dropped.
+3. Elaborate animation: may be reduced to static versions: the pen trace (static trace), DIMMING flicker (high level), DARK darkening (instant), "NO PULSE" glow, and the stain, smear, vignette, morgue-drawer and toe-tag graphics (flat CSS shapes). Toe tag and stamp texts stay.
 
-Accessibility, honest labels and the full journey are never cut.
+Never cut: accessibility, honest labels, the full journey, `deriveDecayStage`, `worstDecayStage` and stage texts, the Stage_Color_Sets and their CI contrast test, EKG_State texts, "NO PULSE" and "LEADS NOT CONNECTED", the Journey_Step_Bar, step action panel and summaries, result grouping and "Show details", the Status_Area and its live region, and the sound accessibility rules (text equivalents, Sound_Toggle, mute within 100 ms, max gain 0.2, no sound before activation).
