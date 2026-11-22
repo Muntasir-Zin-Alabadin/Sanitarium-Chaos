@@ -630,7 +630,7 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
     - _Requirements: 27.8, 27.9, 27.10, 27.11, 27.15, 27.17a, 27.34_
     - _Design: 4.3.4.1_
 
-  - [~] 5.25 Write property test for Property 42: The Decay_Stage derives only from recorded data and the ward shows the worst Patient stage
+  - [x] 5.25 Write property test for Property 42: The Decay_Stage derives only from recorded data and the ward shows the worst Patient stage
     - **Property 42: The Decay_Stage derives only from recorded data and the ward shows the worst Patient stage**
     - File `packages/contracts/src/decay.property.test.ts`; reuse the recorded-data generators of the Property 33 test.
     - **Validates: Requirements 27.8, 27.9, 27.10, 27.17a, 27.34**

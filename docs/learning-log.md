@@ -325,3 +325,7 @@ Concepts learned while building Sanitarium Chaos. Newest at the bottom. Add an e
 ## 2026-11-29: Stage_Color_Sets (5.22)
 
 **Crossfade contrast.** When a background fades between two colors while the text color stays fixed, the worst contrast is at whichever end is closest to the text's luminance. Here every stage gets lighter than DARK, so the worst point of each crossfade into DARK is DARK itself (5.36), and the test samples 21 steps to prove there is no worse midpoint. Pinning every computed ratio to the design table in the test keeps the documented numbers from drifting away from the hex values.
+
+## 2026-11-22: tasks 5.24 and 5.25
+
+**The room's condition is a lookup on the EKG state.** `deriveDecayStage` maps IDLE and STABLE to STERILE, RECOVERED to STAINED, ADVERSE to DIMMING and FLATLINE to DARK, and reads nothing else, so it can only show what was recorded. The ward takes the worst of the three Patient stages. Property 42 reuses the Property 33 input generators (moved to `ekg.fixture.ts`) and checks that a RUNNING Examination or a newer reset cannot change the stage the wrong way.
