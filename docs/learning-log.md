@@ -413,3 +413,7 @@ Concepts learned while building Sanitarium Chaos. Newest at the bottom. Add an e
 ## 2026-11-22: task 4.4 (prompt builder)
 
 **Data cannot close its own tag.** `buildPrompt` takes only `Sanitized<JsonObject>` and puts it as JSON inside `<untrusted_data>`. `<` and `>` are written as the JSON escapes `\u003c` and `\u003e`, so a payload holding `</untrusted_data>` stays text and the tag closes only once. Over 24 KB, the largest string is cut first to a prefix plus `…[TRUNCATED: n bytes omitted]`, and the cut prefix is redacted again because a cut can complete a pattern (a phone number whose next digit was dropped). A literal marker already in the data is rewritten with ASCII dots, so the marker means a cut happened.
+
+## 2026-11-22: task 4.5 (Property 27)
+
+**Ask the builder twice.** The test plants secrets in random Patient inputs of any size (multi-byte text, `</untrusted_data>`, a literal marker, large number arrays), builds the prompt under a random limit between 1500 bytes and 24 KB, and checks the instruction, the single tag pair, that no planted secret or unredacted payload appears, and that every string in the data is already redacted. To know whether a cut was due, it builds the same input again with no limit: the prompt is truncated, and shows the marker and `_truncated`, exactly when that uncut prompt is over the limit. A counter fails the test if fewer than 10 runs reach the cut path. No bug was found.

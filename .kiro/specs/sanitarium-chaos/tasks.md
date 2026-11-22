@@ -791,7 +791,7 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
     - _Requirements: 8.1, 10.7, 10.9, 16.2, 16.3, 16.4_
     - _Design: 3.7.2_
 
-  - [~] 4.5 Write property test for Property 27: Prompts contain only sanitized data and stay within the size limit
+  - [x] 4.5 Write property test for Property 27: Prompts contain only sanitized data and stay within the size limit
     - **Property 27: Prompts contain only sanitized data and stay within the size limit**
     - **Validates: Requirements 8.1, 10.7, 16.4**
 
