@@ -14,14 +14,12 @@ import { Test, type TestingModule } from '@nestjs/testing';
 import type { DestinationStream } from 'pino';
 import { AppModule } from '../../src/app.module';
 import type { AppConfig } from '../../src/config/app-config';
+import { GEMINI_GATEWAY } from '../../src/gemini/gemini-gateway.port';
 import { configureApp, NEST_APP_OPTIONS } from '../../src/http/configure-app';
 import { createTestConfig } from './test-config';
 
-/**
- * Placeholder DI token for the GeminiGateway port. Task 4.6 adds the port and its
- * token in src/; replace this export with a re-export of that token then.
- */
-export const GEMINI_GATEWAY: InjectionToken = Symbol.for('sanitarium.GeminiGateway');
+/** DI token of the GeminiGateway port (src/gemini/gemini-gateway.port.ts). */
+export { GEMINI_GATEWAY };
 
 export interface ProviderOverride {
   readonly token: InjectionToken;

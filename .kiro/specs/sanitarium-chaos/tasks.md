@@ -795,7 +795,7 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
     - **Property 27: Prompts contain only sanitized data and stay within the size limit**
     - **Validates: Requirements 8.1, 10.7, 16.4**
 
-  - [~] 4.6 GeminiGateway
+  - [x] 4.6 GeminiGateway
     - Implement the `GeminiGateway` port and SDK adapter (the only module importing the SDK): model `gemini-2.5-flash`, `responseSchema` with `payloadJson` string, `GEMINI_TIMEOUT_MS` 12 s, 0 retries, `GEMINI_MAX_OUTPUT_TOKENS`, outcome union (`TIMEOUT`, `INVALID_OUTPUT`, `RATE_LIMIT`, `NOT_CONFIGURED`, `TIME_BUDGET`, `PROVIDER_ERROR`). Absent key returns `NOT_CONFIGURED`. Add a scriptable fake gateway for tests.
     - _Requirements: 9.1, 9.3, 9.4, 9.5, 9.6, 9.9_
     - _Design: 3.7.1_
