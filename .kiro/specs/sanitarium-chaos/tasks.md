@@ -650,7 +650,7 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
     - _Requirements: 27.15, 27.16, 27.17, 27.18, 27.19, 27.20, 28.9, 28.15_
     - _Design: 4.3.8.2_
 
-  - [~] 5.28 DIMMING flicker, DARK darkening once per response, reduced motion
+  - [x] 5.28 DIMMING flicker, DARK darkening once per response, reduced motion
     - Add `observeFlatlines` to `apps/frontend/src/state/store.ts` (Newly_Observed_Flatline result ids per response, `pendingDarkening = { patientId, responseSeq }` only for the open Room changing from non-DARK to DARK) and `apps/frontend/src/components/decay/decay-motion.css`: DIMMING keyframes at 0.5 Hz between the declared high and low levels; DARK crossfade of `room`, `casing`, `paper` over 2000 ms linear with DARK text colors applied at once, token consumed once, class removed on `transitionend` or after 2500 ms. Reduced motion: DIMMING stays at the high level, DARK applies at once.
     - Unit tests: one response with several new flatlines darkens once, ward and closed Rooms never get the token, a reload shows DARK at once, reduced motion disables both effects.
     - Verify: `pnpm typecheck`, `pnpm lint`, `pnpm test:unit`, `pnpm check:static`, `pnpm format:check`.

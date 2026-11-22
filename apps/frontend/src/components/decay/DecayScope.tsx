@@ -1,13 +1,26 @@
 'use client';
 
-import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import Box, { type BoxProps } from '@mui/material/Box';
 import { ThemeProvider } from '@mui/material/styles';
 import type { DecayStage } from '@sanitarium/contracts';
+import { DARKENING_MAX_MS, decideDarkening } from '@/lib/decay/darkening';
 import { trackStage, type StageTrack } from '@/lib/decay/stage-announcement';
-import { appStore } from '@/state/store';
+import { usePrefersReducedMotion } from '@/lib/use-prefers-reduced-motion';
+import { appStore, useAppStore } from '@/state/store';
 import { stageCssVars, stageTheme } from '@/theme/theme';
 import { StageSignPlate } from './StageSignPlate';
+import './decay-motion.css';
+
+/** Class of the 2 s DARK crossfade (decay-motion.css). */
+export const DARKENING_CLASS = 'sc-darkening';
 
 export interface DecayScopeProps extends Omit<BoxProps, 'children'> {
   readonly scope: 'room' | 'ward';
@@ -48,6 +61,45 @@ export function DecayScope({
   sx,
   ...rest
 }: DecayScopeProps) {
+  const reducedMotion = usePrefersReducedMotion();
+  const pending = useAppStore((s) => s.flatlines.pendingDarkening);
+  // The stage rendered before (the Room's stage before a response) and the darkening run
+  // it started. Derived during render, so the class and the DARK variables land together
+  // and the browser crossfades `room`, `casing` and `paper` from the previous colors.
+  const [held, setHeld] = useState<{ stage: DecayStage; darkeningSeq: number | null }>(() => ({
+    stage,
+    darkeningSeq: null,
+  }));
+  const decision = decideDarkening({
+    scope,
+    viewKey,
+    pending,
+    previousStage: held.stage,
+    stage,
+    reducedMotion,
+  });
+  if (held.stage !== stage) {
+    setHeld({
+      stage,
+      darkeningSeq: decision.darken && pending !== null ? pending.responseSeq : null,
+    });
+  }
+  const darkeningSeq = held.stage === stage ? held.darkeningSeq : null;
+  const consumeSeq = decision.consume && pending !== null ? pending.responseSeq : null;
+  useEffect(() => {
+    if (consumeSeq !== null) appStore.getState().consumeDarkening(consumeSeq);
+  }, [consumeSeq]);
+  const endDarkening = useCallback(
+    () => setHeld((h) => (h.darkeningSeq === null ? h : { ...h, darkeningSeq: null })),
+    [],
+  );
+  useEffect(() => {
+    if (darkeningSeq === null) return;
+    const timer = setTimeout(endDarkening, DARKENING_MAX_MS);
+    return () => clearTimeout(timer);
+  }, [darkeningSeq, endDarkening]);
+  const darkening = darkeningSeq !== null && !reducedMotion;
+
   const track = useRef<StageTrack | null>(null);
   useEffect(() => {
     if (!isView || !settled) {
@@ -66,8 +118,17 @@ export function DecayScope({
       <Box
         data-decay-stage={stage}
         data-decay-scope={scope}
+        data-motion={reducedMotion ? 'reduced' : 'full'}
         {...rest}
-        className={className === undefined ? 'sc-room' : `sc-room ${className}`}
+        className={['sc-room', darkening ? DARKENING_CLASS : null, className]
+          .filter((c) => c !== null && c !== undefined)
+          .join(' ')}
+        onTransitionEnd={(event) => {
+          rest.onTransitionEnd?.(event);
+          if (event.target === event.currentTarget && event.propertyName === 'background-color') {
+            endDarkening();
+          }
+        }}
         style={{ ...(stageCssVars(stage) as CSSProperties), ...style }}
         sx={[
           {

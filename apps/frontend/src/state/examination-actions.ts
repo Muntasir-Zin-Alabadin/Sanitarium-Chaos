@@ -5,6 +5,7 @@ import {
 } from '@sanitarium/contracts';
 import { isApiError } from '@/lib/api/api-error';
 import type { ApiClient } from '@/lib/api/client';
+import { examinationResults } from '@/lib/decay/darkening';
 import { limitNoticeFromError, limitNoticeText, pollNoticeText } from '@/lib/examination/notices';
 import { POLLING, runPolling, slowdownDelayMs, type PollUpdate } from '@/lib/examination/polling';
 import { examinationAnnouncement } from '@/lib/examination/view-model';
@@ -190,6 +191,7 @@ export async function pollExamination(
         poll: { examinationId, runId, state: update.state },
       }));
       if (update.view !== undefined && update.view.id === examinationId) {
+        state.observeFlatlines(patientId, examinationResults(update.view));
         state.setExaminationView(patientId, update.view);
       }
       announcePollUpdate(store, update, previous, deps);
@@ -206,6 +208,8 @@ async function receive(
   deps: ActionDeps,
 ): Promise<void> {
   const state = store.getState();
+  // Observe before storing the view, so the Room sees the token with its new stage.
+  state.observeFlatlines(patientId, examinationResults(view));
   state.setExaminationView(patientId, view);
   state.announce(examinationAnnouncement(view));
   // A terminal response never leads to a status check (Req 29.8).
@@ -348,6 +352,8 @@ export async function loadLatestExamination(
     }
     return;
   }
+  // Loaded as history: these flatlines are never Newly_Observed_Flatlines.
+  store.getState().markFlatlinesSeen(examinationResults(view));
   store.getState().setExaminationView(patientId, view);
   if (view.status === 'RUNNING') {
     store.getState().announce(examinationAnnouncement(view));

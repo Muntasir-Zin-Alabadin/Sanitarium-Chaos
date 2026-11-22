@@ -1,6 +1,7 @@
 import { labelForGenSource, type TreatmentView } from '@sanitarium/contracts';
 import { isApiError } from '@/lib/api/api-error';
 import type { ApiClient } from '@/lib/api/client';
+import { verificationResults } from '@/lib/decay/darkening';
 import {
   isNotCovered,
   resetResultNotice,
@@ -126,6 +127,7 @@ export async function loadFindingDetail(
   update((e) => ({ ...e, pending: 'load' }));
   try {
     const detail = await client.getFinding(findingId);
+    store.getState().markFlatlinesSeen(verificationResults(detail.verifications));
     update((e) => ({
       ...e,
       autopsy: e.autopsy ?? detail.autopsy ?? null,
@@ -160,6 +162,7 @@ export async function verifyCure(
     if (isNotCovered(response)) {
       update((e) => ({ ...e, notCovered: response, pending: null, error: null }));
     } else {
+      store.getState().observeFlatlines(patientId, verificationResults([response]));
       update((e) => ({
         ...e,
         verifications: [...e.verifications, response],

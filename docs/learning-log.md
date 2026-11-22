@@ -341,3 +341,7 @@ Concepts learned while building Sanitarium Chaos. Newest at the bottom. Add an e
 ## 2026-11-30: task 5.27
 
 **Decorations can't cover text if they have their own lanes.** Each graphic (vent slats, stains, smears, vignette, the morgue-drawer handle) is an `aria-hidden`, `pointer-events: none` SVG or gradient placed only in a reserved band: the room layer behind the opaque casings, a 12 px vent strip at the top of a casing, or the 24 px punched margin of chart paper. One table (`STAGE_DECORATIONS`) says which stage draws what, and the test renders every decoration per stage and checks it matches the table. The toe tag and stamps are the exception: they are text, stay visible to screen readers and appear only when the record says so (FLATLINE, or the finding's own Failure_Class; never for VALID_REJECTION).
+
+## 2026-11-30: task 5.28
+
+**Darken once, keyed by the response.** Every response that can show a new crash passes its results to `observeFlatlines`, which compares their ids with the ones already seen (anything loaded by a plain `GET` counts as history). Only new flatlines for the open Room leave a token `{ patientId, responseSeq }`, and the Room's `DecayScope` uses it once, in the same render that switches to DARK, so CSS crossfades the backgrounds over 2 s while the text colors change at once. A reload has no token, so the Room is DARK immediately. The DIMMING flicker is a 2 s keyframe between the declared high and low colors, and both effects sit inside `prefers-reduced-motion: no-preference`.

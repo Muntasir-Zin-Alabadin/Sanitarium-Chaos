@@ -11,6 +11,12 @@ import type {
 } from '@sanitarium/contracts';
 import { useStore } from 'zustand';
 import { createStore } from 'zustand/vanilla';
+import {
+  darkeningToken,
+  newFlatlines,
+  type FlatlineCandidate,
+  type PendingDarkening,
+} from '@/lib/decay/darkening';
 import type { LimitNotice, ResendNotice } from '@/lib/examination/notices';
 import type { PollState } from '@/lib/examination/polling';
 import type { TokenPersistence, TokenState } from '@/lib/session/token-store';
@@ -105,6 +111,20 @@ export interface CareSlice {
   byPatient: Record<string, TreatmentOpEntry>;
 }
 
+/**
+ * Flatline observation (design 4.3.1, 4.3.8.3). `seenResultIds` holds every flatline result
+ * loaded as history or already observed, so those never count as a Newly_Observed_Flatline.
+ */
+export interface FlatlinesSlice {
+  seenResultIds: ReadonlySet<string>;
+  /** DARK darkening token for the open Room (consumed once by its DecayScope). */
+  pendingDarkening: PendingDarkening | null;
+  /** Response sequence number of the last response with a Newly_Observed_Flatline. */
+  pendingAlarm: number | null;
+  /** Counts observed responses. */
+  responseSeq: number;
+}
+
 export interface AppState {
   gate: GateSlice;
   session: SessionSlice;
@@ -113,6 +133,7 @@ export interface AppState {
   examination: ExaminationSlice;
   findings: FindingsSlice;
   care: CareSlice;
+  flatlines: FlatlinesSlice;
   /** Latest facility message for the single polite live region (null: gate text). */
   announcement: string | null;
   /** Counts `announce` calls, so a repeated message is queued again by the announcer. */
@@ -149,6 +170,16 @@ export interface AppState {
   updateFindingCare(findingId: string, change: (entry: FindingCareEntry) => FindingCareEntry): void;
   updateTreatmentOp(patientId: string, change: (entry: TreatmentOpEntry) => TreatmentOpEntry): void;
   announce(message: string | null): void;
+  /** Results loaded as history (any `GET` that is not a polling tick): never new. */
+  markFlatlinesSeen(results: readonly FlatlineCandidate[]): void;
+  /**
+   * Called by the response handlers of `POST /examinations`, continue, the polling
+   * controller and Verify Cure. Returns the flatline results not seen before and adds
+   * them; sets the darkening token when the response's Patient is the open Room.
+   */
+  observeFlatlines<T extends FlatlineCandidate>(patientId: string, results: readonly T[]): T[];
+  /** The Room's DecayScope used the darkening token of this response. */
+  consumeDarkening(responseSeq: number): void;
 }
 
 export const EMPTY_EXAMINATION_ENTRY: ExaminationEntry = {
@@ -174,7 +205,7 @@ export const EMPTY_FINDING_CARE: FindingCareEntry = {
 export const EMPTY_TREATMENT_OP: TreatmentOpEntry = { pending: null, notice: null, error: null };
 
 export function createAppStore() {
-  return createStore<AppState>()((set) => ({
+  return createStore<AppState>()((set, get) => ({
     gate: initialGateState(),
     session: { token: null, persistence: null, view: null, previousExpired: false },
     patients: { ids: [], byId: {} },
@@ -182,6 +213,12 @@ export function createAppStore() {
     examination: { byPatient: {} },
     findings: { byId: {} },
     care: { byFinding: {}, byPatient: {} },
+    flatlines: {
+      seenResultIds: new Set<string>(),
+      pendingDarkening: null,
+      pendingAlarm: null,
+      responseSeq: 0,
+    },
     announcement: null,
     announcementSeq: 0,
     viewStage: 'STERILE',
@@ -210,7 +247,15 @@ export function createAppStore() {
       set((s) => ({ session: { ...s.session, previousExpired } })),
     setPatients: (patients) => set(patientsState(patients)),
     selectPatient: (patientId, options) => {
-      set({ selection: { patientId } });
+      set((s) =>
+        s.selection.patientId === patientId
+          ? { selection: { patientId } }
+          : {
+              selection: { patientId },
+              // A token belongs to the Room that was open for its response.
+              flatlines: { ...s.flatlines, pendingDarkening: null },
+            },
+      );
       if (options?.mirror ?? true) mirrorSelectionToUrl(patientId);
     },
     updatePatient: (patient) =>
@@ -287,6 +332,42 @@ export function createAppStore() {
       })),
     announce: (announcement) =>
       set((s) => ({ announcement, announcementSeq: s.announcementSeq + 1 })),
+    markFlatlinesSeen: (results) =>
+      set((s) => {
+        const fresh = newFlatlines(s.flatlines.seenResultIds, results);
+        if (fresh.length === 0) return s;
+        const seenResultIds = new Set(s.flatlines.seenResultIds);
+        for (const r of fresh) seenResultIds.add(r.id);
+        return { flatlines: { ...s.flatlines, seenResultIds } };
+      }),
+    observeFlatlines: (patientId, results) => {
+      const s = get();
+      const fresh = newFlatlines(s.flatlines.seenResultIds, results);
+      const responseSeq = s.flatlines.responseSeq + 1;
+      const seenResultIds = new Set(s.flatlines.seenResultIds);
+      for (const r of fresh) seenResultIds.add(r.id);
+      const token = darkeningToken({
+        newCount: fresh.length,
+        patientId,
+        openPatientId: s.selection.patientId,
+        responseSeq,
+      });
+      set({
+        flatlines: {
+          seenResultIds: fresh.length === 0 ? s.flatlines.seenResultIds : seenResultIds,
+          pendingDarkening: token ?? s.flatlines.pendingDarkening,
+          pendingAlarm: fresh.length === 0 ? s.flatlines.pendingAlarm : responseSeq,
+          responseSeq,
+        },
+      });
+      return fresh;
+    },
+    consumeDarkening: (responseSeq) =>
+      set((s) =>
+        s.flatlines.pendingDarkening?.responseSeq === responseSeq
+          ? { flatlines: { ...s.flatlines, pendingDarkening: null } }
+          : s,
+      ),
   }));
 }
 

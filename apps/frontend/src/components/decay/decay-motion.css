@@ -1,0 +1,75 @@
+/*
+ * Decay motion (design 4.3.8.3, Req 27.12 to 27.14, 28.3, 28.7).
+ *
+ * DIMMING flicker: background-color of .sc-room, .sc-casing and .sc-paper, period 2 s
+ * (0.5 Hz), only between the declared high and low levels: high 0% to 70%, low at 80%,
+ * high again from 90% to 100%. Reduced motion keeps the high level (no animation).
+ *
+ * DARK darkening: the scope gets .sc-darkening in the same render that applies the DARK
+ * variables, so the text colors change at once and room, casing and paper crossfade over
+ * 2000 ms linear. DecayScope removes the class on transitionend or after 2500 ms.
+ */
+
+@keyframes sc-flicker-room {
+  0%,
+  70% {
+    background-color: var(--sc-room);
+  }
+  80% {
+    background-color: var(--sc-room-low);
+  }
+  90%,
+  100% {
+    background-color: var(--sc-room);
+  }
+}
+
+@keyframes sc-flicker-casing {
+  0%,
+  70% {
+    background-color: var(--sc-casing);
+  }
+  80% {
+    background-color: var(--sc-casing-low);
+  }
+  90%,
+  100% {
+    background-color: var(--sc-casing);
+  }
+}
+
+@keyframes sc-flicker-paper {
+  0%,
+  70% {
+    background-color: var(--sc-paper);
+  }
+  80% {
+    background-color: var(--sc-paper-low);
+  }
+  90%,
+  100% {
+    background-color: var(--sc-paper);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-decay-stage='DIMMING'][data-motion='full'].sc-room,
+  [data-decay-stage='DIMMING'][data-motion='full'] .sc-room {
+    animation: sc-flicker-room 2s ease-in-out infinite;
+  }
+
+  [data-decay-stage='DIMMING'][data-motion='full'] .sc-casing {
+    animation: sc-flicker-casing 2s ease-in-out infinite;
+  }
+
+  [data-decay-stage='DIMMING'][data-motion='full'] .sc-paper {
+    animation: sc-flicker-paper 2s ease-in-out infinite;
+  }
+
+  [data-decay-stage='DARK'][data-motion='full'].sc-darkening,
+  [data-decay-stage='DARK'][data-motion='full'].sc-darkening .sc-room,
+  [data-decay-stage='DARK'][data-motion='full'].sc-darkening .sc-casing,
+  [data-decay-stage='DARK'][data-motion='full'].sc-darkening .sc-paper {
+    transition: background-color 2000ms linear;
+  }
+}
