@@ -377,3 +377,7 @@ Concepts learned while building Sanitarium Chaos. Newest at the bottom. Add an e
 ## 2026-11-30: task 5.8
 
 **A fixed element that never covers content.** `position: fixed` would float the Watcher over text while the page scrolls. Instead the Room grid reserves a right column from 900 px, and the eye sits in it with `position: sticky; bottom: 16px`: it stays in the viewport's bottom corner while the Room scrolls but can only ever overlap its own empty column. The eye's mood is a pure function (`watcherMood`): closed while an IntersectionObserver sees the Autopsy panel on screen, narrowed on FLATLINE, relaxed on RECOVERED. The pupil writes its transform through a ref once per animation frame, so pointer moves cause no React re-render.
+
+## 2026-11-30: task 5.9
+
+**Put a rule where its test can reach it.** Property 33 lives in `packages/contracts`, and that package cannot import frontend code. So the whisper templates went into a pure `deriveWhispers` in contracts, next to `deriveEkgState`, and the frontend only renders its output on CRT glass. The property test now also checks every whisper: either it links to an existing finding of the current reset epoch and quotes that finding's recorded status, or it is the single ambient line tagged "atmosphere".

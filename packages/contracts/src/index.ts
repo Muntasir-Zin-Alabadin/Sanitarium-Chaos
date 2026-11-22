@@ -24,4 +24,5 @@ export * from './json';
 export * from './schemas';
 export * from './session-token';
 export * from './views';
+export * from './whispers';
 export * from './zod-config';

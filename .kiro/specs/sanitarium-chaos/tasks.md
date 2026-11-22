@@ -727,7 +727,7 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
     - _Requirements: 27.3, 28.3, 28.5, 36.9_
     - _Design: 4.3.3, 4.3.5, 4.3.10_
 
-  - [~] 5.9 Forensic whispers (cut line: reduce first)
+  - [x] 5.9 Forensic whispers (cut line: reduce first)
     - Implement whispers in `apps/frontend/src/components/whispers/ForensicWhispers.tsx` as templates over findings (for example `Telemetry lost: "{testName}" returned {status}`), tagged "from findings", ambient text tagged "atmosphere", shown as CRT text (`crtText` and `crtTextMuted` on `crtGlass`) or chart-paper ink in the new look. Extend the Property 33 test to assert every whisper references an existing finding or is tagged decorative. If time is short, reduce to a simple findings summary line (cut line unchanged: never removed).
     - Verify: `pnpm typecheck`, `pnpm lint`, `pnpm test:unit`, `pnpm check:static`, `pnpm format:check`.
     - _Requirements: 27.3, 29.5, 36.9_

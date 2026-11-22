@@ -29,6 +29,7 @@ import { useRoomSound } from '@/components/sound/SoundProvider';
 import { TreatmentControls } from '@/components/care/TreatmentControls';
 import { VerifyCurePanel } from '@/components/care/VerifyCurePanel';
 import { WATCHER_RAIL_PX, Watcher } from '@/components/watcher/Watcher';
+import { ForensicWhispers } from '@/components/whispers/ForensicWhispers';
 import { useInView } from '@/lib/use-in-view';
 import { ExaminationPanel } from '@/components/examination/ExaminationPanel';
 import { ResultsOverview } from '@/components/examination/ResultsOverview';
@@ -70,6 +71,10 @@ const casingSx = {
   display: 'grid',
   gridTemplateColumns: 'minmax(0, 1fr)',
 } as const;
+
+/** Stable empty inputs of the whispers before an Examination is loaded. */
+const NO_FINDINGS: ExaminationView['findings'] = [];
+const NO_TEST_CASES: ExaminationView['testCases'] = [];
 
 /**
  * Room grid: the sign plate and the content in the first column; from `md` the Watcher has
@@ -309,6 +314,11 @@ export function PatientWorkspace({ patient }: { patient: PatientView }) {
             />
           </Paper>
         )}
+        <ForensicWhispers
+          findings={terminalView?.findings ?? NO_FINDINGS}
+          testCases={terminalView?.testCases ?? NO_TEST_CASES}
+          currentResetEpoch={patient.treatment.resetEpoch}
+        />
         {chosen === null || chosen.failureClass === 'VALID_REJECTION' ? null : (
           <Box ref={autopsyRef} sx={{ minWidth: 0 }}>
             <MorgueDrawerFrame>

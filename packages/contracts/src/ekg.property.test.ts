@@ -3,10 +3,84 @@ import { BASE_MS, ekgInputArb as inputArb } from './ekg.fixture';
 import {
   EKG_RESET_TEXT,
   EKG_TEXT,
+  WHISPER_ATMOSPHERE,
+  WHISPER_UNKNOWN_TEST,
   deriveEkgState,
+  deriveWhispers,
   type EkgInput,
   type EkgPointKind,
+  type FailureClass,
+  type WhisperInput,
 } from './index';
+
+const WHISPER_CLASSES: FailureClass[] = [
+  'VALID_REJECTION',
+  'UNEXPECTED_CRASH',
+  'IMPROPER_VALIDATION',
+  'SUSPICIOUS_ACCEPTANCE',
+  'POTENTIAL_SECURITY_ISSUE',
+];
+
+/**
+ * Recorded findings of one Examination with their TestCases. Some TestCases are missing
+ * from the view, and findings come from the current or an earlier reset epoch.
+ */
+const whisperInputArb: fc.Arbitrary<WhisperInput> = fc
+  .record({
+    currentResetEpoch: fc.nat({ max: 2 }),
+    findings: fc.uniqueArray(
+      fc.record({
+        id: fc.uuid(),
+        testCaseId: fc.uuid(),
+        failureClass: fc.constantFrom(...WHISPER_CLASSES),
+        isPrimary: fc.boolean(),
+        resetEpoch: fc.nat({ max: 2 }),
+        actual: fc.record({ status: fc.integer({ min: 100, max: 599 }) }),
+      }),
+      { maxLength: 10, selector: (f) => f.id },
+    ),
+    names: fc.array(fc.option(fc.string({ minLength: 1, maxLength: 80 }), { nil: null }), {
+      maxLength: 10,
+    }),
+  })
+  .map(({ currentResetEpoch, findings, names }) => ({
+    currentResetEpoch,
+    findings,
+    testCases: findings.flatMap((f, i) => {
+      const name = names[i];
+      return name === undefined || name === null ? [] : [{ id: f.testCaseId, name }];
+    }),
+  }));
+
+/** Whisper clause: every whisper references an existing finding or is tagged decorative. */
+function checkWhispers(input: WhisperInput): void {
+  const whispers = deriveWhispers(input);
+  expect(deriveWhispers(input)).toEqual(whispers);
+  const byId = new Map(input.findings.map((f) => [f.id, f]));
+  const names = new Map(input.testCases.map((t) => [t.id, t.name]));
+  for (const w of whispers) {
+    if (w.findingId === null) {
+      expect(w.tag).toBe('ATMOSPHERE');
+      expect(w.text).toBe(WHISPER_ATMOSPHERE);
+      continue;
+    }
+    expect(w.tag).toBe('FROM_FINDINGS');
+    const finding = byId.get(w.findingId);
+    expect(finding).toBeDefined();
+    if (finding === undefined) continue;
+    expect(finding.failureClass).not.toBe('VALID_REJECTION');
+    expect(finding.resetEpoch).toBeGreaterThanOrEqual(input.currentResetEpoch);
+    expect(w.text).toContain(`"${names.get(finding.testCaseId) ?? WHISPER_UNKNOWN_TEST}"`);
+    expect(w.text).toContain(`returned ${finding.actual.status}.`);
+  }
+  // Exactly one whisper per eligible finding, and exactly one ambient line.
+  const eligible = input.findings.filter(
+    (f) => f.failureClass !== 'VALID_REJECTION' && f.resetEpoch >= input.currentResetEpoch,
+  );
+  const linked = whispers.flatMap((w) => (w.findingId === null ? [] : [w.findingId]));
+  expect([...linked].sort()).toEqual(eligible.map((f) => f.id).sort());
+  expect(whispers.filter((w) => w.findingId === null)).toHaveLength(1);
+}
 
 // The oracle restates design 4.3.4 over one merged, time-ordered table of recorded events
 // (Examination results, Verify Cure replays and attempts). It does not call ekg.ts helpers.
@@ -133,10 +207,11 @@ afterAll(() => {
 
 // Feature: sanitarium-chaos, Property 33: EKG state and whispers derive only from recorded data
 // **Validates: Requirements 29.1, 29.2, 29.3, 29.4, 29.5**
-// The whisper clause (every whisper references an existing finding or is tagged decorative)
-// is added to this test in task 5.9, when whispers exist.
+// The whisper clause (task 5.9): every whisper references an existing finding of the
+// current reset epoch and quotes its recorded status, or is the ambient line tagged
+// decorative ("atmosphere").
 describe('Property 33: EKG state and whispers derive only from recorded data', () => {
-  it('is deterministic, ignores non-recorded fields and the clock, and matches the ordered-table oracle', () => {
+  it('is deterministic, ignores non-recorded fields and the clock, matches the ordered-table oracle, and whispers reference findings', () => {
     fc.assert(
       fc.property(
         inputArb.chain((input) =>
@@ -146,9 +221,14 @@ describe('Property 33: EKG state and whispers derive only from recorded data', (
               minLength: (input.verifications ?? []).length,
             }),
             fc.integer({ min: 0, max: 4_000_000_000_000 }),
+            whisperInputArb,
           ),
         ),
-        ([input, order, laterClock]) => {
+        ([input, order, laterClock, whisperInput]) => {
+          jest.setSystemTime(BASE_MS);
+          checkWhispers(whisperInput);
+          jest.setSystemTime(laterClock);
+          checkWhispers(whisperInput);
           jest.setSystemTime(BASE_MS);
           const reading = deriveEkgState(input);
           // Deterministic, and the wall clock is not an input.
