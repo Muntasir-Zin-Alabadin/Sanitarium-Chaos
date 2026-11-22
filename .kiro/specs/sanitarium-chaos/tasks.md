@@ -843,7 +843,7 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
     - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 6. Phase 6: Docs, Kiro evidence, demo video, submission (D13 to D16)
-  - [~] 6.1 README
+  - [x] 6.1 README
     - Document install, local run (Docker Postgres, env), build and start commands, environment variables, Prisma migration steps, test commands, the simulation limitation (Req 37.6), the data-handling notice, and links to `docs/`.
     - _Requirements: 1.4, 12.11, 16.6, 37.6_
 
