@@ -17,7 +17,7 @@ import {
 } from '@/components/decay/decorations/SurfaceDecor';
 import { PatientStamp } from '@/components/decay/Stamp';
 import { ToeTag } from '@/components/decay/ToeTag';
-import { EkgMonitor } from '@/components/ekg/EkgMonitor';
+import { BedsideEkg } from '@/components/ekg/BedsideEkg';
 import { JourneyStepBar } from '@/components/journey/JourneyStepBar';
 import { PatientWorkspace } from '@/components/patient/PatientWorkspace';
 import { ChartPaper } from '@/components/surfaces/Surfaces';
@@ -93,7 +93,7 @@ function PatientCard({
       <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
         {patient.method} {patient.route}
       </Typography>
-      <EkgMonitor reading={reading} patientLabel={patient.label} variant="mini" />
+      <BedsideEkg reading={reading} patientLabel={patient.label} variant="mini" />
       <Box>
         <Chip
           size="small"

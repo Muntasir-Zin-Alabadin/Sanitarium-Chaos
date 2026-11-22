@@ -56,6 +56,7 @@ for (const label of patients) {
     const workspace = page.getByTestId('patient-workspace');
     const roomStage = workspace.getByTestId('stage-text');
     const wardStage = page.getByTestId('ward-scope').getByTestId('stage-text');
+    const roomEkg = workspace.locator('[data-testid="bedside-ekg"][data-variant="large"]');
     const card = page
       .getByTestId('patient-card')
       .filter({ has: page.getByRole('heading', { name: label, exact: true }) });
@@ -69,6 +70,10 @@ for (const label of patients) {
       await card.getByRole('button', { name: 'OPEN ROOM' }).click();
       await expect(page.getByTestId('admitted-patient')).toHaveText(`Admitted patient: ${label}`);
       await expect(telemetry).toHaveText('Telemetry: NO TELEMETRY RECORDED');
+      // Bedside EKG (design 4.3.5.1): no trace and the leads text while IDLE.
+      await expect(roomEkg.getByTestId('ekg-leads')).toHaveText('LEADS NOT CONNECTED');
+      await expect(roomEkg.getByTestId('ekg-trace')).toHaveCount(0);
+      await expect(card.getByTestId('bedside-ekg')).toHaveAttribute('data-variant', 'mini');
       await expect(stepText).toHaveText('Step 1 of 7: Admit');
       await expect(stepKey).toHaveText('START EXAMINATION');
       await expect(roomStage).toHaveText('ROOM CONDITION: STERILE');
@@ -126,6 +131,9 @@ for (const label of patients) {
           .first(),
       ).toBeVisible();
       await expect(telemetry).toHaveText('Telemetry: FLATLINE RECORDED');
+      await expect(roomEkg.getByTestId('ekg-no-pulse')).toHaveText('NO PULSE');
+      await expect(roomEkg.getByTestId('ekg-leads')).toHaveCount(0);
+      await expect(card.getByTestId('ekg-no-pulse')).toHaveText('NO PULSE');
       await expect(stepText).toHaveText(`Step 3 of 7: ${STEP3[label]}`);
       await expect(stepKey).toHaveText('PERFORM AUTOPSY');
       // Decay (design 4.3.8): the Room and the ward go DARK; tag and stamps are text.
@@ -216,6 +224,8 @@ for (const label of patients) {
       await expect(workspace.getByTestId('stage-note')).toHaveText(
         'RESET RECORDED. HISTORY WAS PRESERVED',
       );
+      await expect(roomEkg.getByTestId('ekg-leads')).toHaveText('LEADS NOT CONNECTED');
+      await expect(roomEkg.getByTestId('ekg-no-pulse')).toHaveCount(0);
       await expect(wardStage).toHaveText('WARD CONDITION: STERILE');
     });
 

@@ -813,26 +813,33 @@ async function checkFacility(page, tokens) {
 const ADMITTED_SHORT_NAME = 'Authentication';
 
 /**
- * Task 5.4: the admitted Patient's large EKG and its mini EKG on the first card are
- * role="img" with the expected text alternative (waits for the card's history load).
+ * Tasks 5.4 and 5.33: the admitted Patient's large bedside EKG and its mini EKG on the first
+ * card are role="img" with the expected text alternative (waits for the card's history
+ * load). Returns the outer monitors (screen plus visible CRT texts).
  */
 async function checkEkg(page, step, stateText) {
   const expected = `${ADMITTED_SHORT_NAME} patient: ${stateText}`;
-  const large = page.locator('[data-testid="patient-workspace"] [data-testid="ekg-monitor"]');
+  const large = page.locator(
+    '[data-testid="patient-workspace"] [data-testid="bedside-ekg"][data-variant="large"]',
+  );
   const mini = page
     .getByTestId('patient-card')
     .first()
-    .locator('[data-testid="ekg-monitor"][data-variant="mini"]');
+    .locator('[data-testid="bedside-ekg"][data-variant="mini"]');
   const matched = await eventually(
     page,
     (label) =>
-      [...document.querySelectorAll('[data-testid="ekg-monitor"]')].filter(
+      [...document.querySelectorAll('[data-testid="bedside-ekg-screen"]')].filter(
         (el) => el.getAttribute('role') === 'img' && el.getAttribute('aria-label') === label,
       ).length === 2,
     5_000,
     expected,
   );
-  const labels = [await large.getAttribute('aria-label'), await mini.getAttribute('aria-label')];
+  const screen = (monitor) => monitor.getByTestId('bedside-ekg-screen');
+  const labels = [
+    await screen(large).getAttribute('aria-label'),
+    await screen(mini).getAttribute('aria-label'),
+  ];
   check(
     matched && labels.every((l) => l === expected),
     `${step}: large and mini EKG are role="img" labeled "${expected}" (${labels.join(' | ')})`,
@@ -847,14 +854,21 @@ async function checkExamination(page) {
     telemetryBefore === 'Telemetry: NO TELEMETRY RECORDED',
     `telemetry line is idle before an Examination ("${telemetryBefore}")`,
   );
-  const cardEkgs = page.locator('[data-testid="patient-card"] [data-testid="ekg-monitor"]');
-  check((await cardEkgs.count()) === 3, 'each Patient card has a mini EKG');
+  const cardEkgs = page.locator(
+    '[data-testid="patient-card"] [data-testid="bedside-ekg"][data-variant="mini"]',
+  );
+  check((await cardEkgs.count()) === 3, 'each Patient card has a mini bedside EKG');
+  check(
+    (await page.getByTestId('ekg-monitor').count()) === 0 &&
+      (await page.getByTestId('ekg-sweep').count()) === 0,
+    'the 5.4 sweep monitor is gone',
+  );
   const idle = await checkEkg(page, 'idle', 'no telemetry recorded, leads not connected');
   check(
     (await idle.large.locator('path').count()) === 0 &&
-      (await idle.large.getByTestId('ekg-sweep').count()) === 0 &&
-      (await idle.large.getByTestId('ekg-idle-label').count()) === 1,
-    'idle EKG: explicit idle label, no waveform and no sweep',
+      (await idle.large.getByTestId('ekg-pen').count()) === 0 &&
+      (await text(idle.large.getByTestId('ekg-leads'))) === 'LEADS NOT CONNECTED',
+    'idle EKG: "LEADS NOT CONNECTED", no trace and no pen',
   );
   const stepText = page.getByTestId('journey-step-text');
   const stepKey = page.getByTestId('step-primary-key');
@@ -915,10 +929,13 @@ async function checkExamination(page) {
   );
   const flat = await checkEkg(page, 'flatline', 'flatline recorded, no pulse');
   const stroke = await flat.large
-    .locator('path')
+    .getByTestId('ekg-trace')
+    .first()
     .evaluate((el) => getComputedStyle(el).stroke)
     .catch(() => '');
   check(stroke === EXPECTED_FLATLINE, `flatline EKG uses the flatline color (got ${stroke})`);
+  const noPulse = await text(flat.large.getByTestId('ekg-no-pulse'));
+  check(noPulse === 'NO PULSE', `flatline EKG shows "NO PULSE" ("${noPulse}")`);
   check((await page.getByTestId('finding').count()) === 2, 'findings list shows both findings');
   const live = await liveRegionText(page, (t) => t.startsWith('Examination completed'));
   check(

@@ -357,3 +357,7 @@ Concepts learned while building Sanitarium Chaos. Newest at the bottom. Add an e
 ## 2026-11-29: task 5.31
 
 **Animate through refs, not state.** `BedsideEkg` draws the loop path twice, each copy clipped by its own rectangle: the current pass from 0 to the pen, and the previous pass from 6% ahead of the pen to the right edge, which leaves an erased gap in front of the pen. One `requestAnimationFrame` loop writes the rectangle widths and the pen dot position straight onto the SVG elements through refs, so React does not re-render 60 times a second. The loop stops while the tab is hidden and is cancelled on unmount. With reduced motion the same path is drawn once, with no clips and no pen, and every text stays. The text alternative now ends in ", leads not connected" for IDLE and ", no pulse" for FLATLINE, and the visible texts sit outside the `role="img"` element so screen readers can still read them as text.
+
+## 2026-11-30: task 5.33
+
+**Retire the old component in one change.** The cards and the Room now use `BedsideEkg` (mini and large), and `EkgMonitor` with its sweep and its tests is deleted in the same commit, so no screen can show both drawings. The export gate and the Playwright journey now look for the bedside monitor and assert "LEADS NOT CONNECTED" while IDLE and after Reset and "NO PULSE" after Execute. The moving trace is two clipped copies of one path, so a locator that reads its stroke must pick `.first()`.

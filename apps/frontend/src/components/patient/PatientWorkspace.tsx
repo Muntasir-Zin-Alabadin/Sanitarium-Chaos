@@ -24,7 +24,7 @@ import {
 } from '@/components/decay/decorations/SurfaceDecor';
 import { PatientStamp } from '@/components/decay/Stamp';
 import { ChartPaper } from '@/components/surfaces/Surfaces';
-import { EkgMonitor } from '@/components/ekg/EkgMonitor';
+import { BedsideEkg } from '@/components/ekg/BedsideEkg';
 import { TreatmentControls } from '@/components/care/TreatmentControls';
 import { VerifyCurePanel } from '@/components/care/VerifyCurePanel';
 import { ExaminationPanel } from '@/components/examination/ExaminationPanel';
@@ -238,13 +238,7 @@ export function PatientWorkspace({ patient }: { patient: PatientView }) {
           </Typography>
         </ChartPaper>
         <Box sx={{ pt: 1 }}>
-          {/* The telemetry line below is the visible state text of this monitor. */}
-          <EkgMonitor
-            reading={reading}
-            patientLabel={patient.label}
-            variant="large"
-            showText={false}
-          />
+          <BedsideEkg reading={reading} patientLabel={patient.label} variant="large" />
         </Box>
         <TelemetryStatusLine
           treatment={patient.treatment}

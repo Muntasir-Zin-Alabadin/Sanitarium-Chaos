@@ -685,7 +685,7 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
     - Optional property. File `apps/frontend/src/lib/ekg/beat-strip.property.test.ts`.
     - **Validates: Requirements 29.4, 29.12, 29.13, 29.14, 29.15, 29.16**
 
-  - [~] 5.33 Replace `EkgMonitor` on cards and in the Room
+  - [x] 5.33 Replace `EkgMonitor` on cards and in the Room
     - Use `BedsideEkg` as the large monitor in the Room and a mini variant on each Patient card (same strip and pen loop, no history strip, no sound); remove the 5.4 sweep and its tests, keep `card-reading.ts` and `waveform.ts` as inputs. Update the Playwright journey assertions for "NO PULSE" and "LEADS NOT CONNECTED".
     - Verify: `pnpm typecheck`, `pnpm lint`, `pnpm test:unit`, `pnpm check:static`, `pnpm format:check`, `pnpm --filter frontend build:local`, `pnpm --filter frontend gate:export:local`, `pnpm e2e:local`.
     - _Requirements: 27.3, 27.5, 28.5, 29.4, 29.11_
