@@ -13,6 +13,7 @@ import {
   type ResendNotice,
 } from '@/lib/examination/notices';
 import type { PollState } from '@/lib/examination/polling';
+import { CrtGlass } from '@/components/surfaces/Surfaces';
 
 // Themed notices of the Examination panel (Req 7.11, 29.7 to 29.9, 38.2, 38.4). Static
 // text only: no countdown and no animation (nothing changes faster than 1 Hz).
@@ -44,15 +45,13 @@ function NoticeBox({
   testId: string;
   children?: ReactNode;
 }) {
+  // An inset CRT notice: the role colors are declared only on `crtGlass` (design 4.3.6).
   const color =
-    tone === 'error' ? 'error.main' : tone === 'warning' ? 'warning.main' : 'primary.main';
+    tone === 'error' ? 'error.main' : tone === 'warning' ? 'warning.main' : 'text.primary';
   return (
-    <Box
+    <CrtGlass
       data-testid={testId}
       sx={{
-        border: 1,
-        borderColor: color,
-        borderRadius: 1,
         p: 1.5,
         display: 'grid',
         gap: 0.5,
@@ -68,7 +67,7 @@ function NoticeBox({
         </Typography>
       ))}
       {children}
-    </Box>
+    </CrtGlass>
   );
 }
 

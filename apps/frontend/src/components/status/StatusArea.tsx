@@ -5,6 +5,7 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
 import { useTimeReached } from '@/components/examination/ExaminationNotices';
+import { CrtGlass } from '@/components/surfaces/Surfaces';
 import { getAppApiClient } from '@/lib/api/app-client';
 import { createAnnouncer, type Announcer } from '@/lib/status/announcer';
 import {
@@ -88,14 +89,18 @@ export interface StatusAreaViewProps {
 /** Presentational Status_Area; `StatusArea` connects it to the store. */
 export function StatusAreaView({ notices, liveMessage, onRetry }: StatusAreaViewProps) {
   return (
-    <Box
+    // An inset CRT strip under the sticky header: severity labels use the role colors,
+    // which are declared only on `crtGlass` (design 4.3.6).
+    <CrtGlass
       component="section"
       aria-label="Facility status"
       data-testid="status-area"
       sx={{
-        bgcolor: 'background.paper',
-        borderBottom: notices.length === 0 ? 0 : 1,
-        borderColor: 'divider',
+        borderRadius: 0,
+        borderLeft: 0,
+        borderRight: 0,
+        borderTop: 0,
+        borderBottomWidth: notices.length === 0 ? 0 : 3,
       }}
     >
       {notices.length === 0 ? null : (
@@ -162,7 +167,7 @@ export function StatusAreaView({ notices, liveMessage, onRetry }: StatusAreaView
       <Box aria-live="polite" aria-atomic="true" data-testid="live-region" sx={visuallyHidden}>
         {liveMessage}
       </Box>
-    </Box>
+    </CrtGlass>
   );
 }
 

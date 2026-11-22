@@ -4,10 +4,10 @@ import type { ReactNode } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
-import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
 import type { AutopsyView, FindingView } from '@sanitarium/contracts';
 import { UntrustedText } from '@/components/examination/UntrustedText';
+import { ChartPaper } from '@/components/surfaces/Surfaces';
 import { autopsyDisplay } from '@/lib/care/view-model';
 import type { FindingCareEntry } from '@/state/store';
 import { CodeCompare } from './CodeCompare';
@@ -63,7 +63,8 @@ export function AutopsyPanel({
   const pending = entry.pending === 'autopsy';
   const display = autopsy === null ? null : autopsyDisplay(autopsy.report);
   return (
-    <Paper
+    // The AutopsyReport is chart paper with dark ink (design 4.3.6).
+    <ChartPaper
       component="section"
       aria-labelledby="autopsy-heading"
       data-testid="autopsy-panel"
@@ -95,7 +96,7 @@ export function AutopsyPanel({
         </Box>
       ) : null}
       {entry.error === null ? null : (
-        <Typography variant="body2" color="warning.main" data-testid="autopsy-error">
+        <Typography variant="body2" sx={{ fontWeight: 700 }} data-testid="autopsy-error">
           {entry.error}
         </Typography>
       )}
@@ -172,6 +173,6 @@ export function AutopsyPanel({
           )}
         </Box>
       )}
-    </Paper>
+    </ChartPaper>
   );
 }

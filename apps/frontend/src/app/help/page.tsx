@@ -4,6 +4,7 @@ import Link from '@mui/material/Link';
 import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
 import { FACILITY_NAME, labelForExecutionMode } from '@sanitarium/contracts';
+import { signPlateSx } from '@/theme/sign-plate';
 
 export const metadata: Metadata = {
   title: `Help | ${FACILITY_NAME}`,
@@ -16,10 +17,11 @@ const DEMO_LAB_MODE_LABEL = labelForExecutionMode('DIRECT_SERVICE_INVOCATION');
 export default function HelpPage() {
   return (
     <Box component="main" sx={{ maxWidth: 960, mx: 'auto', p: { xs: 2, sm: 3 } }}>
-      <Typography variant="h4" component="h1" gutterBottom>
-        Help
-      </Typography>
+      {/* Every text sits on the casing, never on the room surface (design 4.3.6). */}
       <Paper sx={{ p: 2, display: 'grid', gap: 1 }}>
+        <Typography variant="h4" component="h1" sx={signPlateSx}>
+          Help
+        </Typography>
         <Typography variant="h6" component="h2">
           Execution mode: {DEMO_LAB_MODE_LABEL}
         </Typography>

@@ -3,9 +3,9 @@
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
-import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
 import type { ExaminationView } from '@sanitarium/contracts';
+import { ChartPaper } from '@/components/surfaces/Surfaces';
 import {
   FAILURE_CLASS_DISPLAY,
   categoryText,
@@ -74,7 +74,7 @@ export function FindingsList({
                 : isBeforeReset(finding.resetEpoch, currentResetEpoch);
             const selected = finding.id === selectedFindingId;
             return (
-              <Paper
+              <ChartPaper
                 component="li"
                 key={finding.id}
                 data-testid="finding"
@@ -154,7 +154,7 @@ export function FindingsList({
                     </Button>
                   </Box>
                 ) : null}
-              </Paper>
+              </ChartPaper>
             );
           })}
         </Box>

@@ -21,7 +21,8 @@ export function UntrustedText({ text, testId }: { text: string; testId?: string 
         whiteSpace: 'pre-wrap',
         overflowWrap: 'anywhere',
         fontSize: '0.875rem',
-        bgcolor: 'background.default',
+        // The surface it sits on (casing or chart paper), never the room (design 4.3.6).
+        bgcolor: 'background.paper',
         border: 1,
         borderColor: 'divider',
         borderRadius: 1,

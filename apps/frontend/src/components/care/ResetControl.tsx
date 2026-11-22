@@ -43,7 +43,7 @@ export function ResetControl({
     <Box>
       <Button
         variant={keyRole === 'primary' ? 'contained' : 'outlined'}
-        color={keyRole === undefined ? 'warning' : 'primary'}
+        color={keyRole === 'primary' ? 'primary' : 'inherit'}
         onClick={() => {
           if (!inactive) setOpen(true);
         }}
@@ -69,8 +69,10 @@ export function ResetControl({
           </DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setOpen(false)}>Cancel</Button>
-          <Button variant="contained" color="warning" onClick={confirm}>
+          <Button variant="outlined" color="inherit" onClick={() => setOpen(false)}>
+            Cancel
+          </Button>
+          <Button variant="contained" color="primary" onClick={confirm}>
             Confirm reset
           </Button>
         </DialogActions>

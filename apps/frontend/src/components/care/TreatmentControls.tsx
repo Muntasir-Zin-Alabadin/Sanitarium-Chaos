@@ -67,7 +67,7 @@ export function TreatmentControls({
         </Typography>
       ) : null}
       {copy.active ? (
-        <Typography variant="body2" color="success.main" data-testid="treatment-active">
+        <Typography variant="body2" sx={{ fontWeight: 700 }} data-testid="treatment-active">
           Simulated patch active. Run Verify Cure to replay the stored payload.
         </Typography>
       ) : null}

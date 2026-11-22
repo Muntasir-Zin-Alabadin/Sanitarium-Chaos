@@ -22,6 +22,7 @@ import { TelemetryStatusLine } from '@/components/examination/TelemetryStatusLin
 import { JourneyStepBar } from '@/components/journey/JourneyStepBar';
 import { StepActionPanel } from '@/components/journey/StepActionPanel';
 import { getAppApiClient } from '@/lib/api/app-client';
+import { signPlateSx } from '@/theme/sign-plate';
 import { primaryFinding, showApplyTreatment } from '@/lib/care/view-model';
 import { telemetryReading } from '@/lib/examination/view-model';
 import { buildJourneyInput, latestTerminalView } from '@/lib/journey/journey-input';
@@ -166,7 +167,7 @@ export function PatientWorkspace({ patient }: { patient: PatientView }) {
       sx={{ display: 'grid', gap: 2, gridTemplateColumns: 'minmax(0, 1fr)' }}
     >
       <Paper sx={{ p: 2, display: 'grid', gap: 1.5, gridTemplateColumns: 'minmax(0, 1fr)' }}>
-        <Typography variant="h5" component="h2" id="workspace-heading">
+        <Typography variant="h5" component="h2" id="workspace-heading" sx={signPlateSx}>
           Patient workspace: {patient.label}
         </Typography>
         <JourneyStepBar
@@ -212,7 +213,7 @@ export function PatientWorkspace({ patient }: { patient: PatientView }) {
           </Typography>
         )}
         {op.error === null ? null : (
-          <Typography variant="body2" color="warning.main" data-testid="treatment-error">
+          <Typography variant="body2" sx={{ fontWeight: 700 }} data-testid="treatment-error">
             {op.error}
           </Typography>
         )}

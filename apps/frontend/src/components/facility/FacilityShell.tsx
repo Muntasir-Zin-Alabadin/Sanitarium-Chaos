@@ -11,6 +11,8 @@ import { FACILITY_NAME, labelForExecutionMode, type PatientView } from '@sanitar
 import { EkgMonitor } from '@/components/ekg/EkgMonitor';
 import { JourneyStepBar } from '@/components/journey/JourneyStepBar';
 import { PatientWorkspace } from '@/components/patient/PatientWorkspace';
+import { ChartPaper } from '@/components/surfaces/Surfaces';
+import { signPlateSx } from '@/theme/sign-plate';
 import { getAppApiClient } from '@/lib/api/app-client';
 import { primaryFinding } from '@/lib/care/view-model';
 import { cardEkgReading } from '@/lib/ekg/card-reading';
@@ -53,7 +55,8 @@ function PatientCard({
   }, [primaryId]);
 
   return (
-    <Paper
+    // Clipboard chart: off-white chart paper with dark ink (design 4.3.6).
+    <ChartPaper
       component="article"
       data-testid="patient-card"
       data-patient-id={patient.id}
@@ -87,7 +90,7 @@ function PatientCard({
           {admitted ? 'ROOM OPEN' : 'OPEN ROOM'}
         </Button>
       </Box>
-    </Paper>
+    </ChartPaper>
   );
 }
 
@@ -110,7 +113,7 @@ export function FacilityShell() {
       sx={{ maxWidth: 1200, mx: 'auto', p: { xs: 2, sm: 3 }, display: 'grid', gap: 2 }}
     >
       <Paper sx={{ p: 2, display: 'grid', gap: 0.5, gridTemplateColumns: 'minmax(0, 1fr)' }}>
-        <Typography variant="h4" component="h1">
+        <Typography variant="h4" component="h1" sx={signPlateSx}>
           {FACILITY_NAME}
         </Typography>
         {view === null ? null : (
@@ -125,12 +128,13 @@ export function FacilityShell() {
         {/* Session notices are listed in the Status_Area (design 4.3.9.4). */}
       </Paper>
 
-      <Box
+      {/* The ward casing: no text sits on the room surface (design 4.3.6). */}
+      <Paper
         component="section"
         aria-labelledby="admissions-heading"
-        sx={{ display: 'grid', gap: 1.5 }}
+        sx={{ p: 2, display: 'grid', gap: 1.5, gridTemplateColumns: 'minmax(0, 1fr)' }}
       >
-        <Typography variant="h5" component="h2" id="admissions-heading">
+        <Typography variant="h5" component="h2" id="admissions-heading" sx={signPlateSx}>
           Admissions
         </Typography>
         {/* One Journey landmark per page: the open Room shows its own step bar. */}
@@ -158,7 +162,7 @@ export function FacilityShell() {
         <Typography variant="body1" data-testid="admitted-patient">
           {selected === undefined ? 'No patient admitted' : `Admitted patient: ${selected.label}`}
         </Typography>
-      </Box>
+      </Paper>
 
       {selected === undefined ? null : <PatientWorkspace key={selected.id} patient={selected} />}
     </Box>

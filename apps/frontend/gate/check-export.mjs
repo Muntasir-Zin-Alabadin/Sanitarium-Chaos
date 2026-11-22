@@ -29,8 +29,10 @@ import { chromium } from '@playwright/test';
 const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const outDir = path.join(appDir, 'out');
 const API_ORIGIN = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'https://example.invalid';
-const EXPECTED_BG = 'rgb(7, 8, 10)';
-const EXPECTED_STROKE = 'rgb(0, 245, 160)';
+// STERILE `room` and the shared `healthy` and `flatline` roles (design 4.3.6).
+const EXPECTED_BG = 'rgb(215, 218, 210)';
+const EXPECTED_STROKE = 'rgb(61, 245, 154)';
+const EXPECTED_FLATLINE = 'rgb(255, 90, 102)';
 const BAD_CONSOLE = /hydrat|did not match|Minified React error|Text content does not match/i;
 const BUILD_WARNING = /⚠|\bwarn(ing)?\b/i;
 const TITLE = 'Awakening Facility Telemetry Systems...';
@@ -916,7 +918,7 @@ async function checkExamination(page) {
     .locator('path')
     .evaluate((el) => getComputedStyle(el).stroke)
     .catch(() => '');
-  check(stroke === 'rgb(255, 30, 66)', `flatline EKG uses the flatline color (got ${stroke})`);
+  check(stroke === EXPECTED_FLATLINE, `flatline EKG uses the flatline color (got ${stroke})`);
   check((await page.getByTestId('finding').count()) === 2, 'findings list shows both findings');
   const live = await liveRegionText(page, (t) => t.startsWith('Examination completed'));
   check(

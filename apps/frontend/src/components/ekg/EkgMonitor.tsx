@@ -2,7 +2,6 @@
 
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
-import { useTheme, type Theme } from '@mui/material/styles';
 import { LazyMotion, domAnimation, m } from 'framer-motion';
 import { ekgAriaLabel, type EkgReading, type EkgState } from '@sanitarium/contracts';
 import {
@@ -13,6 +12,8 @@ import {
   type EkgVariant,
 } from '@/lib/ekg/waveform';
 import { usePrefersReducedMotion } from '@/lib/use-prefers-reduced-motion';
+import { CrtGlass, useStageInfo } from '@/components/surfaces/Surfaces';
+import { DECORATIVE_COLORS, type StageColors } from '@/theme/stage-color-sets';
 
 // EKG monitor (design 4.3.5, Req 27.3, 27.5, 28.3, 28.5, 29.1 to 29.4). It draws only the
 // waveform points of `deriveEkgState`; with no recorded telemetry it draws no line and no
@@ -29,17 +30,19 @@ const GRID_CELL = { mini: 12, large: 20 } as const;
 const STROKE_WIDTH = { mini: 2, large: 2.5 } as const;
 const HEIGHT_PX = { mini: 48, large: 140 } as const;
 
-function strokeFor(state: EkgState, theme: Theme): string {
+// Role colors are declared only on `crtGlass`, so the whole monitor (trace and state text)
+// sits inside one inset CRT glass (design 4.3.6).
+function strokeFor(state: EkgState, c: StageColors): string {
   switch (state) {
     case 'FLATLINE':
-      return theme.palette.error.main;
+      return c.flatline;
     case 'ADVERSE':
-      return theme.palette.warning.main;
+      return c.adverse;
     case 'RECOVERED':
     case 'STABLE':
-      return theme.palette.success.main;
+      return c.healthy;
     case 'IDLE':
-      return theme.palette.text.secondary;
+      return c.crtTextMuted;
   }
 }
 
@@ -62,7 +65,6 @@ export function EkgMonitorView({
   reducedMotion,
   showText = true,
 }: EkgMonitorViewProps) {
-  const theme = useTheme();
   const { width, height } = EKG_VIEWBOX[variant];
   const name = patientShortName(patientLabel);
   const text = reading?.text ?? TELEMETRY_NOT_LOADED;
@@ -73,12 +75,13 @@ export function EkgMonitorView({
   const path = reading === null ? '' : waveformPath(reading.waveform, width, height);
   const drawn = path !== '';
   const sweeping = drawn && !reducedMotion;
-  const stroke = reading === null ? theme.palette.text.secondary : strokeFor(reading.state, theme);
+  const c = useStageInfo().colors;
+  const stroke = reading === null ? c.crtTextMuted : strokeFor(reading.state, c);
   const grid = gridLines(width, height, GRID_CELL[variant]);
   const stateAttr = reading === null ? 'NOT_LOADED' : (reading.note ?? reading.state);
 
   return (
-    <Box sx={{ display: 'grid', gap: 0.5, minWidth: 0 }}>
+    <CrtGlass sx={{ display: 'grid', gap: 0.5, minWidth: 0, p: 0.5 }}>
       <Box
         role="img"
         aria-label={label}
@@ -88,10 +91,7 @@ export function EkgMonitorView({
         data-motion={sweeping ? 'sweep' : 'static'}
         sx={{
           position: 'relative',
-          bgcolor: 'background.paper',
-          border: 1,
-          borderColor: 'divider',
-          borderRadius: 1,
+          bgcolor: c.crtGlass,
           overflow: 'hidden',
         }}
       >
@@ -103,7 +103,7 @@ export function EkgMonitorView({
           focusable="false"
           style={{ display: 'block' }}
         >
-          <g aria-hidden="true" stroke={theme.palette.grid} strokeWidth={1}>
+          <g aria-hidden="true" stroke={DECORATIVE_COLORS.crtGrid} strokeWidth={1}>
             {grid.x.map((x) => (
               <line
                 key={`x${x}`}
@@ -153,7 +153,7 @@ export function EkgMonitorView({
           ) : null}
         </svg>
         {drawn ? null : (
-          // Explicit idle label (Req 29.4) on a panel-colored backing, so the grid never
+          // Explicit idle label (Req 29.4) on a glass-colored backing, so the grid never
           // passes under the text. The role="img" label already carries the state.
           <Typography
             aria-hidden="true"
@@ -165,8 +165,8 @@ export function EkgMonitorView({
               left: '50%',
               transform: 'translate(-50%, -50%)',
               px: 1,
-              bgcolor: 'background.paper',
-              color: 'text.secondary',
+              bgcolor: c.crtGlass,
+              color: c.crtTextMuted,
               fontWeight: 600,
               letterSpacing: '0.08em',
               whiteSpace: 'nowrap',
@@ -180,12 +180,12 @@ export function EkgMonitorView({
         <Typography
           variant="body2"
           data-testid="ekg-text"
-          sx={{ fontWeight: 600, color: stroke, overflowWrap: 'anywhere' }}
+          sx={{ fontWeight: 600, color: stroke, overflowWrap: 'anywhere', px: 0.5 }}
         >
           Telemetry: {text}
         </Typography>
       ) : null}
-    </Box>
+    </CrtGlass>
   );
 }
 

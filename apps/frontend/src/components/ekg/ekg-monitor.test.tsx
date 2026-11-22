@@ -10,13 +10,15 @@ import { EKG_VIEWBOX, patientShortName, waveformPath } from '@/lib/ekg/waveform'
 import { completedView } from '@/lib/examination/__fixtures__/examination';
 import { telemetryReading } from '@/lib/examination/view-model';
 import { theme } from '@/theme/theme';
-import { tokens } from '@/theme/tokens';
+import { STAGE_COLOR_SETS } from '@/theme/stage-color-sets';
 import { EkgMonitorView, TELEMETRY_NOT_LOADED, type EkgMonitorViewProps } from './EkgMonitor';
 
 // Static-markup render tests of the EKG monitor (no DOM library), plus the pure helpers.
 
 const untreated = { version: 0, resetEpoch: 0 };
 const treated = { version: 1, resetEpoch: 0 };
+
+const tokens = STAGE_COLOR_SETS.STERILE;
 
 const IDLE = deriveEkgState({ treatment: untreated, examination: null });
 const FLATLINE = telemetryReading(untreated, completedView());

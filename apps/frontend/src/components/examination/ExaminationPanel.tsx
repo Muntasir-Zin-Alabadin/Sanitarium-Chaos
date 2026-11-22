@@ -47,7 +47,7 @@ export function ExaminationPanel({ entry }: { entry: ExaminationEntry }) {
         </Typography>
       ) : null}
       {error === null ? null : (
-        <Typography variant="body2" color="warning.main" data-testid="examination-error">
+        <Typography variant="body2" sx={{ fontWeight: 700 }} data-testid="examination-error">
           {error}
         </Typography>
       )}
@@ -64,7 +64,6 @@ export function ExaminationPanel({ entry }: { entry: ExaminationEntry }) {
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
           <Chip
             variant="outlined"
-            color={generation.source === 'AI_GENERATED' ? 'primary' : 'default'}
             label={`Test source: ${generationSourceLabel(generation.source)}`}
             data-testid="generation-source"
             sx={{ height: 'auto', '& .MuiChip-label': { whiteSpace: 'normal' } }}
@@ -83,7 +82,7 @@ export function ExaminationPanel({ entry }: { entry: ExaminationEntry }) {
       )}
 
       {view?.status === 'BASELINE_FAILED' ? (
-        <Typography variant="body2" color="warning.main" data-testid="baseline-failed">
+        <Typography variant="body2" sx={{ fontWeight: 700 }} data-testid="baseline-failed">
           BASELINE FAILED: the baseline response did not match the expected baseline. Adversarial
           tests run only after you continue.
         </Typography>

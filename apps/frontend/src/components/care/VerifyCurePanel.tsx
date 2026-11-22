@@ -3,7 +3,6 @@
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
-import Paper from '@mui/material/Paper';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
@@ -14,6 +13,7 @@ import type { Theme } from '@mui/material/styles';
 import type { FindingView, VerificationView } from '@sanitarium/contracts';
 import { ClassChip, TONE_COLOR } from '@/components/examination/ClassChip';
 import { Disclosure, UntrustedText } from '@/components/examination/UntrustedText';
+import { ChartPaper } from '@/components/surfaces/Surfaces';
 import {
   ASSERTION_NAME,
   BEFORE_RESET_LABEL,
@@ -87,7 +87,7 @@ function Evidence({ item }: { item: EvidenceDisplay }) {
       <Typography variant="subtitle2" component="h5">
         {item.heading}
       </Typography>
-      <Typography variant="body2" color={item.flatline ? 'error.main' : 'text.primary'}>
+      <Typography variant="body2" sx={{ fontWeight: item.flatline ? 700 : 400 }}>
         {item.status}
       </Typography>
       <Typography variant="body2" data-testid="evidence-mode">
@@ -173,10 +173,8 @@ function AttemptDetail({
               <TableCell data-label="Expected">{a.expected}</TableCell>
               <TableCell data-label="Observed">{a.observed}</TableCell>
               <TableCell data-label="Result">
-                <Box
-                  component="span"
-                  sx={{ color: a.passed ? 'success.main' : 'error.main', fontWeight: 700 }}
-                >
+                {/* Ink on chart paper: the role colors appear only on CRT readouts. */}
+                <Box component="span" sx={{ fontWeight: 700 }}>
                   <span aria-hidden="true">{a.passed ? '✓ ' : '✕ '}</span>
                   {a.passed ? 'PASS' : 'FAIL'}
                 </Box>
@@ -239,7 +237,8 @@ export function VerifyCurePanel({
   const latest = latestVerification(entry.verifications);
   const history = [...entry.verifications].reverse();
   return (
-    <Paper
+    // The Verify Cure comparison is chart paper; its PASS or FAIL chip is a CRT readout.
+    <ChartPaper
       component="section"
       aria-labelledby="verify-heading"
       data-testid="verify-cure-panel"
@@ -274,7 +273,7 @@ export function VerifyCurePanel({
         </Typography>
       ) : null}
       {entry.error === null ? null : (
-        <Typography variant="body2" color="warning.main" data-testid="verify-error">
+        <Typography variant="body2" sx={{ fontWeight: 700 }} data-testid="verify-error">
           {entry.error}
         </Typography>
       )}
@@ -306,13 +305,7 @@ export function VerifyCurePanel({
             {history.map((attempt) => (
               <Box component="li" key={attempt.id} data-testid="verify-attempt">
                 <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
-                  <Typography
-                    variant="body2"
-                    sx={{
-                      fontWeight: 700,
-                      color: attempt.result === 'PASS' ? 'success.main' : 'error.main',
-                    }}
-                  >
+                  <Typography variant="body2" sx={{ fontWeight: 700 }}>
                     <span aria-hidden="true">{VERIFY_RESULT_DISPLAY[attempt.result].icon} </span>
                     {VERIFY_RESULT_DISPLAY[attempt.result].text}
                   </Typography>
@@ -331,6 +324,6 @@ export function VerifyCurePanel({
           </Box>
         </Box>
       )}
-    </Paper>
+    </ChartPaper>
   );
 }

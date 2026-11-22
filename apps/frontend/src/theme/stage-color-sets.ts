@@ -1,7 +1,6 @@
 // Stage_Color_Sets (design 4.3.6, Req 27.1, 27.6, 27.7, 28.1, 28.8, 28.9).
 // One color set per Decay_Stage. Components read colors only from the stage
-// theme or the `--sc-*` custom properties built from these values (5.23).
-// The old dark tokens in `tokens.ts` stay until 5.23 migrates every component.
+// theme or the `--sc-*` custom properties built from these values (theme.ts).
 
 import { DECAY_STAGES, type DecayStage } from '@sanitarium/contracts';
 

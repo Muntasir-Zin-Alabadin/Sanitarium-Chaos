@@ -4,7 +4,6 @@ import { useId, useState } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
-import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
 import type { ExaminationView, ExpectedBaseline } from '@sanitarium/contracts';
 import { BEFORE_RESET_LABEL, NOT_COVERED_LABEL } from '@/lib/care/view-model';
@@ -17,6 +16,7 @@ import {
   type ShortCard,
 } from '@/lib/examination/results-overview';
 import { PRIMARY_KEY_LABEL } from '@/lib/journey/summaries';
+import { ChartPaper } from '@/components/surfaces/Surfaces';
 import { ClassChip } from './ClassChip';
 import { ExecutionResultsView } from './ExecutionResultsView';
 import { FindingsList } from './FindingsList';
@@ -115,7 +115,7 @@ function PrimaryChartView({
   onSelectAutopsy(findingId: string): void;
 }) {
   return (
-    <Paper
+    <ChartPaper
       component="article"
       data-testid="primary-chart"
       aria-labelledby="primary-chart-heading"
@@ -127,7 +127,13 @@ function PrimaryChartView({
           <Typography
             component="p"
             data-testid="chart-stamp"
-            sx={{ fontSize: '0.875rem', fontWeight: 700, textTransform: 'uppercase' }}
+            // Red-ink stamp on chart paper: at least 14 px bold uppercase (ui-ux.md).
+            sx={{
+              fontSize: '0.875rem',
+              fontWeight: 700,
+              textTransform: 'uppercase',
+              color: 'var(--sc-stamp-ink)',
+            }}
           >
             {chart.classDisplay.text}
           </Typography>
@@ -189,7 +195,7 @@ function PrimaryChartView({
           />
         )}
       </Box>
-    </Paper>
+    </ChartPaper>
   );
 }
 
@@ -207,7 +213,7 @@ function ShortCardView({
   onVerifyCure(findingId: string): void;
 }) {
   return (
-    <Paper
+    <ChartPaper
       component="li"
       data-testid="short-card"
       sx={{ p: 1.5, display: 'grid', gap: 0.75, minWidth: 0 }}
@@ -239,7 +245,7 @@ function ShortCardView({
           onPress={() => onVerifyCure(card.finding.id)}
         />
       </Box>
-    </Paper>
+    </ChartPaper>
   );
 }
 

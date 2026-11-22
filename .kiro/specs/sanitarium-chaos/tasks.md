@@ -616,7 +616,7 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
     - _Requirements: 27.1, 27.6, 27.7, 28.1, 28.8, 28.9_
     - _Design: 4.3.6_
 
-  - [~] 5.23 Stage themes and token migration
+  - [x] 5.23 Stage themes and token migration
     - Add `stageTheme(stage)` (memoized, four MUI themes, focus ring 2 px `#2F5FD0` with 2 px offset) and `stageCssVars(stage)` (`--sc-*` properties) in `apps/frontend/src/theme/theme.ts`; the root layout uses the STERILE theme.
     - Migrate every component off the dark tokens and the `accent` and `grid` tokens in `apps/frontend/src/theme/tokens.ts` (casings, chart paper, inset CRT readouts for EKG, chips and Status_Area, maroon primary keys, beige secondary keys, casing sign plates for ward signs); state role colors only on `crtGlass`. Remove the old tokens once unused.
     - Verify: `pnpm typecheck`, `pnpm lint`, `pnpm test:unit`, `pnpm check:static`, `pnpm format:check`, `pnpm --filter frontend build:local`, `pnpm --filter frontend gate:export:local`, `pnpm e2e:local`.

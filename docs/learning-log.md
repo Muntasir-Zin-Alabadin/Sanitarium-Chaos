@@ -329,3 +329,7 @@ Concepts learned while building Sanitarium Chaos. Newest at the bottom. Add an e
 ## 2026-11-22: tasks 5.24 and 5.25
 
 **The room's condition is a lookup on the EKG state.** `deriveDecayStage` maps IDLE and STABLE to STERILE, RECOVERED to STAINED, ADVERSE to DIMMING and FLATLINE to DARK, and reads nothing else, so it can only show what was recorded. The ward takes the worst of the three Patient stages. Property 42 reuses the Property 33 input generators (moved to `ekg.fixture.ts`) and checks that a RUNNING Examination or a newer reset cannot change the stage the wrong way.
+
+## 2026-11-29: stage themes and token migration (5.23)
+
+**Nested themes per surface.** A color pair is only checked if both colors are declared together, so each surface (beige casing, chart paper, CRT glass) gets its own MUI theme and components switch it with a nested `ThemeProvider`. Inside a CRT readout, `text.primary` and `warning.main` resolve to phosphor text and the adverse role, so the same `Typography` props stay correct on every surface. The state role colors live only in those CRT readouts.
