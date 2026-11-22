@@ -349,3 +349,7 @@ Concepts learned while building Sanitarium Chaos. Newest at the bottom. Add an e
 ## 2026-11-30: task 5.29
 
 **Place decorations by surface, not by screen.** Three small helpers (`RoomDecor`, `CasingDecor`, `PaperMarginDecor`) read the stage from the nearest theme and draw into one reserved band each; a casing or chart only adds the helper and the padding that keeps the band free. The toe tag and the "FLATLINE RECORDED" stamp sit in the chart header band and show only while the recorded state is FLATLINE, and finding charts use the same stamp component as the 5.27 tests. The Playwright journey now reads the stage sign plates: DARK after Execute, STAINED after Recovery, STERILE with "RESET RECORDED. HISTORY WAS PRESERVED" after Reset, and the ward text alongside.
+
+## 2026-11-29: task 5.30
+
+**A display rhythm is a schedule, not a measurement.** `buildBeatStrip` turns each recorded result into one beat slot (2xx a normal complex, 4xx a weak one, anything else flat) and picks the timing from the EKG_State only: 1000 ms slots for STABLE and RECOVERED, 60000 / 110 ms on average for ADVERSE, flat slots for FLATLINE. ADVERSE varies each slot by a factor chosen from the status code and position, then rescales all slots so the mean is exactly 545.45 ms, and adds a pause after each result that has an anomalous finding. The rate text ("RHYTHM 60/MIN") is tagged "atmosphere" because no heart rate was ever measured. `beatTimes` lists the R-peaks once, so the pen and later the beeps read the same times.

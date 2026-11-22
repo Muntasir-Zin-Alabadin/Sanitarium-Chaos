@@ -11,6 +11,7 @@ import {
 
 const at = (minute: number): string => new Date(Date.UTC(2026, 10, 22, 10, minute)).toISOString();
 const result = (status: number, minute: number) => ({
+  id: `result-${status}-${minute}`,
   status,
   flatline: false,
   createdAt: at(minute),

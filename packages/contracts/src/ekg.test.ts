@@ -3,8 +3,8 @@ import {
   deriveEkgState,
   ekgAriaLabel,
   ekgPointForStatus,
+  type EkgExamResult,
   type EkgExamination,
-  type EkgResult,
   type EkgVerification,
 } from './index';
 
@@ -13,7 +13,9 @@ const T1 = '2026-11-21T10:01:00.000Z';
 const T2 = '2026-11-21T10:02:00.000Z';
 const T3 = '2026-11-21T10:03:00.000Z';
 
-const result = (status: number, at = T0, treatmentVersion = 0): EkgResult => ({
+let nextId = 0;
+const result = (status: number, at = T0, treatmentVersion = 0): EkgExamResult => ({
+  id: `result-${(nextId += 1)}`,
   status,
   flatline: status >= 500,
   createdAt: at,
@@ -21,12 +23,19 @@ const result = (status: number, at = T0, treatmentVersion = 0): EkgResult => ({
 });
 
 /** Baseline 200, a 500 flatline and a 400 rejection; the crash is a non-VALID_REJECTION finding. */
-const crashed = (resetEpoch = 0): EkgExamination => ({
-  resetEpoch,
-  baseline: result(200),
-  results: [result(500), result(400)],
-  findings: [{ failureClass: 'UNEXPECTED_CRASH' }, { failureClass: 'VALID_REJECTION' }],
-});
+const crashed = (resetEpoch = 0): EkgExamination => {
+  const crash = result(500);
+  const rejection = result(400);
+  return {
+    resetEpoch,
+    baseline: result(200),
+    results: [crash, rejection],
+    findings: [
+      { failureClass: 'UNEXPECTED_CRASH', resultId: crash.id },
+      { failureClass: 'VALID_REJECTION', resultId: rejection.id },
+    ],
+  };
+};
 
 const attempt = (
   outcome: 'PASS' | 'FAIL',
@@ -98,30 +107,35 @@ describe('deriveEkgState states (design 4.3.4 order)', () => {
   });
 
   it('is ADVERSE for anomalies without a flatline in the current reset epoch', () => {
+    const accepted = result(201);
     const adverse = deriveEkgState({
       treatment: { version: 0, resetEpoch: 0 },
       examination: {
         resetEpoch: 0,
         baseline: result(200),
-        results: [result(201), result(400)],
-        findings: [{ failureClass: 'SUSPICIOUS_ACCEPTANCE' }],
+        results: [accepted, result(400)],
+        findings: [{ failureClass: 'SUSPICIOUS_ACCEPTANCE', resultId: accepted.id }],
       },
     });
     expect(adverse.state).toBe('ADVERSE');
     expect(adverse.text).toBe('ANOMALIES RECORDED');
+    // Only the result with a non-VALID_REJECTION finding is anomalous (design 4.3.4, A-15).
+    expect(adverse.waveform.map((p) => p.anomalous)).toEqual([false, true, false]);
   });
 
   it('is STABLE when every finding is a valid rejection', () => {
+    const rejected = result(400);
     const stable = deriveEkgState({
       treatment: { version: 0, resetEpoch: 0 },
       examination: {
         resetEpoch: 0,
         baseline: result(200),
-        results: [result(400)],
-        findings: [{ failureClass: 'VALID_REJECTION' }],
+        results: [rejected],
+        findings: [{ failureClass: 'VALID_REJECTION', resultId: rejected.id }],
       },
     });
     expect(stable.state).toBe('STABLE');
+    expect(stable.waveform.every((p) => !p.anomalous)).toBe(true);
     expect(stable.text).toBe('NO ANOMALIES IN LAST EXAMINATION');
     expect(stable.waveform.map((p) => p.kind)).toEqual(['PULSE', 'NOTCH']);
   });
@@ -218,12 +232,15 @@ describe('flatline persistence (Req 29.2, user decision 2026-11-21)', () => {
   });
 
   it('crash, treat, reset, then a new Examination without a crash: ADVERSE or STABLE', () => {
-    const calm = (failureClass: 'VALID_REJECTION' | 'IMPROPER_VALIDATION'): EkgExamination => ({
-      resetEpoch: 1,
-      baseline: result(200, T3, 2),
-      results: [result(400, T3, 2)],
-      findings: [{ failureClass }],
-    });
+    const calm = (failureClass: 'VALID_REJECTION' | 'IMPROPER_VALIDATION'): EkgExamination => {
+      const rejected = result(400, T3, 2);
+      return {
+        resetEpoch: 1,
+        baseline: result(200, T3, 2),
+        results: [rejected],
+        findings: [{ failureClass, resultId: rejected.id }],
+      };
+    };
     // A FAIL replay flatline from the earlier reset epoch does not count.
     const old = [attempt('FAIL', T1, 0, 0)];
     const treatment = { version: 2, resetEpoch: 1 };

@@ -8,7 +8,7 @@ import {
   type DecayStage,
   type EkgExamination,
   type EkgInput,
-  type EkgResult,
+  type EkgExamResult,
   type EkgState,
 } from './index';
 
@@ -32,9 +32,15 @@ function roomStage(input: EkgInput, history: readonly Recorded[]): DecayStage {
 }
 
 const runningExamArb = (resetEpoch: number): fc.Arbitrary<Recorded> =>
-  runningResultsArb.map((results: EkgResult[]) => ({
+  runningResultsArb.map((results: EkgExamResult[]) => ({
     status: 'RUNNING' as const,
-    exam: { resetEpoch, results, findings: [{ failureClass: 'UNEXPECTED_CRASH' as const }] },
+    exam: {
+      resetEpoch,
+      results,
+      findings: [
+        { failureClass: 'UNEXPECTED_CRASH' as const, resultId: results[0]?.id ?? 'unmatched' },
+      ],
+    },
   }));
 
 const stageArb = fc.constantFrom(...DECAY_STAGES);

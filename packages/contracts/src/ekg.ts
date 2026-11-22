@@ -26,13 +26,16 @@ export type EkgResult = Pick<ExecutionResult, 'status' | 'flatline' | 'createdAt
   readonly meta: Pick<ExecutionResultMeta, 'treatmentVersion'>;
 };
 
+/** A recorded Examination result; the id links it to its finding (`resultId`). */
+export type EkgExamResult = EkgResult & Pick<ExecutionResult, 'id'>;
+
 /** The latest Examination of the Patient (an ExaminationView fits). */
 export interface EkgExamination {
   readonly resetEpoch: number;
-  readonly baseline?: EkgResult | undefined;
+  readonly baseline?: EkgExamResult | undefined;
   /** Adversarial results in recorded order. */
-  readonly results: readonly EkgResult[];
-  readonly findings: readonly Pick<Finding, 'failureClass'>[];
+  readonly results: readonly EkgExamResult[];
+  readonly findings: readonly Pick<Finding, 'failureClass' | 'resultId'>[];
 }
 
 /** One recorded Verify Cure attempt (a VerificationView fits). */
@@ -59,6 +62,12 @@ export interface EkgPoint {
   /** Relative deflection: 1 pulse, -0.3 notch, 0 flat or neutral. */
   readonly amplitude: number;
   readonly status: number;
+  /**
+   * True when a recorded finding of this result has a class other than VALID_REJECTION
+   * (design 4.3.4, A-15). Verify Cure points are always false. The bedside rhythm uses it
+   * only to place pauses; it never changes the point's own template.
+   */
+  readonly anomalous: boolean;
 }
 
 export interface EkgReading {
@@ -73,14 +82,16 @@ export interface EkgReading {
 export const NOTCH_AMPLITUDE = -0.3;
 
 /** One waveform point for a recorded status code. 1xx and 3xx (unused in P0) stay level. */
-export function ekgPointForStatus(status: number): EkgPoint {
-  if (status >= 200 && status <= 299) return { kind: 'PULSE', amplitude: 1, status };
-  if (status >= 400 && status <= 499) return { kind: 'NOTCH', amplitude: NOTCH_AMPLITUDE, status };
-  if (status >= 500 && status <= 599) return { kind: 'FLAT', amplitude: 0, status };
-  return { kind: 'NEUTRAL', amplitude: 0, status };
+export function ekgPointForStatus(status: number, anomalous = false): EkgPoint {
+  if (status >= 200 && status <= 299) return { kind: 'PULSE', amplitude: 1, status, anomalous };
+  if (status >= 400 && status <= 499) {
+    return { kind: 'NOTCH', amplitude: NOTCH_AMPLITUDE, status, anomalous };
+  }
+  if (status >= 500 && status <= 599) return { kind: 'FLAT', amplitude: 0, status, anomalous };
+  return { kind: 'NEUTRAL', amplitude: 0, status, anomalous };
 }
 
-function examinationResults(examination: EkgExamination | null): EkgResult[] {
+function examinationResults(examination: EkgExamination | null): EkgExamResult[] {
   if (examination === null) return [];
   return examination.baseline === undefined
     ? [...examination.results]
@@ -142,9 +153,18 @@ export function deriveEkgState(input: EkgInput): EkgReading {
     return { state: 'IDLE', note: 'RESET', text: EKG_RESET_TEXT, waveform: [] };
   }
 
-  const waveform = [...results, ...attempts.flatMap((a) => [a.after.replay, a.after.baseline])].map(
-    (r) => ekgPointForStatus(r.status),
+  const anomalousIds = new Set(
+    (examination?.findings ?? [])
+      .filter((f) => f.failureClass !== 'VALID_REJECTION')
+      .map((f) => f.resultId),
   );
+  const waveform = [
+    ...results.map((r) => ekgPointForStatus(r.status, anomalousIds.has(r.id))),
+    ...attempts.flatMap((a) => [
+      ekgPointForStatus(a.after.replay.status),
+      ekgPointForStatus(a.after.baseline.status),
+    ]),
+  ];
 
   // 2. RECOVERED.
   if (isRecovered(treatment, results, attempts)) return reading('RECOVERED', waveform);

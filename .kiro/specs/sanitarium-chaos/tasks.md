@@ -665,7 +665,7 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
 
   Group 4: bedside EKG (5.30 to 5.33), replacing the 5.4 sweep.
 
-  - [~] 5.30 Beat strip and rhythm clock
+  - [x] 5.30 Beat strip and rhythm clock
     - Add the additive `anomalous: boolean` field to `EkgPoint` in `packages/contracts/src/ekg.ts` (true when a recorded finding for that result has a class other than VALID_REJECTION; Verify Cure points false) and update the EKG input findings to pick `resultId`.
     - Add `apps/frontend/src/lib/ekg/beat-strip.ts`: `buildBeatStrip` (templates NORMAL, WEAK, FLAT, PAUSE; rhythms NONE, REGULAR_60, IRREGULAR_110 with the multiplier rule and mean 545.45 ms, FLAT; RECOVERED history slot; `rateLabel` tagged "atmosphere") and `beatTimes(strip, loopStart)`.
     - Unit tests `beat-strip.test.ts`: one example per EKG_State, PAUSE after each anomalous point, exact ADVERSE mean, beat times only for NORMAL and WEAK. Keep `ekg.property.test.ts` (Property 33) green.

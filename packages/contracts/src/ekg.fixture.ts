@@ -1,5 +1,5 @@
 import fc from 'fast-check';
-import type { EkgExamination, EkgInput, EkgResult, EkgVerification } from './ekg';
+import type { EkgExamResult, EkgExamination, EkgInput, EkgResult, EkgVerification } from './ekg';
 import type { FailureClass } from './enums';
 
 // Recorded-data generators of the Property 33 test, shared with the Property 42 test.
@@ -43,14 +43,20 @@ const upTo = (current: number): fc.Arbitrary<number> =>
 type Shape = 'generic' | 'empty' | 'afterReset' | 'calm' | 'anomalous';
 
 /** A recorded result: only a 5xx can be a flatline (the Demo_Lab crash is a 500). */
-const resultArb = (minute: number, maxVersion: number, calm: boolean): fc.Arbitrary<EkgResult> =>
+const resultArb = (
+  minute: number,
+  maxVersion: number,
+  calm: boolean,
+): fc.Arbitrary<EkgExamResult> =>
   fc
     .record({
+      id: fc.uuid(),
       status: statusArb,
       crash: calm ? fc.constant(false) : fc.boolean(),
       treatmentVersion: upTo(maxVersion),
     })
-    .map(({ status, crash, treatmentVersion }) => ({
+    .map(({ id, status, crash, treatmentVersion }) => ({
+      id,
       status,
       flatline: status >= 500 && crash,
       createdAt: at(minute),
@@ -87,12 +93,20 @@ const examinationArb = (
         minute += step;
         minutes.push(minute);
       }
-      return fc.record({
-        resetEpoch: fc.constant(epoch),
-        baseline: withBaseline ? resultArb(start, version, noCrash) : fc.constant(undefined),
-        results: fc.tuple(...minutes.map((m) => resultArb(m, version, noCrash))),
-        findings: fc.constant(classes.map((failureClass) => ({ failureClass }))),
-      });
+      return fc
+        .record({
+          resetEpoch: fc.constant(epoch),
+          baseline: withBaseline ? resultArb(start, version, noCrash) : fc.constant(undefined),
+          results: fc.tuple(...minutes.map((m) => resultArb(m, version, noCrash))),
+        })
+        .map((exam) => ({
+          ...exam,
+          // Finding i belongs to adversarial result i; extra classes point at no result.
+          findings: classes.map((failureClass, i) => ({
+            failureClass,
+            resultId: exam.results[i]?.id ?? `unmatched-${i}`,
+          })),
+        }));
     });
 };
 
@@ -181,7 +195,7 @@ export const ekgInputArb: fc.Arbitrary<EkgInput> = fc
   );
 
 /** Recorded results of a RUNNING Examination (never terminal, so never an EKG input). */
-export const runningResultsArb: fc.Arbitrary<EkgResult[]> = fc.array(
+export const runningResultsArb: fc.Arbitrary<EkgExamResult[]> = fc.array(
   fc.nat({ max: 120 }).chain((minute) => resultArb(minute, 3, false)),
   { maxLength: 6 },
 );
