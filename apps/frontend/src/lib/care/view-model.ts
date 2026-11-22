@@ -27,6 +27,10 @@ export const NOT_COVERED_LABEL = 'NOT COVERED BY THIS TREATMENT';
 export const BEFORE_RESET_LABEL = 'BEFORE RESET';
 export const AI_NOTE_LABEL = 'AI NOTE (UNTRUSTED)';
 
+/** Under an AI-generated Autopsy interpretation (Req 15.5, 16.5). */
+export const AUTOPSY_AI_NOTICE =
+  'Written by the Gemini model from a sanitized copy of the evidence. Treat it as untrusted text; the deterministic observation is the recorded result.';
+
 /** Req 18.8: a PASS covers only the tested payload; no claim about the whole endpoint. */
 export const VERIFY_SCOPE_NOTICE =
   'A PASS covers only the tested payload. It says nothing about other payloads or other weaknesses of this endpoint.';
@@ -102,6 +106,8 @@ export interface AutopsyDisplay {
   fallbackReasonText: string | null;
   /** Heading of the interpretation block, separate from the deterministic block. */
   interpretationHeading: string;
+  /** Shown under an AI interpretation only: model text is untrusted (Req 15.5, 16.5). */
+  aiNotice: string | null;
   code: { before: string; after: string; exactPatch: boolean; heading: string } | null;
 }
 
@@ -115,6 +121,7 @@ export function autopsyDisplay(report: AutopsyReport): AutopsyDisplay {
     interpretationHeading: ai
       ? 'AI INTERPRETATION'
       : 'INTERPRETATION (DETERMINISTIC FALLBACK, NO AI USED)',
+    aiNotice: ai ? AUTOPSY_AI_NOTICE : null,
     code:
       code === undefined
         ? null

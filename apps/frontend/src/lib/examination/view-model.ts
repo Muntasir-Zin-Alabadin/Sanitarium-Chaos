@@ -11,6 +11,7 @@ import {
   type FallbackReason,
   type FindingView,
   type GenerationSource,
+  type GenerationView,
   type TestCategory,
   type TreatmentView,
   type VerificationView,
@@ -48,6 +49,54 @@ export const FALLBACK_REASON_TEXT: Readonly<Record<FallbackReason, string>> = {
   TIME_BUDGET: 'time budget',
   PROVIDER_ERROR: 'provider error',
 };
+
+/**
+ * Discard reasons of AI test items (design 3.7.3) as plain text (Req 8.11, 10.5). An
+ * unknown reason gets a generic text; the raw value is never shown.
+ */
+export const DISCARD_REASON_TEXT: Readonly<Record<string, string>> = {
+  unknown_property: 'unexpected property',
+  invalid_item: 'invalid item',
+  payload_not_json: 'payload is not JSON',
+  payload_not_object: 'payload is not an object',
+  payload_invalid_number: 'invalid number in payload',
+  payload_too_large: 'payload too large',
+  payload_too_deep: 'payload nested too deeply',
+  payload_string_too_long: 'string in payload too long',
+  payload_array_too_long: 'array in payload too long',
+  duplicate: 'duplicate payload',
+  over_cap: 'more items than the test limit',
+  dropped_for_coverage: 'replaced to cover every category',
+};
+
+export function discardReasonText(reason: string): string {
+  return Object.hasOwn(DISCARD_REASON_TEXT, reason)
+    ? (DISCARD_REASON_TEXT[reason] as string)
+    : 'failed validation';
+}
+
+/** "1 AI ITEM DISCARDED", "3 AI ITEMS DISCARDED"; null at zero. */
+export function discardCountText(count: number): string | null {
+  if (count <= 0) return null;
+  return `${count} AI ${count === 1 ? 'ITEM' : 'ITEMS'} DISCARDED`;
+}
+
+export interface DiscardLine {
+  key: string;
+  text: string;
+}
+
+/** The discard log of one generation: "AI item 3: payload too large" (1-based item). */
+export function discardLog(generation: GenerationView | undefined): DiscardLine[] {
+  if (generation === undefined) return [];
+  return generation.discards.map((d, i) => ({
+    key: `${i}`,
+    text:
+      d.ordinal === undefined
+        ? `AI item: ${discardReasonText(d.reason)}`
+        : `AI item ${d.ordinal + 1}: ${discardReasonText(d.reason)}`,
+  }));
+}
 
 export const NOT_EXECUTED_LABEL = 'NOT EXECUTED';
 export const INTERRUPTED_NOTICE = 'EXAMINATION INTERRUPTED';

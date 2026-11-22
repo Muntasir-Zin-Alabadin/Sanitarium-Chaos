@@ -126,6 +126,11 @@ export function AutopsyPanel({
           </Block>
           <Block heading={display.interpretationHeading} testId="autopsy-interpretation">
             <UntrustedText text={autopsy.report.interpretation} />
+            {display.aiNotice === null ? null : (
+              <Typography variant="body2" color="text.secondary" data-testid="autopsy-ai-notice">
+                {display.aiNotice}
+              </Typography>
+            )}
           </Block>
           <Box sx={{ display: 'grid', gap: 0.5, minWidth: 0 }}>
             <Typography variant="subtitle2" component="h4">

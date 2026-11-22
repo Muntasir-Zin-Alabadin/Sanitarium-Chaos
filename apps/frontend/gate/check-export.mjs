@@ -24,6 +24,7 @@ import http from 'node:http';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import AxeBuilder from '@axe-core/playwright';
 import { chromium } from '@playwright/test';
 
 const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -390,6 +391,33 @@ function examinationView(patientId) {
   };
 }
 
+// Task 4.11: the same synthetic Examination as a MIXED set (AI items with untrusted notes,
+// two discarded AI items) and an AI-generated Autopsy, so the AI-labeled surfaces get an
+// axe scan without any Gemini call.
+const AI_NOTE = 'Synthetic model note <b>untrusted</b>';
+
+function aiExaminationView(patientId) {
+  const view = examinationView(patientId);
+  return {
+    ...view,
+    generation: {
+      source: 'MIXED',
+      discards: [
+        { ordinal: 2, reason: 'unknown_property' },
+        { ordinal: 5, reason: 'payload_too_large' },
+      ],
+    },
+    testCases: view.testCases.map((t, i) =>
+      i < 2 ? { ...t, source: 'AI_GENERATED', aiNote: AI_NOTE } : t,
+    ),
+  };
+}
+
+function aiAutopsyView(findingId) {
+  const view = autopsyView(findingId);
+  return { ...view, report: { ...view.report, source: 'AI_GENERATED', fallbackReason: null } };
+}
+
 const RECOVERY_RETRY_AFTER_S = 2;
 
 /** Task 3.14: the same synthetic Examination as RUNNING (a 202 snapshot) or stopped. */
@@ -506,7 +534,7 @@ function verificationView(index, findingId, state) {
  * recorders) the Examination calls follow the capacity, 202-polling and abort scenario.
  * Returns the seen tokens.
  */
-async function routeApi(context, { awake, recovery = null }) {
+async function routeApi(context, { awake, recovery = null, ai = false }) {
   const tokens = [];
   const sessions = new Set();
   const treatments = new Map(
@@ -618,7 +646,9 @@ async function routeApi(context, { awake, recovery = null }) {
         status: 200,
         headers: cors,
         contentType: 'application/json',
-        body: JSON.stringify(examinationView(body.patientId)),
+        body: JSON.stringify(
+          ai ? aiExaminationView(body.patientId) : examinationView(body.patientId),
+        ),
       });
     }
     const reply = (status, payload) =>
@@ -651,7 +681,7 @@ async function routeApi(context, { awake, recovery = null }) {
       const findingId = finding[1];
       if (request.method() === 'POST' && finding[2] === '/autopsy') {
         autopsyRequested = true;
-        return reply(200, autopsyView(findingId));
+        return reply(200, ai ? aiAutopsyView(findingId) : autopsyView(findingId));
       }
       if (request.method() === 'POST' && finding[2] === '/verify-cure') {
         const attempt = verificationView(
@@ -666,7 +696,9 @@ async function routeApi(context, { awake, recovery = null }) {
         const base = examinationView(PATIENT_IDS[0]).findings[0];
         return reply(200, {
           ...base,
-          ...(autopsyRequested ? { autopsy: autopsyView(findingId) } : {}),
+          ...(autopsyRequested
+            ? { autopsy: ai ? aiAutopsyView(findingId) : autopsyView(findingId) }
+            : {}),
           verifications: attempts,
         });
       }
@@ -1148,6 +1180,102 @@ async function checkCare(page) {
   await page.setViewportSize({ width: 1280, height: 800 });
 }
 
+const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+/** Longer than the 2 s DARK crossfade plus its 2.5 s cleanup fallback. */
+const DARKENING_SETTLE_MS = 2_700;
+/** Longer than the step-change reveal transition of task 5.10. */
+const REVEAL_SETTLE_MS = 1_000;
+
+/** axe WCAG 2.x A and AA scan with color-contrast at 360 px and 1920 px. */
+async function checkAxe(page, where) {
+  for (const width of [360, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    const { violations } = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+    for (const v of violations) {
+      for (const n of v.nodes) {
+        console.log(`      axe ${v.id}: ${n.target.join(' ')} ${n.html.slice(0, 160)}`);
+        console.log(`        ${(n.failureSummary ?? '').replace(/\s+/g, ' ')}`);
+      }
+    }
+    check(violations.length === 0, `${where}: axe clean at ${width} px (${violations.length})`);
+  }
+  await page.setViewportSize({ width: 1280, height: 800 });
+}
+
+/**
+ * Task 4.11: AI labels in the grouped results, the detail view and the Autopsy panel, with
+ * axe scans of those surfaces. The synthetic Backend answers with a MIXED test set and an
+ * AI-generated Autopsy; no Gemini call is made.
+ */
+async function checkAiSurfaces(page) {
+  const workspace = page.getByTestId('patient-workspace');
+  await workspace.waitFor({ timeout: 10_000 }).catch(() => undefined);
+  check(
+    (await workspace.count()) === 1,
+    'AI labels: the workspace of the restored Patient is open',
+  );
+  await page.getByTestId('step-primary-key').click();
+  const overview = page.getByTestId('results-overview');
+  await overview.waitFor({ timeout: 10_000 }).catch(() => undefined);
+  const source = await text(page.getByTestId('overview-source'));
+  check(
+    source === 'AI GENERATED + DETERMINISTIC FALLBACK',
+    `AI labels: mixed source label without a fallback reason ("${source}")`,
+  );
+  const discards = await text(page.getByTestId('overview-discards'));
+  check(discards === '2 AI ITEMS DISCARDED', `AI labels: discard count ("${discards}")`);
+  const note = await text(page.getByTestId('primary-ai-note'));
+  check(
+    note.startsWith('AI NOTE (UNTRUSTED)') && note.includes(AI_NOTE),
+    `AI labels: the primary chart shows the AI note as text ("${note}")`,
+  );
+  await page.getByTestId('show-details').click();
+  const log = await text(page.getByTestId('discard-log'));
+  check(
+    log.includes('AI item 3: unexpected property') && log.includes('AI item 6: payload too large'),
+    `AI labels: the detail view lists the discard log ("${log}")`,
+  );
+  const sources = await page
+    .getByTestId('execution-results')
+    .locator('[data-label="Source"]')
+    .allTextContents();
+  check(
+    sources.filter((s) => s === 'AI GENERATED').length === 2 &&
+      sources.includes('DETERMINISTIC FALLBACK'),
+    `AI labels: per-test source in the detail table (${sources.join(' | ')})`,
+  );
+  const notes = await page.getByText('AI NOTE (UNTRUSTED)', { exact: true }).count();
+  check(notes >= 3, `AI labels: every AI note carries AI NOTE (UNTRUSTED) (${notes})`);
+  check(
+    (await workspace.locator('b, img, script').count()) === 0,
+    'AI labels: no markup from AI notes reaches the DOM',
+  );
+  await page.waitForTimeout(DARKENING_SETTLE_MS);
+  await checkAxe(page, 'AI-labeled results');
+
+  await page.getByTestId('step-primary-key').click();
+  await page
+    .getByTestId('autopsy-report')
+    .waitFor({ timeout: 10_000 })
+    .catch(() => undefined);
+  const autopsySource = await text(page.getByTestId('autopsy-source'));
+  check(
+    autopsySource === 'Autopsy source: AI GENERATED',
+    `AI labels: Autopsy source label ("${autopsySource}")`,
+  );
+  check(
+    (await page.getByTestId('autopsy-fallback').count()) === 0 &&
+      (await page.getByTestId('autopsy-ai-notice').count()) === 1,
+    'AI labels: an AI Autopsy shows the untrusted notice and no fallback reason',
+  );
+  // Let the step-change reveal (opacity fade, task 5.10) finish: a half-faded summary would
+  // be scanned mid-transition.
+  await page.waitForTimeout(REVEAL_SETTLE_MS);
+  await checkAxe(page, 'AI-labeled Autopsy');
+  const body = (await page.locator('body').innerText()) ?? '';
+  check(!/\breal\b/i.test(body), 'AI labels: the AI surfaces do not use the word "real"');
+}
+
 /** Polls `predicate` in the page until true or `timeoutMs`; returns the last value. */
 async function eventually(page, predicate, timeoutMs, arg = null) {
   return page
@@ -1314,6 +1442,14 @@ async function run() {
         body.includes('DETERMINISTIC FALLBACK') && body.includes('synthetic'),
         '/help/ shows the data handling notice',
       );
+      const gemini = (await page.getByTestId('help-gemini-notice').textContent()) ?? '';
+      check(
+        gemini.includes('only when a Gemini API key is configured') &&
+          gemini.includes('sanitized copy') &&
+          gemini.includes('data terms of the provider for the Gemini API tier in use') &&
+          !body.includes('No Examination data is sent to an AI provider'),
+        '/help/ shows the Gemini data notice (Req 16.6)',
+      );
       check(
         body.includes('derived from recorded results') && body.includes('atmosphere'),
         '/help/ explains display rhythms and room conditions',
@@ -1331,6 +1467,12 @@ async function run() {
       checkFacility(page, tokens),
     );
     await awake.close();
+
+    const aiContext = await browser.newContext({ javaScriptEnabled: true });
+    await recordCspViolations(aiContext);
+    await routeApi(aiContext, { awake: true, ai: true });
+    await checkPage(aiContext, baseUrl, `/?patient=${PATIENT_IDS[0]}`, checkAiSurfaces);
+    await aiContext.close();
 
     const recoveryContext = await browser.newContext({ javaScriptEnabled: true });
     await recordCspViolations(recoveryContext);

@@ -2,7 +2,8 @@
 // 28.10, 27.4, 32.4). One Ledger/Transfer journey driven by keyboard only (Tab plus Enter or
 // Space) through the four Decay_Stages; every stage gets an axe scan with color-contrast at
 // 360 px and 1920 px, the exactly-one-aria-live check and a horizontal-overflow check.
-// Fallback path only (no Gemini key): the AI-labeled surfaces are scanned when Phase 4 lands.
+// Fallback path only (no Gemini key). The AI-labeled surfaces (task 4.11) are scanned by the
+// export gate against its synthetic Backend (gate/check-export.mjs, checkAiSurfaces).
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 

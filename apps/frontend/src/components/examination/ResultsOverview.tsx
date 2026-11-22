@@ -6,7 +6,7 @@ import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import Typography from '@mui/material/Typography';
 import type { ExaminationView, ExpectedBaseline } from '@sanitarium/contracts';
-import { BEFORE_RESET_LABEL, NOT_COVERED_LABEL } from '@/lib/care/view-model';
+import { AI_NOTE_LABEL, BEFORE_RESET_LABEL, NOT_COVERED_LABEL } from '@/lib/care/view-model';
 import {
   NO_PRIMARY_SENTENCE,
   rejectionLineText,
@@ -152,6 +152,14 @@ function PrimaryChartView({
       <Field name="Status" value={chart.statusText} />
       <Field name="Latency" value={chart.latencyText} />
       <Field name="Mode" value={chart.modeLabel} />
+      {chart.aiNote === null ? null : (
+        <Box data-testid="primary-ai-note">
+          <Typography variant="caption" component="p" sx={{ fontWeight: 700 }}>
+            {AI_NOTE_LABEL}
+          </Typography>
+          <UntrustedText text={chart.aiNote} />
+        </Box>
+      )}
       {chart.payloadText === '' ? null : (
         <Box>
           <Typography variant="caption" component="p">
@@ -222,6 +230,11 @@ function ShortCardView({
       <Typography variant="body2" sx={{ ...tabular, overflowWrap: 'anywhere' }}>
         {card.testName}: status {card.statusText}
       </Typography>
+      {card.sourceLabel === '' ? null : (
+        <Typography variant="body2" data-testid="short-card-source">
+          Source: {card.sourceLabel}
+        </Typography>
+      )}
       {card.notCovered ? (
         <Typography variant="body2" sx={{ fontWeight: 700 }} data-testid="not-covered">
           {NOT_COVERED_LABEL}
@@ -282,6 +295,9 @@ export function ResultsOverview(props: ResultsOverviewProps) {
                 : `${labels.sourceLabel} (reason: ${labels.fallbackReasonText})`
             }
           />
+        )}
+        {labels.discardText === null ? null : (
+          <Label text={labels.discardText} testId="overview-discards" />
         )}
         {labels.modeLabels.map((label) => (
           <Label key={label} text={label} testId="overview-mode" />
@@ -408,6 +424,22 @@ export function ResultsOverview(props: ResultsOverviewProps) {
       >
         {detailsOpen ? (
           <>
+            {model.discards.length === 0 ? null : (
+              <Box component="section" aria-labelledby={`${baseId}-discards`}>
+                <Typography variant="subtitle2" component="h4" id={`${baseId}-discards`}>
+                  Discarded AI items
+                </Typography>
+                <Box component="ul" data-testid="discard-log" sx={{ m: 0, pl: 3 }}>
+                  {model.discards.map((line) => (
+                    <li key={line.key}>
+                      <Typography variant="body2" sx={tabular}>
+                        {line.text}
+                      </Typography>
+                    </li>
+                  ))}
+                </Box>
+              </Box>
+            )}
             <ExecutionResultsView view={view} expectedBaseline={props.expectedBaseline} />
             <FindingsList
               view={view}

@@ -818,7 +818,7 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
     - **Property 30: A short remaining budget skips Gemini**
     - **Validates: Requirements 9.10, 15.10**
 
-  - [~] 4.11 Frontend AI labels and data notice
+  - [x] 4.11 Frontend AI labels and data notice
     - Show generation source per TestCase and for the Examination, fallback reason category (no internals), the discard log, "AI NOTE (UNTRUSTED)" label for `aiNote`, Autopsy source label, and the data-handling notice (Gemini data terms, Req 16.6) on `/help/`.
     - _Requirements: 8.5, 8.11, 9.8, 15.5, 16.6_
     - _Design: 4.3.3_

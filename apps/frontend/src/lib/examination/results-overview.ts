@@ -19,7 +19,10 @@ import {
   generationSourceLabel,
   latencyText,
   stoppedNotice,
+  discardCountText,
+  discardLog,
   type ClassDisplay,
+  type DiscardLine,
   type StoppedNotice,
 } from './view-model';
 
@@ -40,6 +43,8 @@ export interface OverviewLabels {
   /** "DETERMINISTIC FALLBACK", "AI GENERATED" or both; null before test generation ran. */
   sourceLabel: string | null;
   fallbackReasonText: string | null;
+  /** "{n} AI ITEMS DISCARDED", or null when no AI item was discarded (Req 8.11, 10.5). */
+  discardText: string | null;
   /** One `labelForExecutionMode` label per distinct recorded mode (baseline and results). */
   modeLabels: string[];
   /** INTERRUPTED or ABORTED_TIMEOUT notice with counts (Req 7.8, 38.18). */
@@ -61,6 +66,7 @@ export interface PrimaryChart {
   modeLabel: string;
   classDisplay: ClassDisplay;
   /** Untrusted texts, rendered only as text nodes. */
+  aiNote: string | null;
   payloadText: string;
   body: string | null;
   stackTrace: string | null;
@@ -71,6 +77,8 @@ export interface PrimaryChart {
 export interface ShortCard {
   finding: FindingView;
   testName: string;
+  /** "AI GENERATED" / "DETERMINISTIC FALLBACK" of the TestCase (Req 8.5). */
+  sourceLabel: string;
   statusText: string;
   classDisplay: ClassDisplay;
   /** "NOT COVERED BY THIS TREATMENT" applies (Req 17.1, 18.11). */
@@ -90,6 +98,8 @@ export interface ResultsOverviewModel {
   others: ShortCard[];
   /** Executed VALID_REJECTION results of adversarial tests, by ordinal. */
   rejections: RejectionLine[];
+  /** Discard log of the AI test items, shown in the detail view. */
+  discards: DiscardLine[];
 }
 
 const EMPTY_CARE: FindingCare = { autopsy: null, verifications: [], notCovered: null };
@@ -136,6 +146,10 @@ export function resultsOverview(
   const statusOf = (f: FindingView) =>
     String(resultById.get(f.resultId)?.status ?? f.actual.status);
   const beforeResetOf = (f: FindingView) => isBeforeReset(f.resetEpoch, currentResetEpoch);
+  const sourceOf = (f: FindingView) => {
+    const testCase = testById.get(f.testCaseId);
+    return testCase === undefined ? '' : labelForGenSource(testCase.source);
+  };
 
   const primaryFinding = findings.find((f) => f.isPrimary) ?? null;
   const primaryCare = primaryFinding === null ? EMPTY_CARE : care(primaryFinding.id);
@@ -158,6 +172,7 @@ export function resultsOverview(
         result === undefined ? '' : latencyText(result.latencyMs, result.meta.executionMode),
       modeLabel: result === undefined ? '' : labelForExecutionMode(result.meta.executionMode),
       classDisplay: FAILURE_CLASS_DISPLAY[primaryFinding.failureClass],
+      aiNote: testCase?.aiNote ?? null,
       payloadText: payloadText(testCase),
       body: result?.body ?? null,
       stackTrace: result?.stackTrace ?? null,
@@ -171,6 +186,7 @@ export function resultsOverview(
     .map((f) => ({
       finding: f,
       testName: nameOf(f),
+      sourceLabel: sourceOf(f),
       statusText: statusOf(f),
       classDisplay: FAILURE_CLASS_DISPLAY[f.failureClass],
       notCovered: treatmentDiscussed || care(f.id).notCovered !== null,
@@ -190,6 +206,7 @@ export function resultsOverview(
         generation?.fallbackReason === undefined
           ? null
           : FALLBACK_REASON_TEXT[generation.fallbackReason],
+      discardText: discardCountText(generation?.discards.length ?? 0),
       modeLabels: distinctModeLabels(view),
       stopped: stoppedNotice(view),
       baselineFailed: view.status === 'BASELINE_FAILED',
@@ -200,5 +217,6 @@ export function resultsOverview(
     primary,
     others,
     rejections,
+    discards: discardLog(generation),
   };
 }

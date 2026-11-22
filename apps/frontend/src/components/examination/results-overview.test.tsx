@@ -112,6 +112,36 @@ describe('ResultsOverview', () => {
     }
   });
 
+  it('AI labels: per-test source, AI NOTE (UNTRUSTED), discard count and discard log', () => {
+    const aiCases = base.testCases.map((t) => ({
+      ...t,
+      source: 'AI_GENERATED' as const,
+      aiNote: 'Model note <b>x</b>',
+    }));
+    const view = completedView({
+      generation: {
+        source: 'MIXED',
+        discards: [
+          { ordinal: 2, reason: 'unknown_property' },
+          { ordinal: 4, reason: 'some_new_code' },
+        ],
+      },
+      testCases: aiCases,
+      findings: [primaryFinding, { ...rejection, failureClass: 'IMPROPER_VALIDATION' }],
+    });
+    const collapsed = textOf(render({ view }));
+    expect(collapsed).toContain('AI GENERATED + DETERMINISTIC FALLBACK');
+    expect(collapsed).not.toContain('(reason:');
+    expect(collapsed).toContain('2 AI ITEMS DISCARDED');
+    expect(collapsed).toContain('AI NOTE (UNTRUSTED) Model note <b>x</b>');
+    expect(collapsed).toContain('Source: AI GENERATED');
+    const details = textOf(render({ view, defaultDetailsOpen: true }));
+    expect(details).toContain('AI item 3: unexpected property');
+    expect(details).toContain('AI item 5: failed validation');
+    expect(details).not.toContain('some_new_code');
+    expect(details).not.toContain('unknown_property');
+  });
+
   it('folded line omitted at zero rejections', () => {
     const view = completedView({ findings: [primaryFinding] });
     expect(render({ view })).not.toContain('data-testid="rejections-toggle"');

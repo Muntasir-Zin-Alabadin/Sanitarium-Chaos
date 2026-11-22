@@ -34,8 +34,8 @@ function Section({
 }
 
 // Help page (task 5.7): Execution_Mode limitation (Req 12.11, 37.6), treatment and Verify
-// Cure scope (Req 17.5, 18.8), data handling (Req 16.6, deterministic fallback wording; the
-// Gemini wording is added with Phase 4, task 4.11), display rhythms and room conditions
+// Cure scope (Req 17.5, 18.8), data handling with the Gemini data notice (Req 16.6, task
+// 4.11), display rhythms and room conditions
 // (Req 29.17) and monitor sound (Req 27.30). Phrasing follows steering product.md (no
 // banned word in any Frontend string).
 export default function HelpPage() {
@@ -86,9 +86,20 @@ export default function HelpPage() {
           All Demo_Lab Patients, payloads, responses and stack traces are synthetic.
         </Typography>
         <Typography variant="body1">
-          In this build every test set and Autopsy report is produced by the rule-based generator
-          inside the Backend and is labeled DETERMINISTIC FALLBACK. No Examination data is sent to
-          an AI provider.
+          Test sets and Autopsy reports are labeled AI GENERATED when the Gemini model wrote them,
+          and DETERMINISTIC FALLBACK when the rule-based generator inside the Backend wrote them.
+          The fallback shows its reason: timeout, invalid output, rate limit, not configured, time
+          budget or provider error. Text from the model is shown as untrusted text, and a note
+          supplied by the model is labeled AI NOTE (UNTRUSTED).
+        </Typography>
+        <Typography variant="body1" data-testid="help-gemini-notice">
+          Examination data is sent to the Gemini API only when a Gemini API key is configured on the
+          Backend. Without a key nothing is sent, and every result is labeled DETERMINISTIC FALLBACK
+          with the reason not configured. When a key is configured, the Backend sends only a
+          sanitized copy of the evidence: passwords, credentials, API keys, tokens, cookies, email
+          addresses and phone numbers are removed first. That copy leaves the Backend and is handled
+          under the data terms of the provider for the Gemini API tier in use. The unredacted stored
+          payloads that Verify Cure replays are never sent, only their sanitized copies.
         </Typography>
         <Typography variant="body1">
           Your session token stays in this browser and travels only in a request header. The Backend

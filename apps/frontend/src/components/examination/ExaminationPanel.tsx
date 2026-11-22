@@ -6,6 +6,7 @@ import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
 import {
   FALLBACK_REASON_TEXT,
+  discardCountText,
   generationSourceLabel,
   stageList,
 } from '@/lib/examination/view-model';
@@ -74,8 +75,8 @@ export function ExaminationPanel({ entry }: { entry: ExaminationEntry }) {
             </Typography>
           )}
           {generation.discards.length === 0 ? null : (
-            <Typography variant="body2" color="text.secondary">
-              {generation.discards.length} AI items discarded
+            <Typography variant="body2" color="text.secondary" data-testid="discard-count">
+              {discardCountText(generation.discards.length)} (reasons under Show details)
             </Typography>
           )}
         </Box>

@@ -72,6 +72,26 @@ describe('AutopsyPanel', () => {
     expect(html).not.toContain('<script>x</script>');
     expect(html).toContain('&lt;script&gt;x&lt;/script&gt;');
     expect(html).not.toContain('<b>before</b>');
+    expect(count(html, 'autopsy-ai-notice')).toBe(0);
+  });
+
+  it('labels an AI report AI GENERATED with no fallback reason and the untrusted notice', () => {
+    const html = renderMarkup(
+      <AutopsyPanel
+        finding={PRIMARY}
+        testName="Negative amount"
+        entry={EMPTY_FINDING_CARE}
+        autopsy={autopsyView({ source: 'AI_GENERATED', fallbackReason: null })}
+        onRequest={() => undefined}
+      />,
+    );
+    const text = textOf(html);
+    expect(text).toContain('Autopsy source: AI GENERATED');
+    expect(text).toContain('AI INTERPRETATION');
+    expect(text).not.toContain('Fallback reason');
+    expect(count(html, 'autopsy-ai-notice')).toBe(1);
+    expect(text).toContain('Treat it as untrusted text');
+    expect(text).not.toMatch(/\breal\b/i);
   });
 });
 
