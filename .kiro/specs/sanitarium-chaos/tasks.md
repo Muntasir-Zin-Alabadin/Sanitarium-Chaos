@@ -758,14 +758,14 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
     - _Requirements: 12.11, 16.6, 18.8, 27.30, 29.17, 37.6_
     - _Design: 3.1, 3.5.1, 4.3.5.1, 4.3.7_
 
-  - [~] 5.11 Accessibility scans in Playwright
+  - [x] 5.11 Accessibility scans in Playwright
     - Add `@axe-core/playwright` scans with `color-contrast` enabled for the idle (STERILE), flatline (DARK) and recovered (STAINED) states, plus an ADVERSE (DIMMING) state with the flicker held at its low level by a test-only CSS override, and for whichever cut-line surfaces were kept. Add keyboard-only journey assertions (step keys, Show details, Sound_Toggle), an assertion that the page holds exactly one `aria-live` region, and the 360 px and 1920 px viewport checks.
     - Phase 4 dependency: the AI labels of 4.11 ("AI GENERATED", "AI NOTE (UNTRUSTED)") do not exist yet when this runs. Scan the deterministic fallback path first ("DETERMINISTIC FALLBACK" labels, no Gemini key); the AI-labeled surfaces are scanned when Phase 4 lands.
     - Verify: `pnpm --filter frontend build:local`, `pnpm --filter frontend gate:export:local`, `pnpm e2e:local`.
     - _Requirements: 28.1, 28.2, 28.4, 28.8, 28.9, 28.10, 27.4, 32.4_
     - _Design: 4.3.6, 4.3.9.4_
 
-  - [~] 5.12 Checkpoint - Phase 5 gate
+  - [x] 5.12 Checkpoint - Phase 5 gate
     - Gate: axe scans clean in all four stages (DIMMING at the low flicker level); the rewritten contrast test passes (all declared pairs, componentwise darkening, 21-step transition); Properties 33 to 38 pass; Properties 42 and 43 pass; the example tests that cover the not-adopted Properties 44 and 45 pass.
     - A-15 checks: export gate and local e2e journey green; exactly one `aria-live` region; `pnpm check:static` passes (banned word, no `dangerouslySetInnerHTML`); no sound before activation and mute within 100 ms covered by the 5.34 tests; never-cut items of design 4.3.10 present; any cut-line reduction recorded in `docs/kiro-evidence/`.
     - Ensure all tests pass, ask the user if questions arise.

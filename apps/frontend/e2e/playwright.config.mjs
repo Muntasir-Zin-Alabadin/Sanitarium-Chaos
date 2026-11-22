@@ -8,7 +8,7 @@ if (!baseURL) throw new Error('E2E_WEB_URL is not set; run the journey with `pnp
 
 export default defineConfig({
   testDir: '.',
-  testMatch: 'journey.spec.mjs',
+  testMatch: '*.spec.mjs',
   // One worker: the journeys share one Backend and run one after another.
   workers: 1,
   fullyParallel: false,
