@@ -861,7 +861,7 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
     - _Requirements: 34.6, 26.5_
     - _Design: 12_
 
-  - [~] 6.5 Operations log and monitoring thresholds
+  - [x] 6.5 Operations log and monitoring thresholds
     - Create `docs/operations-log.md` with the weekly check procedure until 2027-01-29 (cold-start load, one full journey and Reset, Neon CU-hours and storage, Render hours and notices, Gemini quota, `migrationHead`), the thresholds of design section 12 (Neon CU-hours above 70% or storage above 600 MB triggers lowering `MAX_ACTIVE_SESSIONS` and manual cleanup), and the first dated entries.
     - _Requirements: 34.4, 34.5_
     - _Design: 12_

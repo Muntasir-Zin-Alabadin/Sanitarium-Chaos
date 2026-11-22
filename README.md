@@ -95,6 +95,7 @@ Demo_Lab Patients run as direct service invocation inside the Backend process (l
 ## Docs
 
 - [docs/deployment.md](docs/deployment.md): topology, Render and Neon setup, gates, limits and restarts
+- [docs/operations-log.md](docs/operations-log.md): weekly checks and monitoring thresholds
 - [docs/security-scanning.md](docs/security-scanning.md): gitleaks setup
 - [docs/handoff.md](docs/handoff.md): project memory and implementation notes
 
