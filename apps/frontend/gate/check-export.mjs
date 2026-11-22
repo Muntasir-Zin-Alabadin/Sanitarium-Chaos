@@ -898,7 +898,7 @@ async function checkExamination(page) {
     .catch(() => '');
   check(stroke === 'rgb(255, 30, 66)', `flatline EKG uses the flatline color (got ${stroke})`);
   check((await page.getByTestId('finding').count()) === 2, 'findings list shows both findings');
-  const live = (await page.getByTestId('live-region').textContent()) ?? '';
+  const live = await liveRegionText(page, (t) => t.startsWith('Examination completed'));
   check(
     live.startsWith('Examination completed'),
     `the live region announces the result ("${live}")`,
@@ -917,6 +917,22 @@ async function checkExamination(page) {
 }
 
 const text = async (locator) => ((await locator.textContent()) ?? '').trim();
+
+/**
+ * Text of the single live region once `accept` holds (up to 5 s). The Status_Area
+ * announcer (task 5.18) writes one message at a time and holds each one briefly, so a
+ * newer message can reach the region a moment after the screen shows the result.
+ */
+async function liveRegionText(page, accept) {
+  const region = page.getByTestId('live-region');
+  const deadline = Date.now() + 5_000;
+  let current = await text(region);
+  while (!accept(current) && Date.now() < deadline) {
+    await page.waitForTimeout(100);
+    current = await text(region);
+  }
+  return current;
+}
 
 /** Task 2.30: Autopsy, Apply Treatment, Verify Cure PASS and Reset with its dialog. */
 async function checkCare(page) {
@@ -1027,7 +1043,7 @@ async function checkCare(page) {
     `telemetry line shows RECOVERED ("${recovered}")`,
   );
   await checkEkg(page, 'recovered', 'cure verified for the tested payload');
-  const live = await text(page.getByTestId('live-region'));
+  const live = await liveRegionText(page, (t) => t === 'Verify Cure PASS for the tested payload');
   check(live === 'Verify Cure PASS for the tested payload', `live region announces ("${live}")`);
 
   await page.getByTestId('reset-button').click();
@@ -1166,7 +1182,7 @@ async function checkRecovery(page, recovery) {
     if ((await row.getByTestId('class-chip').count()) === 0) notExecutedWithoutClass += 1;
   }
   check(notExecutedWithoutClass === 1, 'the NOT EXECUTED row shows no class');
-  const live = await text(page.getByTestId('live-region'));
+  const live = await liveRegionText(page, (t) => t.startsWith('EXAMINATION INTERRUPTED'));
   check(live.startsWith('EXAMINATION INTERRUPTED'), `the live region announces it ("${live}")`);
   const getsAtStop = recovery.gets.length;
   await page.waitForTimeout(3500);

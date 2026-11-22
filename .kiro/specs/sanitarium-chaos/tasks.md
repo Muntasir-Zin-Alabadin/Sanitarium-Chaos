@@ -581,7 +581,7 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
     - _Requirements: 27.24a, 27.24b, 27.25, 27.26, 7.8, 8.5, 17.1, 18.11, 37.3, 38.18_
     - _Design: 4.3.9.3_
 
-  - [~] 5.18 Status_Area with the single aria-live region
+  - [x] 5.18 Status_Area with the single aria-live region
     - Add `apps/frontend/src/components/status/StatusArea.tsx` and `apps/frontend/src/lib/status/announcer.ts`: `<section aria-label="Facility status">` under the header, visible list of every active mandatory notice keyed by kind (storage fallback, session expired, capacity, execution quota, request rate, Examination status with counts, polling stopped, already-initial reset), severity text plus icon plus role color, optional secondary retry key, no truncation or scrolling at 360 px; one visually hidden `<div aria-live="polite" aria-atomic="true">` fed by a one-at-a-time announcer queue.
     - Move every existing live region (`EkgMonitor`, `TelemetryStatusLine`, `ExaminationNotices`, capacity and session notices) to the announcer; give MUI `Alert` an explicit neutral role.
     - Unit tests: same-kind notice replaces the old one, announcer order, the rendered app tree holds exactly one `aria-live` element.

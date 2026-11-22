@@ -13,7 +13,6 @@ import { PatientWorkspace } from '@/components/patient/PatientWorkspace';
 import { getAppApiClient } from '@/lib/api/app-client';
 import { primaryFinding } from '@/lib/care/view-model';
 import { cardEkgReading } from '@/lib/ekg/card-reading';
-import { MEMORY_ONLY_NOTICE } from '@/lib/session/token-store';
 import { browserDeps } from '@/state/browser-deps';
 import { loadFindingDetail } from '@/state/care-actions';
 import { admitPatient, loadLatestExamination } from '@/state/examination-actions';
@@ -21,8 +20,6 @@ import { appStore, useAppStore } from '@/state/store';
 
 // Every P0 Demo_Lab result is recorded with this mode; the legend uses the label map only.
 const DEMO_LAB_MODE_LABEL = labelForExecutionMode('DIRECT_SERVICE_INVOCATION');
-
-export const PREVIOUS_SESSION_EXPIRED_NOTICE = 'Your previous session expired';
 
 function PatientCard({
   patient,
@@ -97,8 +94,6 @@ function PatientCard({
  */
 export function FacilityShell() {
   const view = useAppStore((s) => s.session.view);
-  const persistence = useAppStore((s) => s.session.persistence);
-  const previousExpired = useAppStore((s) => s.session.previousExpired);
   const patients = useAppStore((s) => s.patients);
   const selectedId = useAppStore((s) => s.selection.patientId);
   const selected = selectedId === null ? undefined : patients.byId[selectedId];
@@ -125,16 +120,7 @@ export function FacilityShell() {
           Demo_Lab results are labeled {DEMO_LAB_MODE_LABEL}.{' '}
           <Link href="/help/">Help and execution mode limits</Link>
         </Typography>
-        {previousExpired ? (
-          <Typography variant="body2" color="warning.main" data-testid="session-expired-notice">
-            {PREVIOUS_SESSION_EXPIRED_NOTICE}
-          </Typography>
-        ) : null}
-        {persistence === 'memory' ? (
-          <Typography variant="body2" color="warning.main" data-testid="session-memory-notice">
-            {MEMORY_ONLY_NOTICE}
-          </Typography>
-        ) : null}
+        {/* Session notices are listed in the Status_Area (design 4.3.9.4). */}
       </Paper>
 
       <Box

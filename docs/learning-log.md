@@ -309,3 +309,7 @@ Concepts learned while building Sanitarium Chaos. Newest at the bottom. Add an e
 ## 2026-11-28: task 5.17
 
 **Group first, then show details on request.** `resultsOverview` is a pure function that splits the latest Examination into the primary finding, other weaknesses and a count of correct rejections, and builds the always-visible label line (source, modes, status, NOT EXECUTED, BEFORE RESET) from recorded data. The full table moves behind a native "Show details" button with `aria-expanded` and `aria-controls`, so Enter and Space work without extra code. "NOT COVERED BY THIS TREATMENT" appears on other findings only once the primary finding has an Autopsy or a Verify Cure attempt.
+
+## 2026-11-28: task 5.18
+
+**One live region, fed by a queue.** The Status_Area lists every active mandatory notice (severity text, icon, color, full text) and holds the page's only `aria-live="polite"` region. A small announcer writes one message at a time and keeps each for 700 ms, so a fast pair such as "Examination started" then "Examination completed" is read in order instead of the first being overwritten. The export gate used to read the region immediately after the result appeared; it now waits up to 5 s for the expected message, because the newest message can arrive a moment after the screen updates. Static rendering reads a zustand store's initial state, so the "exactly one live region" test writes the ACTIVE state there for one render and restores it.

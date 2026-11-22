@@ -17,7 +17,7 @@ import { usePrefersReducedMotion } from '@/lib/use-prefers-reduced-motion';
 // EKG monitor (design 4.3.5, Req 27.3, 27.5, 28.3, 28.5, 29.1 to 29.4). It draws only the
 // waveform points of `deriveEkgState`; with no recorded telemetry it draws no line and no
 // motion. The text alternative states the Patient state; state changes are announced by the
-// app's single polite live region (FacilityApp), never by this component.
+// app's single polite live region (Status_Area announcer), never by this component.
 
 /** Shown when the Patient has a recorded Examination that this page has not loaded yet. */
 export const TELEMETRY_NOT_LOADED = 'TELEMETRY NOT LOADED';

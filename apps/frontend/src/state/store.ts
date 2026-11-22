@@ -114,6 +114,8 @@ export interface AppState {
   care: CareSlice;
   /** Latest facility message for the single polite live region (null: gate text). */
   announcement: string | null;
+  /** Counts `announce` calls, so a repeated message is queued again by the announcer. */
+  announcementSeq: number;
   /** Applies one Awakening event through the pure reducer. */
   dispatchGate(event: GateEvent): void;
   setToken(state: TokenState, options?: { previousExpired?: boolean }): void;
@@ -174,6 +176,7 @@ export function createAppStore() {
     findings: { byId: {} },
     care: { byFinding: {}, byPatient: {} },
     announcement: null,
+    announcementSeq: 0,
 
     dispatchGate: (event) =>
       set((s) => {
@@ -273,7 +276,8 @@ export function createAppStore() {
           },
         },
       })),
-    announce: (announcement) => set({ announcement }),
+    announce: (announcement) =>
+      set((s) => ({ announcement, announcementSeq: s.announcementSeq + 1 })),
   }));
 }
 
