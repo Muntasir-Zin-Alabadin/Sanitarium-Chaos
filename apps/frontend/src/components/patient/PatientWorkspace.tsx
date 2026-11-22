@@ -28,6 +28,8 @@ import { BedsideEkg } from '@/components/ekg/BedsideEkg';
 import { useRoomSound } from '@/components/sound/SoundProvider';
 import { TreatmentControls } from '@/components/care/TreatmentControls';
 import { VerifyCurePanel } from '@/components/care/VerifyCurePanel';
+import { WATCHER_RAIL_PX, Watcher } from '@/components/watcher/Watcher';
+import { useInView } from '@/lib/use-in-view';
 import { ExaminationPanel } from '@/components/examination/ExaminationPanel';
 import { ResultsOverview } from '@/components/examination/ResultsOverview';
 import { TelemetryStatusLine } from '@/components/examination/TelemetryStatusLine';
@@ -70,6 +72,17 @@ const casingSx = {
 } as const;
 
 /**
+ * Room grid: the sign plate and the content in the first column; from `md` the Watcher has
+ * a reserved right rail spanning both rows, so the eye never covers text or a control.
+ */
+const roomGridSx = {
+  gridTemplateColumns: { md: `minmax(0, 1fr) ${WATCHER_RAIL_PX}px` },
+  '& > :not([data-decor]):not([data-watcher-rail])': { gridColumn: { md: '1' } },
+  '& > [data-watcher-rail]': { gridColumn: { md: '2' }, gridRow: { md: '1 / span 2' } },
+  '& > [data-room-content]': { gridRow: { md: '2' } },
+} as const;
+
+/**
  * The latest terminal Examination this Room has seen. While a new Examination runs (its
  * view is RUNNING), the previously held terminal view is kept (Req 27.34). The held value
  * is derived during render from the previous one, so no effect is needed.
@@ -91,6 +104,8 @@ export function PatientWorkspace({ patient }: { patient: PatientView }) {
   const careByFinding = useAppStore((s) => s.care.byFinding);
   const op = useAppStore((s) => s.care.byPatient[patient.id]) ?? EMPTY_TREATMENT_OP;
   const [chosenId, setChosenId] = useState<string | null>(null);
+  // The Watcher closes its eye while the Autopsy panel is open on screen (decorative).
+  const [autopsyRef, autopsyOpen] = useInView<HTMLDivElement>();
   const { view } = entry;
   const terminalView = useLatestTerminalView(view);
   const latestId = patient.latestExaminationId;
@@ -187,6 +202,7 @@ export function PatientWorkspace({ patient }: { patient: PatientView }) {
       component="section"
       aria-labelledby="workspace-heading"
       data-testid="patient-workspace"
+      sx={roomGridSx}
       scope="room"
       stage={deriveDecayStage(reading)}
       patientLabel={patient.label}
@@ -198,121 +214,135 @@ export function PatientWorkspace({ patient }: { patient: PatientView }) {
       }
       reset={reading.note === 'RESET'}
     >
-      <Paper sx={{ ...casingSx, gap: 1.5 }}>
-        <CasingDecor />
-        <Typography variant="h5" component="h2" id="workspace-heading" sx={signPlateSx}>
-          Patient workspace: {patient.label}
-        </Typography>
-        <JourneyStepBar
-          placement="room"
-          journey={journey}
-          primaryIsCrash={PRIMARY_UNTREATED_IS_CRASH[patient.seedKey]}
-        />
-        <StepActionPanel
-          journey={journey}
-          summary={summary}
-          patientLabel={patient.label}
-          op={op}
-          onAction={onAction}
-          onReset={() => void resetPatient(appStore, client(), patient.id, browserDeps)}
-          onNewExamination={begin}
-        />
-      </Paper>
-      <Paper sx={{ ...casingSx, gap: 0.5 }}>
-        <CasingDecor />
-        {/* Patient chart: the stamp sits in its header band only while FLATLINE. */}
-        <ChartPaper
-          data-testid="patient-chart"
-          sx={{
-            p: 1.5,
-            ...paperDecorSx,
-            display: 'grid',
-            gap: 0.5,
-            gridTemplateColumns: 'minmax(0, 1fr)',
-          }}
-        >
-          <PaperMarginDecor />
-          <PatientStamp ekgState={reading.state} />
-          <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
-            {patient.method} {patient.route} (synthetic Demo_Lab patient)
-          </Typography>
-          <Typography variant="body2" color="text.secondary" data-testid="patient-treatment-state">
-            Treatment state: {patient.treatment.state} (version {patient.treatment.version}, reset
-            epoch {patient.treatment.resetEpoch})
-          </Typography>
-        </ChartPaper>
-        <Box sx={{ pt: 1 }}>
-          <BedsideEkg
-            reading={reading}
-            patientLabel={patient.label}
-            variant="large"
-            loopStart={loopStart}
-          />
-        </Box>
-        <TelemetryStatusLine
-          treatment={patient.treatment}
-          view={terminalView}
-          verifications={verifications}
-        />
-        {op.notice === null ? null : (
-          <Typography variant="body2" data-testid="treatment-notice">
-            {op.notice}
-          </Typography>
-        )}
-        {op.error === null ? null : (
-          <Typography variant="body2" sx={{ fontWeight: 700 }} data-testid="treatment-error">
-            {op.error}
-          </Typography>
-        )}
-      </Paper>
-      <ExaminationPanel entry={entry} />
-      {terminalView === null ? null : (
-        <Paper sx={{ ...casingSx, gap: 2 }}>
+      <Watcher reading={reading} patientLabel={patient.label} autopsyOpen={autopsyOpen} />
+      <Box
+        data-room-content=""
+        sx={{ display: 'grid', gap: 2, gridTemplateColumns: 'minmax(0, 1fr)', minWidth: 0 }}
+      >
+        <Paper sx={{ ...casingSx, gap: 1.5 }}>
           <CasingDecor />
-          <ResultsOverview
-            view={terminalView}
-            currentResetEpoch={patient.treatment.resetEpoch}
-            careByFinding={careByFinding}
-            expectedBaseline={patient.expectedBaseline}
-            inactive={running}
-            selectedFindingId={chosen?.id ?? null}
-            onSelectAutopsy={setChosenId}
-            onVerifyCure={(findingId) =>
-              void verifyCure(appStore, client(), patient.id, findingId, browserDeps)
-            }
-            onContinue={continueFrom}
+          <Typography variant="h5" component="h2" id="workspace-heading" sx={signPlateSx}>
+            Patient workspace: {patient.label}
+          </Typography>
+          <JourneyStepBar
+            placement="room"
+            journey={journey}
+            primaryIsCrash={PRIMARY_UNTREATED_IS_CRASH[patient.seedKey]}
+          />
+          <StepActionPanel
+            journey={journey}
+            summary={summary}
+            patientLabel={patient.label}
+            op={op}
+            onAction={onAction}
+            onReset={() => void resetPatient(appStore, client(), patient.id, browserDeps)}
+            onNewExamination={begin}
           />
         </Paper>
-      )}
-      {chosen === null || chosen.failureClass === 'VALID_REJECTION' ? null : (
-        <MorgueDrawerFrame>
-          <AutopsyPanel
-            finding={chosen}
-            testName={testNameById.get(chosen.testCaseId) ?? 'Test'}
-            entry={chosenCare}
-            autopsy={chosenAutopsy}
-            onRequest={() => void requestAutopsy(appStore, client(), chosen.id, browserDeps)}
+        <Paper sx={{ ...casingSx, gap: 0.5 }}>
+          <CasingDecor />
+          {/* Patient chart: the stamp sits in its header band only while FLATLINE. */}
+          <ChartPaper
+            data-testid="patient-chart"
+            sx={{
+              p: 1.5,
+              ...paperDecorSx,
+              display: 'grid',
+              gap: 0.5,
+              gridTemplateColumns: 'minmax(0, 1fr)',
+            }}
+          >
+            <PaperMarginDecor />
+            <PatientStamp ekgState={reading.state} />
+            <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
+              {patient.method} {patient.route} (synthetic Demo_Lab patient)
+            </Typography>
+            <Typography
+              variant="body2"
+              color="text.secondary"
+              data-testid="patient-treatment-state"
+            >
+              Treatment state: {patient.treatment.state} (version {patient.treatment.version}, reset
+              epoch {patient.treatment.resetEpoch})
+            </Typography>
+          </ChartPaper>
+          <Box sx={{ pt: 1 }}>
+            <BedsideEkg
+              reading={reading}
+              patientLabel={patient.label}
+              variant="large"
+              loopStart={loopStart}
+            />
+          </Box>
+          <TelemetryStatusLine
+            treatment={patient.treatment}
+            view={terminalView}
+            verifications={verifications}
           />
-        </MorgueDrawerFrame>
-      )}
-      {chosen !== null && showApplyTreatment(chosen, chosenAutopsy) ? (
-        <TreatmentControls
-          treatment={patient.treatment}
-          op={op}
-          onApply={() => void applyTreatment(appStore, client(), patient.id, browserDeps)}
-          showApplyKey={false}
-        />
-      ) : null}
-      {primary === null ? null : (
-        <VerifyCurePanel
-          finding={primary}
-          entry={careByFinding[primary.id] ?? EMPTY_FINDING_CARE}
-          currentResetEpoch={patient.treatment.resetEpoch}
-          testNameById={testNameById}
-          onVerify={() => void verifyCure(appStore, client(), patient.id, primary.id, browserDeps)}
-          showVerifyKey={false}
-        />
-      )}
+          {op.notice === null ? null : (
+            <Typography variant="body2" data-testid="treatment-notice">
+              {op.notice}
+            </Typography>
+          )}
+          {op.error === null ? null : (
+            <Typography variant="body2" sx={{ fontWeight: 700 }} data-testid="treatment-error">
+              {op.error}
+            </Typography>
+          )}
+        </Paper>
+        <ExaminationPanel entry={entry} />
+        {terminalView === null ? null : (
+          <Paper sx={{ ...casingSx, gap: 2 }}>
+            <CasingDecor />
+            <ResultsOverview
+              view={terminalView}
+              currentResetEpoch={patient.treatment.resetEpoch}
+              careByFinding={careByFinding}
+              expectedBaseline={patient.expectedBaseline}
+              inactive={running}
+              selectedFindingId={chosen?.id ?? null}
+              onSelectAutopsy={setChosenId}
+              onVerifyCure={(findingId) =>
+                void verifyCure(appStore, client(), patient.id, findingId, browserDeps)
+              }
+              onContinue={continueFrom}
+            />
+          </Paper>
+        )}
+        {chosen === null || chosen.failureClass === 'VALID_REJECTION' ? null : (
+          <Box ref={autopsyRef} sx={{ minWidth: 0 }}>
+            <MorgueDrawerFrame>
+              <AutopsyPanel
+                finding={chosen}
+                testName={testNameById.get(chosen.testCaseId) ?? 'Test'}
+                entry={chosenCare}
+                autopsy={chosenAutopsy}
+                onRequest={() => void requestAutopsy(appStore, client(), chosen.id, browserDeps)}
+              />
+            </MorgueDrawerFrame>
+          </Box>
+        )}
+        {chosen !== null && showApplyTreatment(chosen, chosenAutopsy) ? (
+          <TreatmentControls
+            treatment={patient.treatment}
+            op={op}
+            onApply={() => void applyTreatment(appStore, client(), patient.id, browserDeps)}
+            showApplyKey={false}
+          />
+        ) : null}
+        {primary === null ? null : (
+          <VerifyCurePanel
+            finding={primary}
+            entry={careByFinding[primary.id] ?? EMPTY_FINDING_CARE}
+            currentResetEpoch={patient.treatment.resetEpoch}
+            testNameById={testNameById}
+            onVerify={() =>
+              void verifyCure(appStore, client(), patient.id, primary.id, browserDeps)
+            }
+            showVerifyKey={false}
+          />
+        )}
+      </Box>
     </DecayScope>
   );
 }

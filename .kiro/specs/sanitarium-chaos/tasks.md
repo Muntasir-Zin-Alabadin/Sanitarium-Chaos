@@ -721,7 +721,7 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
 
   Group 6: re-scoped open tasks in the new look (5.8, 5.9, 5.10, 5.5, 5.6, 5.7, 5.11), then the gate 5.12.
 
-  - [~] 5.8 Watcher (cut line: reduce first)
+  - [x] 5.8 Watcher (cut line: reduce first)
     - Build the SVG Watcher eye in `apps/frontend/src/components/watcher/Watcher.tsx`, decorative and fixed to a viewport corner of the Room, drawn as a casing or CRT element with stage colors from `--sc-*` (never a state role color). The pupil follows `pointermove` clamped to a radius in `requestAnimationFrame`; `role="img"` with an `aria-label` stating the Patient state; static eye under reduced motion. If time is short, ship a static eye (cut line unchanged: never removed).
     - Verify: `pnpm typecheck`, `pnpm lint`, `pnpm test:unit`, `pnpm check:static`, `pnpm format:check`.
     - _Requirements: 27.3, 28.3, 28.5, 36.9_

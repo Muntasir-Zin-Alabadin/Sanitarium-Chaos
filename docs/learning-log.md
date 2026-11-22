@@ -373,3 +373,7 @@ Concepts learned while building Sanitarium Chaos. Newest at the bottom. Add an e
 ## 2026-11-30: task 5.36
 
 **Read browser storage without a hydration mismatch.** The static export is prerendered with no `window`, so the stored sound preference cannot be read during render. Calling `setState` in an effect works but triggers an extra render, and the React lint rule rejects it. `useSyncExternalStore` solves both: the server snapshot is the default ON, the client snapshot reads `sanitarium.sound.v1`, and saving notifies subscribers. The Playwright test holds the readiness probe so the Awakening_Screen stays visible, switches the toggle off, reloads, and checks it is still off.
+
+## 2026-11-30: task 5.8
+
+**A fixed element that never covers content.** `position: fixed` would float the Watcher over text while the page scrolls. Instead the Room grid reserves a right column from 900 px, and the eye sits in it with `position: sticky; bottom: 16px`: it stays in the viewport's bottom corner while the Room scrolls but can only ever overlap its own empty column. The eye's mood is a pure function (`watcherMood`): closed while an IntersectionObserver sees the Autopsy panel on screen, narrowed on FLATLINE, relaxed on RECOVERED. The pupil writes its transform through a ref once per animation frame, so pointer moves cause no React re-render.
