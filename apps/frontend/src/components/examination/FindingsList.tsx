@@ -5,6 +5,8 @@ import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import Typography from '@mui/material/Typography';
 import type { ExaminationView } from '@sanitarium/contracts';
+import { PaperMarginDecor, paperDecorSx } from '@/components/decay/decorations/SurfaceDecor';
+import { FindingStamp } from '@/components/decay/Stamp';
 import { ChartPaper } from '@/components/surfaces/Surfaces';
 import {
   FAILURE_CLASS_DISPLAY,
@@ -79,8 +81,10 @@ export function FindingsList({
                 key={finding.id}
                 data-testid="finding"
                 data-primary={finding.isPrimary}
-                sx={{ p: 2, display: 'grid', gap: 1, minWidth: 0 }}
+                sx={{ p: 2, ...paperDecorSx, display: 'grid', gap: 1, minWidth: 0 }}
               >
+                <PaperMarginDecor />
+                <FindingStamp failureClass={finding.failureClass} />
                 <Typography variant="subtitle1" component="h4" sx={{ overflowWrap: 'anywhere' }}>
                   {testCase?.name ?? 'Test'}
                   {testCase === undefined ? '' : ` (${categoryText(testCase.category)})`}

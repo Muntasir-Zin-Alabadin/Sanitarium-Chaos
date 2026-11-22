@@ -9,6 +9,14 @@ import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
 import { FACILITY_NAME, labelForExecutionMode, type PatientView } from '@sanitarium/contracts';
 import { DecayScope } from '@/components/decay/DecayScope';
+import {
+  CasingDecor,
+  PaperMarginDecor,
+  casingDecorSx,
+  paperDecorSx,
+} from '@/components/decay/decorations/SurfaceDecor';
+import { PatientStamp } from '@/components/decay/Stamp';
+import { ToeTag } from '@/components/decay/ToeTag';
 import { EkgMonitor } from '@/components/ekg/EkgMonitor';
 import { JourneyStepBar } from '@/components/journey/JourneyStepBar';
 import { PatientWorkspace } from '@/components/patient/PatientWorkspace';
@@ -62,8 +70,23 @@ function PatientCard({
       component="article"
       data-testid="patient-card"
       data-patient-id={patient.id}
-      sx={{ p: 2, display: 'grid', gap: 1, alignContent: 'start', minWidth: 0 }}
+      sx={{
+        p: 2,
+        ...paperDecorSx,
+        display: 'grid',
+        gap: 1,
+        alignContent: 'start',
+        minWidth: 0,
+      }}
     >
+      <PaperMarginDecor />
+      {/* Chart header band: toe tag and stamp only while the recorded state is FLATLINE. */}
+      {reading?.state === 'FLATLINE' ? (
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
+          <ToeTag ekgState={reading.state} />
+          <PatientStamp ekgState={reading.state} />
+        </Box>
+      ) : null}
       <Typography variant="h6" component="h3">
         {patient.label}
       </Typography>
@@ -154,8 +177,15 @@ export function FacilityShell() {
         <Paper
           component="section"
           aria-labelledby="admissions-heading"
-          sx={{ p: 2, display: 'grid', gap: 1.5, gridTemplateColumns: 'minmax(0, 1fr)' }}
+          sx={{
+            p: 2,
+            ...casingDecorSx,
+            display: 'grid',
+            gap: 1.5,
+            gridTemplateColumns: 'minmax(0, 1fr)',
+          }}
         >
+          <CasingDecor />
           <Typography variant="h5" component="h2" id="admissions-heading" sx={signPlateSx}>
             Admissions
           </Typography>

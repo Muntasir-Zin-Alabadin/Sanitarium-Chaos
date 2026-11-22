@@ -53,6 +53,12 @@ for (const label of patients) {
     const stepKey = page.getByTestId('step-primary-key');
     const baselineRow = page.locator('[data-testid="result-row"][data-kind="BASELINE"]');
     const testRows = page.locator('[data-testid="result-row"][data-kind="ADVERSARIAL"]');
+    const workspace = page.getByTestId('patient-workspace');
+    const roomStage = workspace.getByTestId('stage-text');
+    const wardStage = page.getByTestId('ward-scope').getByTestId('stage-text');
+    const card = page
+      .getByTestId('patient-card')
+      .filter({ has: page.getByRole('heading', { name: label, exact: true }) });
 
     await test.step('Admission', async () => {
       await page.goto('/');
@@ -60,14 +66,13 @@ for (const label of patients) {
       await expect(page.getByTestId('facility-shell')).toBeVisible({ timeout: 60_000 });
       await expect(page.getByTestId('patient-card')).toHaveCount(3);
       await expect(stepText).toHaveText('Step 1 of 7: Admit');
-      const card = page
-        .getByTestId('patient-card')
-        .filter({ has: page.getByRole('heading', { name: label, exact: true }) });
       await card.getByRole('button', { name: 'OPEN ROOM' }).click();
       await expect(page.getByTestId('admitted-patient')).toHaveText(`Admitted patient: ${label}`);
       await expect(telemetry).toHaveText('Telemetry: NO TELEMETRY RECORDED');
       await expect(stepText).toHaveText('Step 1 of 7: Admit');
       await expect(stepKey).toHaveText('START EXAMINATION');
+      await expect(roomStage).toHaveText('ROOM CONDITION: STERILE');
+      await expect(wardStage).toHaveText('WARD CONDITION: STERILE');
     });
 
     await test.step('Examination: Baseline', async () => {
@@ -123,6 +128,14 @@ for (const label of patients) {
       await expect(telemetry).toHaveText('Telemetry: FLATLINE RECORDED');
       await expect(stepText).toHaveText(`Step 3 of 7: ${STEP3[label]}`);
       await expect(stepKey).toHaveText('PERFORM AUTOPSY');
+      // Decay (design 4.3.8): the Room and the ward go DARK; tag and stamps are text.
+      await expect(roomStage).toHaveText('ROOM CONDITION: DARK');
+      await expect(wardStage).toHaveText('WARD CONDITION: DARK');
+      await expect(card.getByTestId('toe-tag')).toHaveText('FLATLINE RECORDED');
+      await expect(workspace.getByTestId('patient-chart').getByTestId('stamp')).toHaveText(
+        'FLATLINE RECORDED',
+      );
+      await expect(page.getByTestId('primary-chart').getByTestId('stamp')).toHaveCount(1);
     });
 
     await test.step('Autopsy', async () => {
@@ -172,6 +185,10 @@ for (const label of patients) {
       await expect(page.getByTestId('live-region')).toHaveText(
         'Verify Cure PASS for the tested payload',
       );
+      await expect(roomStage).toHaveText('ROOM CONDITION: STAINED');
+      await expect(workspace.getByTestId('stage-note')).toHaveText('RECORDED HISTORY IS PRESERVED');
+      await expect(card.getByTestId('toe-tag')).toHaveCount(0);
+      await expect(workspace.getByTestId('patient-chart').getByTestId('stamp')).toHaveCount(0);
     });
 
     await test.step('Valid baseline still succeeds after treatment', async () => {
@@ -189,6 +206,17 @@ for (const label of patients) {
       await expect(page.getByTestId('examination-status')).toHaveText('Status: COMPLETED');
       await expect(baselineRow.getByTestId('result-status')).toHaveText(/^2\d\d$/);
       await expect(page.getByTestId('patient-treatment-state')).toContainText('TREATED');
+    });
+
+    await test.step('Reset: STERILE with the history note', async () => {
+      await page.getByTestId('reset-button').click();
+      await page.getByTestId('reset-dialog').getByRole('button', { name: 'Confirm reset' }).click();
+      await expect(page.getByTestId('patient-treatment-state')).toContainText('VULNERABLE');
+      await expect(roomStage).toHaveText('ROOM CONDITION: STERILE');
+      await expect(workspace.getByTestId('stage-note')).toHaveText(
+        'RESET RECORDED. HISTORY WAS PRESERVED',
+      );
+      await expect(wardStage).toHaveText('WARD CONDITION: STERILE');
     });
 
     expect(pageErrors).toEqual([]);

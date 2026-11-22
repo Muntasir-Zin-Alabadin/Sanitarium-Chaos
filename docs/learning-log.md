@@ -345,3 +345,7 @@ Concepts learned while building Sanitarium Chaos. Newest at the bottom. Add an e
 ## 2026-11-30: task 5.28
 
 **Darken once, keyed by the response.** Every response that can show a new crash passes its results to `observeFlatlines`, which compares their ids with the ones already seen (anything loaded by a plain `GET` counts as history). Only new flatlines for the open Room leave a token `{ patientId, responseSeq }`, and the Room's `DecayScope` uses it once, in the same render that switches to DARK, so CSS crossfades the backgrounds over 2 s while the text colors change at once. A reload has no token, so the Room is DARK immediately. The DIMMING flicker is a 2 s keyframe between the declared high and low colors, and both effects sit inside `prefers-reduced-motion: no-preference`.
+
+## 2026-11-30: task 5.29
+
+**Place decorations by surface, not by screen.** Three small helpers (`RoomDecor`, `CasingDecor`, `PaperMarginDecor`) read the stage from the nearest theme and draw into one reserved band each; a casing or chart only adds the helper and the padding that keeps the band free. The toe tag and the "FLATLINE RECORDED" stamp sit in the chart header band and show only while the recorded state is FLATLINE, and finding charts use the same stamp component as the 5.27 tests. The Playwright journey now reads the stage sign plates: DARK after Execute, STAINED after Recovery, STERILE with "RESET RECORDED. HISTORY WAS PRESERVED" after Reset, and the ward text alongside.

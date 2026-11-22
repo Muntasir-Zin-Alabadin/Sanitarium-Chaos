@@ -657,7 +657,7 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
     - _Requirements: 27.12, 27.13, 27.14, 28.3, 28.7_
     - _Design: 4.3.1, 4.3.8.3_
 
-  - [~] 5.29 Wire decay into the ward and the Room
+  - [x] 5.29 Wire decay into the ward and the Room
     - Wrap the Admissions ward and the Room in `DecayScope`, add the decorations, and extend the Playwright journey with the stage texts ("ROOM CONDITION: DARK" after Execute, "ROOM CONDITION: STAINED" after Recovery, "ROOM CONDITION: STERILE" after Reset) and the ward text.
     - Verify: `pnpm typecheck`, `pnpm lint`, `pnpm test:unit`, `pnpm check:static`, `pnpm format:check`, `pnpm --filter frontend build:local`, `pnpm --filter frontend gate:export:local`, `pnpm e2e:local`.
     - _Requirements: 27.8, 27.10, 27.11, 32.4_

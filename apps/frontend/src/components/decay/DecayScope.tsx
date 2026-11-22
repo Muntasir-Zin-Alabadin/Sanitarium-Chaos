@@ -16,6 +16,7 @@ import { trackStage, type StageTrack } from '@/lib/decay/stage-announcement';
 import { usePrefersReducedMotion } from '@/lib/use-prefers-reduced-motion';
 import { appStore, useAppStore } from '@/state/store';
 import { stageCssVars, stageTheme } from '@/theme/theme';
+import { RoomDecor } from './decorations/SurfaceDecor';
 import { StageSignPlate } from './StageSignPlate';
 import './decay-motion.css';
 
@@ -138,10 +139,13 @@ export function DecayScope({
             gap: 2,
             gridTemplateColumns: 'minmax(0, 1fr)',
             p: { xs: 1, sm: 2 },
+            // Content stacks above the room-layer decorations (design 4.3.8.2).
+            '& > :not([data-decor])': { position: 'relative', zIndex: 1 },
           },
           ...(Array.isArray(sx) ? sx : [sx]),
         ]}
       >
+        <RoomDecor />
         <StageSignPlate scope={scope} stage={stage} reset={reset} />
         {children}
       </Box>

@@ -16,6 +16,14 @@ import {
 import { AutopsyPanel } from '@/components/care/AutopsyPanel';
 import { DecayScope } from '@/components/decay/DecayScope';
 import { MorgueDrawerFrame } from '@/components/decay/MorgueDrawerFrame';
+import {
+  CasingDecor,
+  PaperMarginDecor,
+  casingDecorSx,
+  paperDecorSx,
+} from '@/components/decay/decorations/SurfaceDecor';
+import { PatientStamp } from '@/components/decay/Stamp';
+import { ChartPaper } from '@/components/surfaces/Surfaces';
 import { EkgMonitor } from '@/components/ekg/EkgMonitor';
 import { TreatmentControls } from '@/components/care/TreatmentControls';
 import { VerifyCurePanel } from '@/components/care/VerifyCurePanel';
@@ -51,6 +59,14 @@ import {
   appStore,
   useAppStore,
 } from '@/state/store';
+
+/** A Room casing with its reserved vent strip (design 4.3.8.2). */
+const casingSx = {
+  p: 2,
+  ...casingDecorSx,
+  display: 'grid',
+  gridTemplateColumns: 'minmax(0, 1fr)',
+} as const;
 
 /**
  * The latest terminal Examination this Room has seen. While a new Examination runs (its
@@ -178,7 +194,8 @@ export function PatientWorkspace({ patient }: { patient: PatientView }) {
       }
       reset={reading.note === 'RESET'}
     >
-      <Paper sx={{ p: 2, display: 'grid', gap: 1.5, gridTemplateColumns: 'minmax(0, 1fr)' }}>
+      <Paper sx={{ ...casingSx, gap: 1.5 }}>
+        <CasingDecor />
         <Typography variant="h5" component="h2" id="workspace-heading" sx={signPlateSx}>
           Patient workspace: {patient.label}
         </Typography>
@@ -197,14 +214,29 @@ export function PatientWorkspace({ patient }: { patient: PatientView }) {
           onNewExamination={begin}
         />
       </Paper>
-      <Paper sx={{ p: 2, display: 'grid', gap: 0.5, gridTemplateColumns: 'minmax(0, 1fr)' }}>
-        <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
-          {patient.method} {patient.route} (synthetic Demo_Lab patient)
-        </Typography>
-        <Typography variant="body2" color="text.secondary" data-testid="patient-treatment-state">
-          Treatment state: {patient.treatment.state} (version {patient.treatment.version}, reset
-          epoch {patient.treatment.resetEpoch})
-        </Typography>
+      <Paper sx={{ ...casingSx, gap: 0.5 }}>
+        <CasingDecor />
+        {/* Patient chart: the stamp sits in its header band only while FLATLINE. */}
+        <ChartPaper
+          data-testid="patient-chart"
+          sx={{
+            p: 1.5,
+            ...paperDecorSx,
+            display: 'grid',
+            gap: 0.5,
+            gridTemplateColumns: 'minmax(0, 1fr)',
+          }}
+        >
+          <PaperMarginDecor />
+          <PatientStamp ekgState={reading.state} />
+          <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
+            {patient.method} {patient.route} (synthetic Demo_Lab patient)
+          </Typography>
+          <Typography variant="body2" color="text.secondary" data-testid="patient-treatment-state">
+            Treatment state: {patient.treatment.state} (version {patient.treatment.version}, reset
+            epoch {patient.treatment.resetEpoch})
+          </Typography>
+        </ChartPaper>
         <Box sx={{ pt: 1 }}>
           {/* The telemetry line below is the visible state text of this monitor. */}
           <EkgMonitor
@@ -232,7 +264,8 @@ export function PatientWorkspace({ patient }: { patient: PatientView }) {
       </Paper>
       <ExaminationPanel entry={entry} />
       {terminalView === null ? null : (
-        <Paper sx={{ p: 2, display: 'grid', gap: 2, gridTemplateColumns: 'minmax(0, 1fr)' }}>
+        <Paper sx={{ ...casingSx, gap: 2 }}>
+          <CasingDecor />
           <ResultsOverview
             view={terminalView}
             currentResetEpoch={patient.treatment.resetEpoch}
