@@ -5,5 +5,5 @@ against `<check>/bad` (must fail with the expected violation count) and `<check>
 (must pass). The files under `bad/` contain violations on purpose.
 
 This folder is excluded from the real scans, ESLint and Prettier. It contains no
-secret-looking values: the bad samples for `out-secrets` are generated at runtime by
-selftest.mjs, so gitleaks has nothing to flag here.
+secret-looking values: the bad samples for `out-secrets` and `env-example` are generated
+at runtime by selftest.mjs, so gitleaks has nothing to flag here.

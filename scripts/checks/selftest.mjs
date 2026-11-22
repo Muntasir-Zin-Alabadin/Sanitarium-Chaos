@@ -16,6 +16,7 @@ const FIXTURES = path.join(CHECKS_DIR, '__fixtures__');
 const TMP = path.join(REPO_ROOT, 'node_modules', '.cache', 'sanitarium-checks-selftest');
 
 const generatedOutBad = writeGeneratedOutSecrets();
+const generatedEnvBad = writeGeneratedEnvExample();
 
 const cases = [
   { script: 'check-advisory-locks.mjs', fixture: 'advisory-locks', bad: 4 },
@@ -28,6 +29,7 @@ const cases = [
   { script: 'check-next-public.mjs', fixture: 'next-public', bad: 5 },
   { script: 'check-ui-strings.mjs', fixture: 'ui-strings', bad: 4 },
   { script: 'check-out-secrets.mjs', fixture: 'out-secrets', bad: 8, badDir: generatedOutBad },
+  { script: 'check-env-example.mjs', fixture: 'env-example', bad: 4, badDir: generatedEnvBad },
 ];
 
 let failures = 0;
@@ -87,6 +89,45 @@ function writeGeneratedOutSecrets() {
   ];
   fs.writeFileSync(path.join(dir, '_next', 'static', 'chunks', 'bad.js'), `${lines.join('\n')}\n`);
   fs.writeFileSync(path.join(dir, 'index.html'), '<!doctype html><title>fixture</title>\n');
+  return dir;
+}
+
+/**
+ * Repository-shaped sample for env-example with 4 violations: two variables read but not
+ * listed (schema key, process.env read) and two non-placeholder values (key, URL userinfo).
+ * Assembled at runtime so no secret-looking literal is committed.
+ */
+function writeGeneratedEnvExample() {
+  const dir = path.join(TMP, 'env-example-bad');
+  fs.rmSync(dir, { recursive: true, force: true });
+  const schemaDir = path.join(dir, 'apps', 'backend', 'src', 'config');
+  const frontendDir = path.join(dir, 'apps', 'frontend', 'src');
+  fs.mkdirSync(schemaDir, { recursive: true });
+  fs.mkdirSync(frontendDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(schemaDir, 'env.schema.ts'),
+    [
+      'const envObject = z.strictObject({',
+      "  DATABASE_URL: databaseUrl('DATABASE_URL'),",
+      '  GEMINI_API_KEY: z.string().optional(),',
+      "  MISSING_FROM_SCHEMA: z.string().default('x'),",
+      '});',
+      '',
+    ].join('\n'),
+  );
+  fs.writeFileSync(
+    path.join(frontendDir, 'read.ts'),
+    'export const v = process.env.MISSING_FROM_CODE;\n',
+  );
+  const fake = (n) => 'Fx0'.repeat(Math.ceil(n / 3)).slice(0, n);
+  fs.writeFileSync(
+    path.join(dir, '.env.example'),
+    [
+      `DATABASE_URL=${['postgresql:', '//', 'fixture', ':', 'not-a-password', '@', 'db.example.invalid/app'].join('')}`,
+      `GEMINI_API_KEY=${'AI' + 'za'}${fake(35)}`,
+      '',
+    ].join('\n'),
+  );
   return dir;
 }
 

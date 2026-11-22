@@ -77,7 +77,8 @@ jobs:
         run: pnpm check:selftest
 
       # No session-level advisory locks, no axios in apps/backend, only
-      # NEXT_PUBLIC_API_BASE_URL, no "real" in Frontend strings.
+      # NEXT_PUBLIC_API_BASE_URL, no "real" in Frontend strings, and every env variable
+      # read by the Backend or Frontend listed in .env.example with placeholders only.
       - name: Static checks
         run: pnpm check:static
 

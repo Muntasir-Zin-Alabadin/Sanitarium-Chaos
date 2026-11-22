@@ -27,7 +27,8 @@
     "check:no-axios": "node scripts/checks/check-no-axios.mjs",
     "check:next-public": "node scripts/checks/check-next-public.mjs",
     "check:ui-strings": "node scripts/checks/check-ui-strings.mjs",
-    "check:static": "pnpm check:advisory-locks && pnpm check:no-axios && pnpm check:next-public && pnpm check:ui-strings",
+    "check:env-example": "node scripts/checks/check-env-example.mjs",
+    "check:static": "pnpm check:advisory-locks && pnpm check:no-axios && pnpm check:next-public && pnpm check:ui-strings && pnpm check:env-example",
     "check:out-secrets": "node scripts/checks/check-out-secrets.mjs",
     "check:selftest": "node scripts/checks/selftest.mjs",
     "hooks:install": "git config core.hooksPath .githooks"

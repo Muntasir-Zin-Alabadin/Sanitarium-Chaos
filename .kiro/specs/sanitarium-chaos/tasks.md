@@ -847,7 +847,7 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
     - Document install, local run (Docker Postgres, env), build and start commands, environment variables, Prisma migration steps, test commands, the simulation limitation (Req 37.6), the data-handling notice, and links to `docs/`.
     - _Requirements: 1.4, 12.11, 16.6, 37.6_
 
-  - [~] 6.2 LICENSE and `.env.example` verification
+  - [x] 6.2 LICENSE and `.env.example` verification
     - Confirm the MIT `LICENSE` (assumption; ask the user if another open-source license is wanted) and add a script and CI check that every environment variable read by the Frontend and Backend appears in `.env.example` with placeholder values only.
     - _Requirements: 1.1, 1.2, 1.5, 23.1_
 
