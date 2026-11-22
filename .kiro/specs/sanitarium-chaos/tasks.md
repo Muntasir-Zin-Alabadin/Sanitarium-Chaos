@@ -604,7 +604,7 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
     - _Requirements: 27.2, 27.6, 27.12, 27.18, 27.19, 29.15_
     - _Design: 4.3.6, 4.3.8_
 
-  - [~] 5.21 Record the flatline mock for later user review
+  - [x] 5.21 Record the flatline mock for later user review
     - Record the mock in docs/handoff.md for later user review; does not block (user asked for no interruption). Note the path `docs/mockups/flatline-dark-room.html` and the draft DARK values it uses. 5.22 and later tasks proceed without waiting; any changes the user requests later are folded into design.md and the affected tasks then.
 
   Group 3: Stage_Color_Sets and decay (5.22 to 5.29).
