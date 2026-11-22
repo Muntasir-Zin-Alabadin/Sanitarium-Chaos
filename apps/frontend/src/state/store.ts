@@ -1,5 +1,6 @@
 import type {
   AutopsyView,
+  DecayStage,
   ExaminationView,
   FindingView,
   NotCoveredView,
@@ -116,6 +117,12 @@ export interface AppState {
   announcement: string | null;
   /** Counts `announce` calls, so a repeated message is queued again by the announcer. */
   announcementSeq: number;
+  /**
+   * Decay_Stage of the view on screen (open Room or Admissions ward); the header and the
+   * Status_Area follow it (design 4.3.3). The Awakening_Screen ignores it and uses STERILE.
+   */
+  viewStage: DecayStage;
+  setViewStage(stage: DecayStage): void;
   /** Applies one Awakening event through the pure reducer. */
   dispatchGate(event: GateEvent): void;
   setToken(state: TokenState, options?: { previousExpired?: boolean }): void;
@@ -177,7 +184,9 @@ export function createAppStore() {
     care: { byFinding: {}, byPatient: {} },
     announcement: null,
     announcementSeq: 0,
+    viewStage: 'STERILE',
 
+    setViewStage: (viewStage) => set((s) => (s.viewStage === viewStage ? s : { viewStage })),
     dispatchGate: (event) =>
       set((s) => {
         const gate = gateReducer(s.gate, event);

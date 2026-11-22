@@ -6,6 +6,7 @@ import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
 import {
   PRIMARY_UNTREATED_IS_CRASH,
+  deriveDecayStage,
   deriveJourneyStep,
   type ExaminationView,
   type JourneyAction,
@@ -13,6 +14,7 @@ import {
   type VerificationView,
 } from '@sanitarium/contracts';
 import { AutopsyPanel } from '@/components/care/AutopsyPanel';
+import { DecayScope } from '@/components/decay/DecayScope';
 import { EkgMonitor } from '@/components/ekg/EkgMonitor';
 import { TreatmentControls } from '@/components/care/TreatmentControls';
 import { VerifyCurePanel } from '@/components/care/VerifyCurePanel';
@@ -160,11 +162,20 @@ export function PatientWorkspace({ patient }: { patient: PatientView }) {
   };
 
   return (
-    <Box
+    <DecayScope
       component="section"
       aria-labelledby="workspace-heading"
       data-testid="patient-workspace"
-      sx={{ display: 'grid', gap: 2, gridTemplateColumns: 'minmax(0, 1fr)' }}
+      scope="room"
+      stage={deriveDecayStage(reading)}
+      patientLabel={patient.label}
+      viewKey={patient.id}
+      isView
+      settled={
+        (latestId === undefined || terminalView !== null) &&
+        (primaryId === null || careByFinding[primaryId]?.loaded === true)
+      }
+      reset={reading.note === 'RESET'}
     >
       <Paper sx={{ p: 2, display: 'grid', gap: 1.5, gridTemplateColumns: 'minmax(0, 1fr)' }}>
         <Typography variant="h5" component="h2" id="workspace-heading" sx={signPlateSx}>
@@ -263,6 +274,6 @@ export function PatientWorkspace({ patient }: { patient: PatientView }) {
           showVerifyKey={false}
         />
       )}
-    </Box>
+    </DecayScope>
   );
 }

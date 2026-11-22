@@ -111,6 +111,8 @@ function buildTheme(stage: DecayStage, surface: Surface): Theme {
         },
       },
       MuiPaper: {
+        // `.sc-casing` and `.sc-paper` surfaces (design 4.3.8.1); decay motion targets them.
+        defaultProps: surface === 'crt' ? {} : { className: `sc-${surface}` },
         styleOverrides: {
           root: {
             backgroundImage: 'none',

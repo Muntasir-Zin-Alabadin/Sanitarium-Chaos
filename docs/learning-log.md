@@ -333,3 +333,7 @@ Concepts learned while building Sanitarium Chaos. Newest at the bottom. Add an e
 ## 2026-11-29: stage themes and token migration (5.23)
 
 **Nested themes per surface.** A color pair is only checked if both colors are declared together, so each surface (beige casing, chart paper, CRT glass) gets its own MUI theme and components switch it with a nested `ThemeProvider`. Inside a CRT readout, `text.primary` and `warning.main` resolve to phosphor text and the adverse role, so the same `Typography` props stay correct on every surface. The state role colors live only in those CRT readouts.
+
+## 2026-11-30: task 5.26
+
+**The stage is a wrapper, not a flag on every component.** `DecayScope` sets `data-decay-stage`, the `--sc-*` CSS variables and a nested MUI theme once, so every casing, chart and key inside picks up the stage colors without knowing the stage. The header and the Status_Area read the view's stage from the store (STERILE while the Awakening screen shows). A stage change of the view on screen is announced once ("Ledger room condition: dark"); the first stage after a view opens or its telemetry loads is only a baseline, so opening a Room says nothing and a no-op reset stays silent.

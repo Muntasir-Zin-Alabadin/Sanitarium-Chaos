@@ -635,7 +635,7 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
     - File `packages/contracts/src/decay.property.test.ts`; reuse the recorded-data generators of the Property 33 test.
     - **Validates: Requirements 27.8, 27.9, 27.10, 27.17a, 27.34**
 
-  - [~] 5.26 DecayScope and stage texts
+  - [x] 5.26 DecayScope and stage texts
     - Add `apps/frontend/src/components/decay/DecayScope.tsx` (sets `data-decay-stage`, `--sc-*` variables and the nested stage theme; `.sc-room`, `.sc-casing`, `.sc-paper` surfaces) and `StageSignPlate.tsx` (h2 sign plate with "ROOM CONDITION: …" or "WARD CONDITION: …", plus "RECORDED HISTORY IS PRESERVED" in STAINED). The Room uses `deriveDecayStage` over the latest terminal Examination, the ward uses `worstDecayStage` of the three Patients, the header and Status_Area follow the view on screen (STERILE on the Awakening_Screen).
     - Announce a stage change of the view on screen once through the announcer of 5.18 ("Ledger room condition: dark"). After an effective reset show STERILE with the history-preserved text; a no-op reset changes nothing.
     - Unit tests `decay-scope.test.tsx`: attribute and text per stage, one announcement per change, no-op reset gives no announcement.

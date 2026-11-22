@@ -1,12 +1,16 @@
 'use client';
 
+import type { CSSProperties } from 'react';
 import Box from '@mui/material/Box';
+import { ThemeProvider } from '@mui/material/styles';
 import Link from '@mui/material/Link';
 import Typography from '@mui/material/Typography';
 import { FACILITY_NAME } from '@sanitarium/contracts';
 import { AwakeningGate } from '@/components/awakening/AwakeningGate';
 import { SessionBootstrap } from '@/components/session/SessionBootstrap';
 import { StatusArea } from '@/components/status/StatusArea';
+import { useAppStore } from '@/state/store';
+import { stageCssVars, stageTheme } from '@/theme/theme';
 
 /** Sticky facility header (design 4.3.3), rendered from the first screen. */
 function FacilityHeader() {
@@ -44,12 +48,23 @@ function FacilityHeader() {
  * state.
  */
 export function FacilityApp() {
+  const active = useAppStore((s) => s.gate.status === 'ACTIVE');
+  const viewStage = useAppStore((s) => s.viewStage);
+  // The header and the Status_Area follow the view on screen; STERILE on the
+  // Awakening_Screen (design 4.3.3).
+  const stage = active ? viewStage : 'STERILE';
   return (
     <>
-      <Box sx={{ position: 'sticky', top: 0, zIndex: 'appBar' }}>
-        <FacilityHeader />
-        <StatusArea />
-      </Box>
+      <ThemeProvider theme={stageTheme(stage)}>
+        <Box
+          data-decay-stage={stage}
+          style={stageCssVars(stage) as CSSProperties}
+          sx={{ position: 'sticky', top: 0, zIndex: 'appBar' }}
+        >
+          <FacilityHeader />
+          <StatusArea />
+        </Box>
+      </ThemeProvider>
       <Box component="main">
         <AwakeningGate>
           <SessionBootstrap />

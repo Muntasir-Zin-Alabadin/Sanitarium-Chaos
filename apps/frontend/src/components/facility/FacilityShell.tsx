@@ -8,6 +8,7 @@ import Link from '@mui/material/Link';
 import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
 import { FACILITY_NAME, labelForExecutionMode, type PatientView } from '@sanitarium/contracts';
+import { DecayScope } from '@/components/decay/DecayScope';
 import { EkgMonitor } from '@/components/ekg/EkgMonitor';
 import { JourneyStepBar } from '@/components/journey/JourneyStepBar';
 import { PatientWorkspace } from '@/components/patient/PatientWorkspace';
@@ -15,6 +16,7 @@ import { ChartPaper } from '@/components/surfaces/Surfaces';
 import { signPlateSx } from '@/theme/sign-plate';
 import { getAppApiClient } from '@/lib/api/app-client';
 import { primaryFinding } from '@/lib/care/view-model';
+import { wardDecayStage } from '@/lib/decay/stage-announcement';
 import { cardEkgReading } from '@/lib/ekg/card-reading';
 import { browserDeps } from '@/state/browser-deps';
 import { loadFindingDetail } from '@/state/care-actions';
@@ -105,6 +107,18 @@ export function FacilityShell() {
   const patients = useAppStore((s) => s.patients);
   const selectedId = useAppStore((s) => s.selection.patientId);
   const selected = selectedId === null ? undefined : patients.byId[selectedId];
+  const byPatient = useAppStore((s) => s.examination.byPatient);
+  const careByFinding = useAppStore((s) => s.care.byFinding);
+  // Ward stage: the most decayed Patient stage (Req 27.10), from the same readings as the
+  // Patient cards' mini EKGs.
+  const ward = useMemo(() => {
+    const readings = patients.ids.map((id) => {
+      const patient = patients.byId[id];
+      if (patient === undefined) return null;
+      return cardEkgReading(patient, byPatient[id]?.view ?? null, careByFinding);
+    });
+    return wardDecayStage(readings);
+  }, [patients, byPatient, careByFinding]);
 
   return (
     <Box
@@ -128,41 +142,50 @@ export function FacilityShell() {
         {/* Session notices are listed in the Status_Area (design 4.3.9.4). */}
       </Paper>
 
-      {/* The ward casing: no text sits on the room surface (design 4.3.6). */}
-      <Paper
-        component="section"
-        aria-labelledby="admissions-heading"
-        sx={{ p: 2, display: 'grid', gap: 1.5, gridTemplateColumns: 'minmax(0, 1fr)' }}
+      <DecayScope
+        scope="ward"
+        stage={ward.stage}
+        viewKey="ward"
+        isView={selected === undefined}
+        settled={ward.settled}
+        data-testid="ward-scope"
       >
-        <Typography variant="h5" component="h2" id="admissions-heading" sx={signPlateSx}>
-          Admissions
-        </Typography>
-        {/* One Journey landmark per page: the open Room shows its own step bar. */}
-        {selected === undefined ? <JourneyStepBar placement="ward" /> : null}
-        <Box
-          sx={{
-            display: 'grid',
-            gap: 2,
-            gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(3, minmax(0, 1fr))' },
-          }}
+        {/* The ward casing: no text sits on the room surface (design 4.3.6). */}
+        <Paper
+          component="section"
+          aria-labelledby="admissions-heading"
+          sx={{ p: 2, display: 'grid', gap: 1.5, gridTemplateColumns: 'minmax(0, 1fr)' }}
         >
-          {patients.ids.map((id) => {
-            const patient = patients.byId[id];
-            if (patient === undefined) return null;
-            return (
-              <PatientCard
-                key={id}
-                patient={patient}
-                admitted={id === selectedId}
-                onAdmit={() => void admitPatient(appStore, getAppApiClient(), id, browserDeps)}
-              />
-            );
-          })}
-        </Box>
-        <Typography variant="body1" data-testid="admitted-patient">
-          {selected === undefined ? 'No patient admitted' : `Admitted patient: ${selected.label}`}
-        </Typography>
-      </Paper>
+          <Typography variant="h5" component="h2" id="admissions-heading" sx={signPlateSx}>
+            Admissions
+          </Typography>
+          {/* One Journey landmark per page: the open Room shows its own step bar. */}
+          {selected === undefined ? <JourneyStepBar placement="ward" /> : null}
+          <Box
+            sx={{
+              display: 'grid',
+              gap: 2,
+              gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(3, minmax(0, 1fr))' },
+            }}
+          >
+            {patients.ids.map((id) => {
+              const patient = patients.byId[id];
+              if (patient === undefined) return null;
+              return (
+                <PatientCard
+                  key={id}
+                  patient={patient}
+                  admitted={id === selectedId}
+                  onAdmit={() => void admitPatient(appStore, getAppApiClient(), id, browserDeps)}
+                />
+              );
+            })}
+          </Box>
+          <Typography variant="body1" data-testid="admitted-patient">
+            {selected === undefined ? 'No patient admitted' : `Admitted patient: ${selected.label}`}
+          </Typography>
+        </Paper>
+      </DecayScope>
 
       {selected === undefined ? null : <PatientWorkspace key={selected.id} patient={selected} />}
     </Box>

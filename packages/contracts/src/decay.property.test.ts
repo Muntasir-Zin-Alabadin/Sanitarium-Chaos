@@ -39,6 +39,9 @@ const runningExamArb = (resetEpoch: number): fc.Arbitrary<Recorded> =>
 
 const stageArb = fc.constantFrom(...DECAY_STAGES);
 
+/** Deep copy of plain recorded data (contracts has no DOM or Node lib for structuredClone). */
+const jsonClone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+
 // Feature: sanitarium-chaos, Property 42: The Decay_Stage derives only from recorded data and the ward shows the worst Patient stage
 // **Validates: Requirements 27.8, 27.9, 27.10, 27.17a, 27.34**
 describe('Property 42: The Decay_Stage derives only from recorded data and the ward shows the worst Patient stage', () => {
@@ -62,7 +65,7 @@ describe('Property 42: The Decay_Stage derives only from recorded data and the w
           const reading = deriveEkgState(input);
           const stage = roomStage(input, history);
           expect(stage).toBe(EXPECTED[reading.state]);
-          expect(roomStage(structuredClone(input), structuredClone(history))).toBe(stage);
+          expect(roomStage(jsonClone(input), jsonClone(history))).toBe(stage);
 
           // Req 27.34: a RUNNING latest Examination does not change the stage.
           expect(roomStage(input, [...history, running])).toBe(stage);
