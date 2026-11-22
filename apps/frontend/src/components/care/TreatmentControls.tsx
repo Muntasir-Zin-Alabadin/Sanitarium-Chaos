@@ -21,10 +21,13 @@ export function TreatmentControls({
   treatment,
   op,
   onApply,
+  showApplyKey = true,
 }: {
   treatment: TreatmentView;
   op: TreatmentOpEntry;
   onApply(): void;
+  /** False in the Room, where the StepActionPanel owns the apply key (4.3.9.2). */
+  showApplyKey?: boolean;
 }) {
   const copy = treatmentCopy(treatment);
   const pending = op.pending === 'apply';
@@ -47,15 +50,17 @@ export function TreatmentControls({
       <Typography variant="body2" data-testid="treatment-state">
         {copy.stateText}
       </Typography>
-      <Box>
-        <Button
-          variant="contained"
-          onClick={onApply}
-          disabled={pending || op.pending !== null || copy.active}
-        >
-          {APPLY_TREATMENT_LABEL}
-        </Button>
-      </Box>
+      {showApplyKey ? (
+        <Box>
+          <Button
+            variant="contained"
+            onClick={onApply}
+            disabled={pending || op.pending !== null || copy.active}
+          >
+            {APPLY_TREATMENT_LABEL}
+          </Button>
+        </Box>
+      ) : null}
       {pending ? (
         <Typography variant="body2" color="text.secondary">
           Applying the simulated patch.

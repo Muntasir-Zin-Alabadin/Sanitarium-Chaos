@@ -4,19 +4,28 @@ import { useEffect, useMemo, useState } from 'react';
 import Box from '@mui/material/Box';
 import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
-import type { PatientView, VerificationView } from '@sanitarium/contracts';
+import {
+  PRIMARY_UNTREATED_IS_CRASH,
+  deriveJourneyStep,
+  type ExaminationView,
+  type JourneyAction,
+  type PatientView,
+  type VerificationView,
+} from '@sanitarium/contracts';
 import { AutopsyPanel } from '@/components/care/AutopsyPanel';
 import { EkgMonitor } from '@/components/ekg/EkgMonitor';
-import { ResetControl } from '@/components/care/ResetControl';
 import { TreatmentControls } from '@/components/care/TreatmentControls';
 import { VerifyCurePanel } from '@/components/care/VerifyCurePanel';
 import { ExaminationPanel } from '@/components/examination/ExaminationPanel';
-import { ExecutionResultsView } from '@/components/examination/ExecutionResultsView';
-import { FindingsList } from '@/components/examination/FindingsList';
+import { ResultsOverview } from '@/components/examination/ResultsOverview';
 import { TelemetryStatusLine } from '@/components/examination/TelemetryStatusLine';
+import { JourneyStepBar } from '@/components/journey/JourneyStepBar';
+import { StepActionPanel } from '@/components/journey/StepActionPanel';
 import { getAppApiClient } from '@/lib/api/app-client';
 import { primaryFinding, showApplyTreatment } from '@/lib/care/view-model';
 import { telemetryReading } from '@/lib/examination/view-model';
+import { buildJourneyInput, latestTerminalView } from '@/lib/journey/journey-input';
+import { journeySummary } from '@/lib/journey/summaries';
 import { browserDeps } from '@/state/browser-deps';
 import {
   applyTreatment,
@@ -39,15 +48,32 @@ import {
   useAppStore,
 } from '@/state/store';
 
-/** Workspace of the admitted Patient (design 4.3.3). */
+/**
+ * The latest terminal Examination this Room has seen. While a new Examination runs (its
+ * view is RUNNING), the previously held terminal view is kept (Req 27.34). The held value
+ * is derived during render from the previous one, so no effect is needed.
+ */
+function useLatestTerminalView(view: ExaminationView | null): ExaminationView | null {
+  const [held, setHeld] = useState(() => ({
+    seen: view,
+    terminal: latestTerminalView(view, null),
+  }));
+  if (held.seen !== view) {
+    setHeld({ seen: view, terminal: latestTerminalView(view, held.terminal) });
+  }
+  return latestTerminalView(view, held.terminal);
+}
+
+/** Room of the open Patient (design 4.3.3, 4.3.9). */
 export function PatientWorkspace({ patient }: { patient: PatientView }) {
   const entry = useAppStore((s) => s.examination.byPatient[patient.id]) ?? EMPTY_EXAMINATION_ENTRY;
   const careByFinding = useAppStore((s) => s.care.byFinding);
   const op = useAppStore((s) => s.care.byPatient[patient.id]) ?? EMPTY_TREATMENT_OP;
   const [chosenId, setChosenId] = useState<string | null>(null);
   const { view } = entry;
+  const terminalView = useLatestTerminalView(view);
   const latestId = patient.latestExaminationId;
-  const primary = primaryFinding(view);
+  const primary = primaryFinding(terminalView);
   const primaryId = primary?.id ?? null;
 
   useEffect(() => {
@@ -69,24 +95,68 @@ export function PatientWorkspace({ patient }: { patient: PatientView }) {
     void loadFindingDetail(appStore, getAppApiClient(), primaryId, browserDeps);
   }, [primaryId]);
 
+  const polling = entry.poll !== null && entry.poll.state.phase !== 'STOPPED';
+  const running = entry.pending || entry.resend !== null || polling || view?.status === 'RUNNING';
+
   const verifications = useMemo(() => {
     const all: VerificationView[] = [];
-    for (const finding of view?.findings ?? []) {
+    for (const finding of terminalView?.findings ?? []) {
       all.push(...(careByFinding[finding.id]?.verifications ?? []));
     }
     return all;
-  }, [view, careByFinding]);
+  }, [terminalView, careByFinding]);
+  const reading = useMemo(
+    () => telemetryReading(patient.treatment, terminalView, verifications),
+    [patient.treatment, terminalView, verifications],
+  );
+  const journey = deriveJourneyStep(
+    buildJourneyInput({ patient, terminalView, careByFinding, running }),
+  );
+  const summary = journeySummary({
+    journey,
+    terminalView,
+    ekgState: reading.state,
+    treatment: patient.treatment,
+    verifications,
+  });
 
   const testNameById = useMemo(
-    () => new Map((view?.testCases ?? []).map((t) => [t.id, t.name])),
-    [view],
+    () => new Map((terminalView?.testCases ?? []).map((t) => [t.id, t.name])),
+    [terminalView],
   );
 
-  const chosen = view?.findings.find((f) => f.id === chosenId) ?? primary;
+  const chosen = terminalView?.findings.find((f) => f.id === chosenId) ?? primary;
   const chosenCare =
     chosen === null ? EMPTY_FINDING_CARE : (careByFinding[chosen.id] ?? EMPTY_FINDING_CARE);
   const chosenAutopsy = chosen === null ? null : (chosenCare.autopsy ?? chosen.autopsy ?? null);
   const client = () => getAppApiClient();
+  const begin = () => void beginExamination(appStore, client(), patient.id, browserDeps);
+  const continueFrom = (examinationId: string) =>
+    void continueExamination(appStore, client(), patient.id, examinationId, browserDeps);
+
+  const onAction = (action: Exclude<JourneyAction, 'RESET_PATIENT'>) => {
+    switch (action) {
+      case 'START_EXAMINATION':
+      case 'NEW_EXAMINATION':
+        begin();
+        return;
+      case 'CONTINUE_EXAMINATION':
+        if (terminalView !== null) continueFrom(terminalView.id);
+        return;
+      case 'AUTOPSY':
+        if (primary === null) return;
+        setChosenId(primary.id);
+        void requestAutopsy(appStore, client(), primary.id, browserDeps);
+        return;
+      case 'APPLY_TREATMENT':
+        void applyTreatment(appStore, client(), patient.id, browserDeps);
+        return;
+      case 'VERIFY_CURE':
+        if (primary === null) return;
+        void verifyCure(appStore, client(), patient.id, primary.id, browserDeps);
+        return;
+    }
+  };
 
   return (
     <Box
@@ -95,10 +165,26 @@ export function PatientWorkspace({ patient }: { patient: PatientView }) {
       data-testid="patient-workspace"
       sx={{ display: 'grid', gap: 2, gridTemplateColumns: 'minmax(0, 1fr)' }}
     >
-      <Paper sx={{ p: 2, display: 'grid', gap: 0.5, gridTemplateColumns: 'minmax(0, 1fr)' }}>
+      <Paper sx={{ p: 2, display: 'grid', gap: 1.5, gridTemplateColumns: 'minmax(0, 1fr)' }}>
         <Typography variant="h5" component="h2" id="workspace-heading">
           Patient workspace: {patient.label}
         </Typography>
+        <JourneyStepBar
+          placement="room"
+          journey={journey}
+          primaryIsCrash={PRIMARY_UNTREATED_IS_CRASH[patient.seedKey]}
+        />
+        <StepActionPanel
+          journey={journey}
+          summary={summary}
+          patientLabel={patient.label}
+          op={op}
+          onAction={onAction}
+          onReset={() => void resetPatient(appStore, client(), patient.id, browserDeps)}
+          onNewExamination={begin}
+        />
+      </Paper>
+      <Paper sx={{ p: 2, display: 'grid', gap: 0.5, gridTemplateColumns: 'minmax(0, 1fr)' }}>
         <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
           {patient.method} {patient.route} (synthetic Demo_Lab patient)
         </Typography>
@@ -109,7 +195,7 @@ export function PatientWorkspace({ patient }: { patient: PatientView }) {
         <Box sx={{ pt: 1 }}>
           {/* The telemetry line below is the visible state text of this monitor. */}
           <EkgMonitor
-            reading={telemetryReading(patient.treatment, view, verifications)}
+            reading={reading}
             patientLabel={patient.label}
             variant="large"
             showText={false}
@@ -117,16 +203,9 @@ export function PatientWorkspace({ patient }: { patient: PatientView }) {
         </Box>
         <TelemetryStatusLine
           treatment={patient.treatment}
-          view={view}
+          view={terminalView}
           verifications={verifications}
         />
-        <Box sx={{ pt: 1 }}>
-          <ResetControl
-            patientLabel={patient.label}
-            op={op}
-            onConfirm={() => void resetPatient(appStore, client(), patient.id, browserDeps)}
-          />
-        </Box>
         {op.notice === null ? null : (
           <Typography variant="body2" data-testid="treatment-notice">
             {op.notice}
@@ -138,21 +217,21 @@ export function PatientWorkspace({ patient }: { patient: PatientView }) {
           </Typography>
         )}
       </Paper>
-      <ExaminationPanel
-        entry={entry}
-        onBegin={() => void beginExamination(appStore, client(), patient.id, browserDeps)}
-        onContinue={(examinationId) =>
-          void continueExamination(appStore, client(), patient.id, examinationId, browserDeps)
-        }
-      />
-      {view === null ? null : (
+      <ExaminationPanel entry={entry} />
+      {terminalView === null ? null : (
         <Paper sx={{ p: 2, display: 'grid', gap: 2, gridTemplateColumns: 'minmax(0, 1fr)' }}>
-          <ExecutionResultsView view={view} expectedBaseline={patient.expectedBaseline} />
-          <FindingsList
-            view={view}
+          <ResultsOverview
+            view={terminalView}
             currentResetEpoch={patient.treatment.resetEpoch}
+            careByFinding={careByFinding}
+            expectedBaseline={patient.expectedBaseline}
+            inactive={running}
             selectedFindingId={chosen?.id ?? null}
             onSelectAutopsy={setChosenId}
+            onVerifyCure={(findingId) =>
+              void verifyCure(appStore, client(), patient.id, findingId, browserDeps)
+            }
+            onContinue={continueFrom}
           />
         </Paper>
       )}
@@ -170,6 +249,7 @@ export function PatientWorkspace({ patient }: { patient: PatientView }) {
           treatment={patient.treatment}
           op={op}
           onApply={() => void applyTreatment(appStore, client(), patient.id, browserDeps)}
+          showApplyKey={false}
         />
       ) : null}
       {primary === null ? null : (
@@ -179,6 +259,7 @@ export function PatientWorkspace({ patient }: { patient: PatientView }) {
           currentResetEpoch={patient.treatment.resetEpoch}
           testNameById={testNameById}
           onVerify={() => void verifyCure(appStore, client(), patient.id, primary.id, browserDeps)}
+          showVerifyKey={false}
         />
       )}
     </Box>

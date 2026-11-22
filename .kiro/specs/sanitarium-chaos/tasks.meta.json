@@ -115,6 +115,10 @@
     "5.3 Write property test for Property 33: EKG state and whispers derive only from recorded data": {
       "status": "passed",
       "lastRunTimestamp": 1795223348463
+    },
+    "5.14 Write property test for Property 43: The journey step is a function of recorded data and follows the table order": {
+      "status": "passed",
+      "lastRunTimestamp": 1795309083961
     }
   },
   "executionHistory": {
@@ -355,6 +359,11 @@
         "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
         "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
         "timestamp": 1795126283965
+      },
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308191000
       }
     ],
     "1.21 Cold start, post-deployment checklist, initial deployment docs": [
@@ -362,6 +371,11 @@
         "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
         "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
         "timestamp": 1795126284309
+      },
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308191239
       }
     ],
     "1.22 Checkpoint - Phase 1 gate": [
@@ -369,6 +383,11 @@
         "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
         "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
         "timestamp": 1795126284575
+      },
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308191443
       }
     ],
     "2.1 SimEngine": [
@@ -593,6 +612,11 @@
         "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
         "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
         "timestamp": 1795126295131
+      },
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308191533
       }
     ],
     "2.33 Playwright journey (local stack)": [
@@ -607,6 +631,11 @@
         "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
         "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
         "timestamp": 1795126295496
+      },
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308191645
       }
     ],
     "2.35 Checkpoint - Phase 2 gate": [
@@ -614,6 +643,11 @@
         "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
         "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
         "timestamp": 1795126295704
+      },
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308191839
       }
     ],
     "3.1 LeaseService": [
@@ -733,6 +767,11 @@
         "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
         "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
         "timestamp": 1795126300062
+      },
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308192171
       }
     ],
     "3.18 Load check for concurrent Examinations (V-3)": [
@@ -740,6 +779,11 @@
         "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
         "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
         "timestamp": 1795126300289
+      },
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308192474
       }
     ],
     "3.19 Security review (run 1)": [
@@ -747,6 +791,11 @@
         "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
         "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
         "timestamp": 1795126300603
+      },
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308192632
       }
     ],
     "3.20 Checkpoint - Phase 3 gate": [
@@ -754,6 +803,11 @@
         "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
         "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
         "timestamp": 1795126300837
+      },
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308192778
       }
     ],
     "4.1 Gemini verification script (gate V-4, first task of the phase)": [
@@ -761,6 +815,11 @@
         "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
         "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
         "timestamp": 1795126301069
+      },
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308199591
       }
     ],
     "4.2 Redactor": [
@@ -768,6 +827,11 @@
         "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
         "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
         "timestamp": 1795126301303
+      },
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308199801
       }
     ],
     "4.3 Write property test for Property 26: The Redactor removes secret patterns and leaves the original untouched": [
@@ -775,6 +839,11 @@
         "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
         "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
         "timestamp": 1795126301598
+      },
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308199992
       }
     ],
     "4.4 Prompt builder": [
@@ -782,6 +851,11 @@
         "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
         "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
         "timestamp": 1795126301889
+      },
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308200195
       }
     ],
     "4.5 Write property test for Property 27: Prompts contain only sanitized data and stay within the size limit": [
@@ -789,6 +863,11 @@
         "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
         "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
         "timestamp": 1795126302209
+      },
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308200441
       }
     ],
     "4.6 GeminiGateway": [
@@ -796,6 +875,11 @@
         "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
         "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
         "timestamp": 1795126302526
+      },
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308200583
       }
     ],
     "4.7 Wire Gemini into the TestGenerator": [
@@ -803,6 +887,11 @@
         "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
         "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
         "timestamp": 1795126302867
+      },
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308200843
       }
     ],
     "4.8 Write property test for Property 29: Any model output yields valid test cases or the fallback, and cannot redirect execution": [
@@ -810,6 +899,11 @@
         "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
         "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
         "timestamp": 1795126303056
+      },
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308201037
       }
     ],
     "4.9 Autopsy via Gemini": [
@@ -817,6 +911,11 @@
         "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
         "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
         "timestamp": 1795126303377
+      },
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308201212
       }
     ],
     "4.10 Write property test for Property 30: A short remaining budget skips Gemini": [
@@ -824,6 +923,11 @@
         "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
         "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
         "timestamp": 1795126303691
+      },
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308201515
       }
     ],
     "4.11 Frontend AI labels and data notice": [
@@ -831,6 +935,11 @@
         "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
         "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
         "timestamp": 1795126303975
+      },
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308201777
       }
     ],
     "4.12 Gemini integration tests with a double": [
@@ -838,6 +947,11 @@
         "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
         "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
         "timestamp": 1795126304225
+      },
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308202075
       }
     ],
     "4.13 Deploy with Gemini enabled and smoke test": [
@@ -845,6 +959,11 @@
         "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
         "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
         "timestamp": 1795126304484
+      },
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308202333
       }
     ],
     "4.14 Security review (run 2)": [
@@ -852,6 +971,11 @@
         "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
         "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
         "timestamp": 1795126304689
+      },
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308202535
       }
     ],
     "4.15 Checkpoint - Phase 4 gate": [
@@ -859,6 +983,11 @@
         "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
         "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
         "timestamp": 1795126304940
+      },
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308202774
       }
     ],
     "5.1 Theme tokens and contrast test": [
@@ -894,6 +1023,11 @@
         "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
         "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
         "timestamp": 1795126306302
+      },
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308192989
       }
     ],
     "5.6 Awakening polish": [
@@ -901,6 +1035,11 @@
         "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
         "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
         "timestamp": 1795126306593
+      },
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308193431
       }
     ],
     "5.7 Help page final text": [
@@ -908,6 +1047,11 @@
         "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
         "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
         "timestamp": 1795126306881
+      },
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308193711
       }
     ],
     "5.8 Watcher (cut line: reduce first)": [
@@ -915,6 +1059,11 @@
         "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
         "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
         "timestamp": 1795126307141
+      },
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308193935
       }
     ],
     "5.9 Forensic whispers (cut line: reduce first)": [
@@ -922,6 +1071,11 @@
         "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
         "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
         "timestamp": 1795126307503
+      },
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308194175
       }
     ],
     "5.10 Elaborate animation (cut line: reduce first, dropped first)": [
@@ -929,6 +1083,11 @@
         "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
         "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
         "timestamp": 1795126307856
+      },
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308194480
       }
     ],
     "5.11 Accessibility scans in Playwright": [
@@ -936,6 +1095,11 @@
         "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
         "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
         "timestamp": 1795126308180
+      },
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308194702
       }
     ],
     "5.12 Checkpoint - Phase 5 gate": [
@@ -943,6 +1107,11 @@
         "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
         "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
         "timestamp": 1795126308537
+      },
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308194942
       }
     ],
     "6.1 README": [
@@ -950,6 +1119,11 @@
         "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
         "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
         "timestamp": 1795126308883
+      },
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308203022
       }
     ],
     "6.2 LICENSE and `.env.example` verification": [
@@ -957,6 +1131,11 @@
         "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
         "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
         "timestamp": 1795126309336
+      },
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308203314
       }
     ],
     "6.3 Complete `docs/deployment.md`": [
@@ -964,6 +1143,11 @@
         "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
         "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
         "timestamp": 1795126309612
+      },
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308203493
       }
     ],
     "6.4 Export and recovery rehearsal": [
@@ -971,6 +1155,11 @@
         "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
         "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
         "timestamp": 1795126309991
+      },
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308203711
       }
     ],
     "6.5 Operations log and monitoring thresholds": [
@@ -978,6 +1167,11 @@
         "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
         "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
         "timestamp": 1795126310342
+      },
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308203932
       }
     ],
     "6.6 Steering update and `docs/kiro-development.md`": [
@@ -985,6 +1179,11 @@
         "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
         "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
         "timestamp": 1795126310656
+      },
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308204156
       }
     ],
     "6.7 Devpost project description": [
@@ -992,6 +1191,11 @@
         "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
         "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
         "timestamp": 1795126310969
+      },
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308204380
       }
     ],
     "6.8 Demo video script outline": [
@@ -999,6 +1203,11 @@
         "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
         "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
         "timestamp": 1795126311252
+      },
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308204583
       }
     ],
     "6.9 Final deployed smoke test and post-deployment checklist": [
@@ -1006,6 +1215,11 @@
         "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
         "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
         "timestamp": 1795126311680
+      },
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308204863
       }
     ],
     "6.10 Record and upload the demo video": [
@@ -1013,6 +1227,11 @@
         "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
         "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
         "timestamp": 1795126312058
+      },
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308205079
       }
     ],
     "6.11 Final submission checklist": [
@@ -1020,6 +1239,11 @@
         "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
         "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
         "timestamp": 1795126312378
+      },
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308205307
       }
     ],
     "6.12 Checkpoint - Phase 6 gate": [
@@ -1027,6 +1251,177 @@
         "executionId": "b4f9cee5-d898-4a51-8d55-85eb2c013ac9",
         "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
         "timestamp": 1795126312734
+      },
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308205497
+      }
+    ],
+    "5.13 Contracts `deriveJourneyStep` and `PRIMARY_UNTREATED_IS_CRASH`": [
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308195216
+      },
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308214171
+      }
+    ],
+    "5.14 Write property test for Property 43: The journey step is a function of recorded data and follows the table order": [
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308195523
+      }
+    ],
+    "5.15 Journey_Step_Bar": [
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308195743
+      }
+    ],
+    "5.16 StepActionPanel and summary templates": [
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308195907
+      }
+    ],
+    "5.17 Grouped ResultsOverview": [
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308196114
+      }
+    ],
+    "5.18 Status_Area with the single aria-live region": [
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308196326
+      }
+    ],
+    "5.19 Wire the clarity layout and keep the journey green": [
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308196486
+      }
+    ],
+    "5.20 Static mock of the flatline moment (DARK Room)": [
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308196629
+      }
+    ],
+    "5.21 Record the flatline mock for later user review": [
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308196773
+      }
+    ],
+    "5.22 Stage_Color_Sets and rewritten contrast test": [
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308196896
+      }
+    ],
+    "5.23 Stage themes and token migration": [
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308197031
+      }
+    ],
+    "5.24 Contracts `deriveDecayStage` and `worstDecayStage`": [
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308197213
+      }
+    ],
+    "5.25 Write property test for Property 42: The Decay_Stage derives only from recorded data and the ward shows the worst Patient stage": [
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308197466
+      }
+    ],
+    "5.26 DecayScope and stage texts": [
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308197609
+      }
+    ],
+    "5.27 Decay decorations": [
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308197771
+      }
+    ],
+    "5.28 DIMMING flicker, DARK darkening once per response, reduced motion": [
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308198018
+      }
+    ],
+    "5.29 Wire decay into the ward and the Room": [
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308198205
+      }
+    ],
+    "5.30 Beat strip and rhythm clock": [
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308198455
+      }
+    ],
+    "5.31 BedsideEkg pen trace": [
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308198632
+      }
+    ],
+    "5.33 Replace `EkgMonitor` on cards and in the Room": [
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308198810
+      }
+    ],
+    "5.34 Sound engine": [
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308199051
+      }
+    ],
+    "5.35 SoundProvider, activation gating and triggers": [
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308199228
+      }
+    ],
+    "5.36 FacilityHeader with Sound_Toggle and persistence": [
+      {
+        "executionId": "76abf824-cf39-413b-8ad5-cffa4c02cde7",
+        "chatSessionId": "sess_b26bd711-d6fb-4ef8-8d16-cc1c7ad28f31",
+        "timestamp": 1795308199403
       }
     ]
   }

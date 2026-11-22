@@ -69,8 +69,11 @@ describe('Status_Area notices', () => {
     expect(text('SESSION_EXPIRED')).toBe('Your previous session expired');
     expect(text('CAPACITY')).toContain('Every examination slot of the facility is in use.');
     expect(notices.find((n) => n.kind === 'CAPACITY')?.retry?.retryAtMs).toBe(5);
-    expect(text('EXAMINATION_STATUS')).toBe(
-      'EXAMINATION INTERRUPTED: 2 completed, 1 not executed.',
+    expect(text('EXAMINATION_STATUS')).toMatch(
+      /^EXAMINATION INTERRUPTED: 2 completed, 1 not executed\. .+/,
+    );
+    expect(notices.find((n) => n.kind === 'EXAMINATION_STATUS')?.retry?.label).toBe(
+      'Start a new Examination',
     );
     expect(text('POLLING_STOPPED')).toContain('STATUS CHECKS STOPPED');
     expect(notices.find((n) => n.kind === 'EXAMINATION_STATUS')?.severity).toBe('ERROR');

@@ -313,3 +313,7 @@ Concepts learned while building Sanitarium Chaos. Newest at the bottom. Add an e
 ## 2026-11-28: task 5.18
 
 **One live region, fed by a queue.** The Status_Area lists every active mandatory notice (severity text, icon, color, full text) and holds the page's only `aria-live="polite"` region. A small announcer writes one message at a time and keeps each for 700 ms, so a fast pair such as "Examination started" then "Examination completed" is read in order instead of the first being overwritten. The export gate used to read the region immediately after the result appeared; it now waits up to 5 s for the expected message, because the newest message can arrive a moment after the screen updates. Static rendering reads a zustand store's initial state, so the "exactly one live region" test writes the ACTIVE state there for one render and restores it.
+
+## 2026-11-28: task 5.19
+
+**One owner per control and per notice.** The Room now opens with the step bar and one maroon key for the next step. The care panels lost their own Apply and Verify keys, so a button never appears twice. Limit, stopped-polling and interrupted notices are listed only in the Status_Area under the sticky header, which also holds the "Start a new Examination" retry. While a new Examination runs, the Room keeps showing the last finished one: a small state hook remembers it during render, so no effect is needed. The step, EKG and results stay put until the new answer arrives.

@@ -80,7 +80,13 @@ export function AutopsyPanel({
       </Typography>
       {autopsy === null ? (
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
-          <Button variant="contained" onClick={onRequest} disabled={pending}>
+          <Button
+            variant="outlined"
+            color="inherit"
+            data-key="secondary"
+            onClick={onRequest}
+            disabled={pending}
+          >
             {pending ? 'Autopsy in progress' : 'Request Autopsy'}
           </Button>
           <Typography variant="body2" color="text.secondary">

@@ -589,7 +589,7 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
     - _Requirements: 27.27, 28.10_
     - _Design: 4.3.3, 4.3.9.4_
 
-  - [~] 5.19 Wire the clarity layout and keep the journey green
+  - [x] 5.19 Wire the clarity layout and keep the journey green
     - Compose `FacilityApp`, `FacilityShell` and `PatientWorkspace` per design 4.3.3: Status_Area under the header, Journey_Step_Bar plus StepActionPanel at the top of the Room and the ward, ResultsOverview in place of the always-open results table, "OPEN ROOM" key on each Patient card.
     - Update the Playwright journey of 2.33 for the new layout (step text per step, primary key per step, open "Show details" before asserting "DETERMINISTIC FALLBACK" and mode labels) and keep the separate baseline-after-treatment assertion.
     - Verify: `pnpm typecheck`, `pnpm lint`, `pnpm test:unit`, `pnpm check:static`, `pnpm format:check`, `pnpm --filter frontend build:local`, `pnpm --filter frontend gate:export:local`, `pnpm e2e:local`.

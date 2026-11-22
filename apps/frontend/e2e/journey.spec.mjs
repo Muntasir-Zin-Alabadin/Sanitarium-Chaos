@@ -1,10 +1,17 @@
-// P0 journey on the local stack (task 2.33, design 8.3, Req 32.4, 32.5, 32.6, 32.9).
+// P0 journey on the local stack (task 2.33, updated for the clarity layout in task 5.19;
+// design 8.3, 4.3.9, Req 32.4, 32.5, 32.6, 32.9, 27.21, 27.23, 27.36).
 // Backend: no GEMINI_API_KEY (fallback path), EXTERNAL_TESTING_ENABLED=false, Docker
 // PostgreSQL. Frontend: the static export from out/. Each Patient runs in its own browser
 // context, so each journey gets a fresh Session_Token and Session.
 import { expect, test } from '@playwright/test';
 
 const PATIENTS = ['Authentication/Login', 'Ledger/Transfer', 'Profile/Update'];
+/** Step-3 label per seed (Req 27.22): Profile/Update's primary weakness is not a crash. */
+const STEP3 = {
+  'Authentication/Login': 'Crash found',
+  'Ledger/Transfer': 'Crash found',
+  'Profile/Update': 'Finding recorded',
+};
 const MODE = 'CONTROLLED IN-PROCESS SIMULATION';
 const FALLBACK = 'DETERMINISTIC FALLBACK';
 /** Above the Frontend Examination request timeout (105 s). */
@@ -16,16 +23,16 @@ const selected = (process.env.E2E_PATIENTS ?? '')
   .filter((s) => s !== '');
 const patients = selected.length === 0 ? PATIENTS : PATIENTS.filter((p) => selected.includes(p));
 
-/** Clicks Begin Examination and waits for the terminal `POST /examinations` response. */
-async function runExamination(page) {
+/** Clicks `key` and waits for the terminal `POST /examinations` response. */
+async function runExamination(page, key) {
   const response = page.waitForResponse(
     (r) => r.request().method() === 'POST' && new URL(r.url()).pathname === '/examinations',
     { timeout: EXAMINATION_WAIT_MS },
   );
-  await page.getByRole('button', { name: 'Begin Examination' }).click();
+  await key.click();
   const answer = await response;
   expect(answer.status()).toBe(200);
-  await expect(page.getByRole('button', { name: 'Begin Examination' })).toBeEnabled();
+  await expect(page.getByTestId('step-in-progress')).toHaveCount(0);
   return answer.json();
 }
 
@@ -42,6 +49,8 @@ for (const label of patients) {
       });
     });
     const telemetry = page.getByTestId('telemetry-status');
+    const stepText = page.getByTestId('journey-step-text');
+    const stepKey = page.getByTestId('step-primary-key');
     const baselineRow = page.locator('[data-testid="result-row"][data-kind="BASELINE"]');
     const testRows = page.locator('[data-testid="result-row"][data-kind="ADVERSARIAL"]');
 
@@ -50,17 +59,26 @@ for (const label of patients) {
       await expect(page.locator('meta[http-equiv="Content-Security-Policy"]')).toHaveCount(1);
       await expect(page.getByTestId('facility-shell')).toBeVisible({ timeout: 60_000 });
       await expect(page.getByTestId('patient-card')).toHaveCount(3);
+      await expect(stepText).toHaveText('Step 1 of 7: Admit');
       const card = page
         .getByTestId('patient-card')
         .filter({ has: page.getByRole('heading', { name: label, exact: true }) });
-      await card.getByRole('button', { name: 'Admit' }).click();
+      await card.getByRole('button', { name: 'OPEN ROOM' }).click();
       await expect(page.getByTestId('admitted-patient')).toHaveText(`Admitted patient: ${label}`);
       await expect(telemetry).toHaveText('Telemetry: NO TELEMETRY RECORDED');
+      await expect(stepText).toHaveText('Step 1 of 7: Admit');
+      await expect(stepKey).toHaveText('START EXAMINATION');
     });
 
     await test.step('Examination: Baseline', async () => {
-      await runExamination(page);
+      await runExamination(page, stepKey);
       await expect(page.getByTestId('examination-status')).toHaveText('Status: COMPLETED');
+      await expect(page.getByTestId('results-overview')).toBeVisible();
+      await expect(page.getByTestId('primary-chart')).toBeVisible();
+      // Every column and label is behind Show details.
+      await expect(page.getByTestId('execution-results')).toHaveCount(0);
+      await page.getByTestId('show-details').click();
+      await expect(page.getByTestId('show-details')).toHaveAttribute('aria-expanded', 'true');
       // COMPLETED (not BASELINE_FAILED) means the baseline matched the Expected_Baseline;
       // the status is 2xx (200 or 201 depending on the Patient).
       await expect(baselineRow).toHaveCount(1);
@@ -72,11 +90,15 @@ for (const label of patients) {
       await expect(page.getByTestId('fallback-reason')).toHaveText(
         'Fallback reason: not configured',
       );
+      await expect(page.getByTestId('overview-source')).toHaveText(
+        `${FALLBACK} (reason: not configured)`,
+      );
       await expect(testRows).toHaveCount(9);
       for (const row of await testRows.all()) await expect(row).toContainText(FALLBACK);
     });
 
     await test.step('Execute: every planned test ran in the labeled mode', async () => {
+      await expect(page.getByTestId('overview-mode')).toHaveText([MODE]);
       await expect(page.getByTestId('result-mode')).toHaveText(Array(10).fill(MODE));
       // Measured latency, never padded with delay; in-process rows say so.
       await expect(page.getByTestId('result-latency')).toHaveText(
@@ -99,26 +121,35 @@ for (const label of patients) {
           .first(),
       ).toBeVisible();
       await expect(telemetry).toHaveText('Telemetry: FLATLINE RECORDED');
+      await expect(stepText).toHaveText(`Step 3 of 7: ${STEP3[label]}`);
+      await expect(stepKey).toHaveText('PERFORM AUTOPSY');
     });
 
     await test.step('Autopsy', async () => {
+      await stepKey.click();
       await expect(page.getByTestId('autopsy-panel')).toBeVisible();
-      await page.getByRole('button', { name: 'Request Autopsy' }).click();
       await expect(page.getByTestId('autopsy-report')).toBeVisible();
       await expect(page.getByTestId('autopsy-source')).toHaveText(`Autopsy source: ${FALLBACK}`);
       await expect(page.getByTestId('code-compare')).toHaveAttribute('data-exact-patch', 'true');
       await expect(page.getByTestId('code-before')).not.toBeEmpty();
       await expect(page.getByTestId('code-after')).not.toBeEmpty();
+      await expect(stepText).toHaveText('Step 4 of 7: Autopsy');
     });
 
     await test.step('Apply Treatment', async () => {
-      await page.getByRole('button', { name: 'APPLY RECOMMENDED TREATMENT' }).click();
+      await expect(stepKey).toHaveText('APPLY RECOMMENDED TREATMENT');
+      await expect(page.getByRole('button', { name: 'APPLY RECOMMENDED TREATMENT' })).toHaveCount(
+        1,
+      );
+      await stepKey.click();
       await expect(page.getByTestId('treatment-notice')).toContainText('Treatment applied');
       await expect(page.getByTestId('patient-treatment-state')).toContainText('TREATED');
+      await expect(stepText).toHaveText('Step 5 of 7: Treat');
     });
 
     await test.step('Verify Cure: PASS with before and after', async () => {
-      await page.getByRole('button', { name: 'Verify Cure' }).click();
+      await expect(stepKey).toHaveText('VERIFY CURE');
+      await stepKey.click();
       await expect(page.getByTestId('verify-result')).toContainText('PASS');
       const before = page.getByTestId('evidence-before');
       const replay = page.getByTestId('evidence-replay');
@@ -136,6 +167,8 @@ for (const label of patients) {
 
     await test.step('Recovery', async () => {
       await expect(telemetry).toHaveText('Telemetry: CURE VERIFIED FOR THE TESTED PAYLOAD');
+      await expect(stepText).toHaveText('Step 7 of 7: Recovered');
+      await expect(page.getByTestId('reset-button')).toHaveAttribute('data-key', 'primary');
       await expect(page.getByTestId('live-region')).toHaveText(
         'Verify Cure PASS for the tested payload',
       );
@@ -147,8 +180,8 @@ for (const label of patients) {
       await expect(
         page.getByTestId('assertion-row').filter({ hasText: 'Baseline status' }),
       ).toHaveAttribute('data-passed', 'true');
-      // ... and by a new Examination of the treated Patient.
-      const view = await runExamination(page);
+      // ... and by a new Examination of the treated Patient (secondary key on step 7).
+      const view = await runExamination(page, page.getByTestId('step-new-examination'));
       expect(view.status).toBe('COMPLETED');
       expect(view.baseline.status).toBeGreaterThanOrEqual(200);
       expect(view.baseline.status).toBeLessThan(300);

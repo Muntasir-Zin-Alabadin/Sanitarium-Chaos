@@ -225,12 +225,15 @@ export function VerifyCurePanel({
   currentResetEpoch,
   testNameById,
   onVerify,
+  showVerifyKey = true,
 }: {
   finding: FindingView;
   entry: FindingCareEntry;
   currentResetEpoch: number;
   testNameById: ReadonlyMap<string, string>;
   onVerify(): void;
+  /** False in the Room, where the StepActionPanel owns the Verify Cure key (4.3.9.2). */
+  showVerifyKey?: boolean;
 }) {
   const pending = entry.pending === 'verify';
   const latest = latestVerification(entry.verifications);
@@ -253,11 +256,23 @@ export function VerifyCurePanel({
       <Typography variant="body2" data-testid="verify-scope">
         {VERIFY_SCOPE_NOTICE}
       </Typography>
-      <Box>
-        <Button variant="contained" onClick={onVerify} disabled={pending}>
-          {pending ? 'Verify Cure running' : 'Verify Cure'}
-        </Button>
-      </Box>
+      {showVerifyKey ? (
+        <Box>
+          <Button
+            variant="outlined"
+            color="inherit"
+            data-key="secondary"
+            onClick={onVerify}
+            disabled={pending}
+          >
+            {pending ? 'Verify Cure running' : 'Verify Cure'}
+          </Button>
+        </Box>
+      ) : pending ? (
+        <Typography variant="body2" color="text.secondary">
+          Verify Cure running.
+        </Typography>
+      ) : null}
       {entry.error === null ? null : (
         <Typography variant="body2" color="warning.main" data-testid="verify-error">
           {entry.error}

@@ -93,7 +93,9 @@ export function statusNotices(input: StatusInput): StatusNotice[] {
     add({
       kind: 'EXAMINATION_STATUS',
       severity: 'ERROR',
-      text: `${stopped.title}: ${stopped.completed} completed, ${stopped.notExecuted} not executed.`,
+      text: `${stopped.title}: ${stopped.completed} completed, ${stopped.notExecuted} not executed. ${stopped.reason} ${stopped.kept}`,
+      // Req 7.8: the notice offers a new Examination (never before a pending Retry-After).
+      retry: { label: 'Start a new Examination', retryAtMs: limit?.retryAtMs ?? 0 },
     });
   }
   const poll = entry?.poll ?? null;

@@ -9,6 +9,7 @@ import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
 import { FACILITY_NAME, labelForExecutionMode, type PatientView } from '@sanitarium/contracts';
 import { EkgMonitor } from '@/components/ekg/EkgMonitor';
+import { JourneyStepBar } from '@/components/journey/JourneyStepBar';
 import { PatientWorkspace } from '@/components/patient/PatientWorkspace';
 import { getAppApiClient } from '@/lib/api/app-client';
 import { primaryFinding } from '@/lib/care/view-model';
@@ -74,12 +75,16 @@ function PatientCard({
         />
       </Box>
       <Box>
+        {/* Step-1 action of the ward: one maroon key per card (design 4.3.9.2). */}
         <Button
-          variant={admitted ? 'outlined' : 'contained'}
+          variant="contained"
+          color="primary"
+          data-key="primary"
+          data-testid="open-room"
           aria-pressed={admitted}
           onClick={onAdmit}
         >
-          {admitted ? 'Admitted' : 'Admit'}
+          {admitted ? 'ROOM OPEN' : 'OPEN ROOM'}
         </Button>
       </Box>
     </Paper>
@@ -104,10 +109,7 @@ export function FacilityShell() {
       data-testid="facility-shell"
       sx={{ maxWidth: 1200, mx: 'auto', p: { xs: 2, sm: 3 }, display: 'grid', gap: 2 }}
     >
-      <Paper
-        component="header"
-        sx={{ p: 2, display: 'grid', gap: 0.5, gridTemplateColumns: 'minmax(0, 1fr)' }}
-      >
+      <Paper sx={{ p: 2, display: 'grid', gap: 0.5, gridTemplateColumns: 'minmax(0, 1fr)' }}>
         <Typography variant="h4" component="h1">
           {FACILITY_NAME}
         </Typography>
@@ -131,6 +133,8 @@ export function FacilityShell() {
         <Typography variant="h5" component="h2" id="admissions-heading">
           Admissions
         </Typography>
+        {/* One Journey landmark per page: the open Room shows its own step bar. */}
+        {selected === undefined ? <JourneyStepBar placement="ward" /> : null}
         <Box
           sx={{
             display: 'grid',

@@ -776,7 +776,11 @@ async function checkFacility(page, tokens) {
   );
   check(!page.url().includes(stored ?? '<none>'), 'the token never appears in the URL');
 
-  await page.getByRole('button', { name: 'Admit' }).first().click();
+  check(
+    (await page.getByTestId('open-room').count()) === 3,
+    'each Patient card has its own OPEN ROOM key',
+  );
+  await page.getByTestId('open-room').first().click();
   const url = new URL(page.url());
   check(
     url.searchParams.get('patient') === PATIENT_IDS[0],
@@ -850,10 +854,26 @@ async function checkExamination(page) {
       (await idle.large.getByTestId('ekg-idle-label').count()) === 1,
     'idle EKG: explicit idle label, no waveform and no sweep',
   );
-  await page.getByRole('button', { name: 'Begin Examination' }).click();
+  const stepText = page.getByTestId('journey-step-text');
+  const stepKey = page.getByTestId('step-primary-key');
+  const step1 = await text(stepText);
+  check(step1 === 'Step 1 of 7: Admit', `Room starts at step 1 ("${step1}")`);
+  const startLabel = await text(stepKey);
+  check(startLabel === 'START EXAMINATION', `step 1 primary key ("${startLabel}")`);
+  await stepKey.click();
+  const overview = page.getByTestId('results-overview');
+  await overview.waitFor({ timeout: 10_000 }).catch(() => undefined);
+  check((await overview.count()) === 1, 'START EXAMINATION shows the grouped results');
+  check(
+    (await page.getByTestId('execution-results').count()) === 0,
+    'the full results table is folded behind Show details',
+  );
+  const step3 = await text(stepText);
+  check(step3 === 'Step 3 of 7: Crash found', `journey reaches step 3 ("${step3}")`);
+  await page.getByTestId('show-details').click();
   const results = page.getByTestId('execution-results');
-  await results.waitFor({ timeout: 10_000 }).catch(() => undefined);
-  check((await results.count()) === 1, 'Begin Examination shows the execution results');
+  await results.waitFor({ timeout: 5_000 }).catch(() => undefined);
+  check((await results.count()) === 1, 'Show details reveals the execution results');
 
   const source = (await page.getByTestId('generation-source').textContent()) ?? '';
   check(source.includes('DETERMINISTIC FALLBACK'), `generation source badge ("${source}")`);
@@ -905,8 +925,8 @@ async function checkExamination(page) {
   );
   const polite = await page.locator('[aria-live="polite"]').count();
   check(polite === 1, `still exactly one polite aria-live region (found ${polite})`);
-  const text = (await page.locator('body').innerText()) ?? '';
-  check(!/\breal\b/i.test(text), 'the facility UI does not use the word "real"');
+  const bodyText = (await page.locator('body').innerText()) ?? '';
+  check(!/\breal\b/i.test(bodyText), 'the facility UI does not use the word "real"');
 
   await page.setViewportSize({ width: 360, height: 800 });
   const overflow = await page.evaluate(
@@ -916,7 +936,9 @@ async function checkExamination(page) {
   await page.setViewportSize({ width: 1280, height: 800 });
 }
 
-const text = async (locator) => ((await locator.textContent()) ?? '').trim();
+async function text(locator) {
+  return ((await locator.textContent()) ?? '').trim();
+}
 
 /**
  * Text of the single live region once `accept` holds (up to 5 s). The Status_Area
@@ -943,7 +965,10 @@ async function checkCare(page) {
     (await page.getByRole('button', { name: 'APPLY RECOMMENDED TREATMENT' }).count()) === 0,
     'no treatment control before the Autopsy exists',
   );
-  await page.getByRole('button', { name: 'Request Autopsy' }).click();
+  const stepKey = page.getByTestId('step-primary-key');
+  const autopsyKey = await text(stepKey);
+  check(autopsyKey === 'PERFORM AUTOPSY', `step 3 primary key ("${autopsyKey}")`);
+  await stepKey.click();
   await page
     .getByTestId('autopsy-report')
     .waitFor({ timeout: 10_000 })
@@ -999,7 +1024,11 @@ async function checkCare(page) {
   const state = await text(page.getByTestId('patient-treatment-state'));
   check(state.includes('TREATED'), `Treatment_State refreshed in the store ("${state}")`);
 
-  await page.getByRole('button', { name: 'Verify Cure' }).click();
+  const step5 = await text(page.getByTestId('journey-step-text'));
+  check(step5 === 'Step 5 of 7: Treat', `journey reaches step 5 ("${step5}")`);
+  const verifyKey = await text(stepKey);
+  check(verifyKey === 'VERIFY CURE', `step 5 primary key ("${verifyKey}")`);
+  await stepKey.click();
   await page
     .getByTestId('verify-latest')
     .waitFor({ timeout: 10_000 })
@@ -1043,6 +1072,8 @@ async function checkCare(page) {
     `telemetry line shows RECOVERED ("${recovered}")`,
   );
   await checkEkg(page, 'recovered', 'cure verified for the tested payload');
+  const step7 = await text(page.getByTestId('journey-step-text'));
+  check(step7 === 'Step 7 of 7: Recovered', `journey reaches step 7 ("${step7}")`);
   const live = await liveRegionText(page, (t) => t === 'Verify Cure PASS for the tested payload');
   check(live === 'Verify Cure PASS for the tested payload', `live region announces ("${live}")`);
 
@@ -1115,8 +1146,8 @@ async function checkRecovery(page, recovery) {
   await workspace.waitFor({ timeout: 10_000 }).catch(() => undefined);
   check((await workspace.count()) === 1, 'recovery: the workspace of the restored Patient is open');
 
-  await page.getByRole('button', { name: 'Begin Examination' }).click();
-  const limit = page.getByTestId('limit-notice');
+  await page.getByTestId('step-primary-key').click();
+  const limit = page.locator('[data-testid="status-area"] [data-kind="CAPACITY"]');
   await limit.waitFor({ timeout: 10_000 }).catch(() => undefined);
   const limitText = await text(limit);
   check(
@@ -1124,16 +1155,16 @@ async function checkRecovery(page, recovery) {
       limitText.includes('Every examination slot of the facility is in use.'),
     `503 CAPACITY shows the themed capacity notice ("${limitText.slice(0, 80)}")`,
   );
-  const retry = page.getByTestId('limit-retry');
-  check(await retry.isDisabled(), 'the capacity retry is disabled before Retry-After');
   check(
-    await page.getByRole('button', { name: 'Begin Examination' }).isDisabled(),
-    'Begin Examination also waits for Retry-After',
+    (await page.getByTestId('limit-notice').count()) === 0,
+    'the capacity notice is listed once, in the Status_Area',
   );
+  const retry = limit.getByTestId('status-retry');
+  check(await retry.isDisabled(), 'the capacity retry is disabled before Retry-After');
   const enabled = await eventually(
     page,
     () => {
-      const button = document.querySelector('[data-testid="limit-retry"]');
+      const button = document.querySelector('[data-kind="CAPACITY"] [data-testid="status-retry"]');
       return button !== null && !button.hasAttribute('disabled');
     },
     RECOVERY_RETRY_AFTER_S * 1000 + 3000,
@@ -1149,11 +1180,11 @@ async function checkRecovery(page, recovery) {
     pollText.includes('EXAMINATION RUNNING'),
     `a 202 RUNNING view shows the status-check notice ("${pollText.slice(0, 60)}")`,
   );
-  const stopped = page.getByTestId('examination-stopped');
+  const stopped = page.locator('[data-testid="status-area"] [data-kind="EXAMINATION_STATUS"]');
   const interrupted = await eventually(
     page,
     () =>
-      (document.querySelector('[data-testid="examination-stopped"]')?.textContent ?? '').includes(
+      (document.querySelector('[data-kind="EXAMINATION_STATUS"]')?.textContent ?? '').includes(
         'EXAMINATION INTERRUPTED',
       ),
     10_000,
@@ -1173,6 +1204,16 @@ async function checkRecovery(page, recovery) {
     'the interrupted notice shows counts, a plain reason and that results were kept',
   );
   check(!notice.includes('lease_expired'), 'the raw abort reason is not shown');
+  check(
+    (await page.getByTestId('examination-stopped').count()) === 0,
+    'the interrupted notice is listed once, in the Status_Area',
+  );
+  const overviewStopped = await text(page.getByTestId('overview-stopped'));
+  check(
+    overviewStopped.startsWith('EXAMINATION INTERRUPTED'),
+    `the results label line names the interruption ("${overviewStopped}")`,
+  );
+  await page.getByTestId('show-details').click();
   const rows = page.getByTestId('result-row');
   check((await rows.count()) === 4, 'completed results stay visible after the interruption');
   let notExecutedWithoutClass = 0;
@@ -1188,11 +1229,11 @@ async function checkRecovery(page, recovery) {
   await page.waitForTimeout(3500);
   check(recovery.gets.length === getsAtStop, 'no status check after the terminal status');
 
-  await page.getByTestId('new-examination').click();
+  await stopped.getByTestId('status-retry').click();
   const aborted = await eventually(
     page,
     () =>
-      (document.querySelector('[data-testid="examination-stopped"]')?.textContent ?? '').includes(
+      (document.querySelector('[data-kind="EXAMINATION_STATUS"]')?.textContent ?? '').includes(
         'EXAMINATION ABORTED: TIME LIMIT EXCEEDED',
       ),
     10_000,
