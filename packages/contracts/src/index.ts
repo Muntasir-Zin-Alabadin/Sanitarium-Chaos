@@ -18,6 +18,7 @@ export * from './enums';
 export * from './errors';
 export * from './execution-mode';
 export * from './gen-source';
+export * from './journey';
 export * from './json';
 export * from './schemas';
 export * from './session-token';

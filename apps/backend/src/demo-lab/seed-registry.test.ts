@@ -1,4 +1,4 @@
-import { TestCasePayload, TestCategory } from '@sanitarium/contracts';
+import { PRIMARY_UNTREATED_IS_CRASH, TestCasePayload, TestCategory } from '@sanitarium/contracts';
 
 import { SeedDefinition } from './seed-definition.schema';
 import { SEEDS, SeedRegistry, loadSeed } from './seed-registry';
@@ -48,6 +48,13 @@ describe('Demo_Lab seed definitions', () => {
     it('uses the triggering payload as the fallback test of the primary category', () => {
       const primary = seed.primaryVulnerability;
       expect(seed.fallbackPayloads[primary.category]).toEqual(primary.triggerPayload);
+    });
+
+    it('matches PRIMARY_UNTREATED_IS_CRASH (design 4.3.4.2)', () => {
+      const primary = seed.primaryVulnerability;
+      expect(PRIMARY_UNTREATED_IS_CRASH[seed.seedKey]).toBe(
+        primary.untreated.status >= 500 && primary.untreatedPassThrough === undefined,
+      );
     });
 
     it('has fallback payloads that fit a stored TestCase payload', () => {

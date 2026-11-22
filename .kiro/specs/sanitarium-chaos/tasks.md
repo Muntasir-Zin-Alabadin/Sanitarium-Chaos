@@ -227,21 +227,21 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
     - _Requirements: 2.7, 6.1, 21.13, 27.4, 37.6_
     - _Design: 4.3.1, 4.3.3_
 
-  - [ ] 1.20 Render deployment of both services
+  - [~] 1.20 Render deployment of both services
     - Write `render.yaml` (or document dashboard settings) for `sanitarium-web` (Static Site, publish `apps/frontend/out`) and `sanitarium-api`, with CSP and `X-Content-Type-Options` headers (V-8; if unsupported, add the `<meta http-equiv>` CSP fallback).
     - Follow the deployment ordering of design 3.2.5, set env vars, deploy, verify the real URLs and fix `FRONTEND_ORIGIN` if needed.
     - Run the CORS preflight `curl` of design 3.2.5 step 6 (exact origin allowed, wrong origin gets no header) and `curl -I` the site for headers.
     - _Requirements: 21.11, 22.8, 23.3, 23.7, 34.1, 34.2_
     - _Design: 3.2.1, 3.2.2, 3.2.5, 9, gate V-8_
 
-  - [ ] 1.21 Cold start, post-deployment checklist, initial deployment docs
+  - [~] 1.21 Cold start, post-deployment checklist, initial deployment docs
     - Measure cold start (sleep 15+ minutes, load the site, time to READY) and record in `docs/deployment.md`. Compare `pg_database_size` with the Neon console value (V-5). Check whether `healthCheckPath` affects spin-down (V-7).
     - Write the initial `docs/deployment.md`: topology, commands, env tables (design 3.2.3), post-deployment checklist (readiness, cross-origin request, Session creation, journey placeholder), cold-start result.
     - Run the checklist minus the journey on Render.
     - _Requirements: 34.1, 34.2, 34.3, 26.4_
     - _Design: 3.2.6, 12, gates V-2 (baseline), V-5, V-7_
 
-  - [ ] 1.22 Checkpoint - Phase 1 gate
+  - [~] 1.22 Checkpoint - Phase 1 gate
     - Gate: the post-deployment checklist (Req 34.3) minus the journey passes on Render; a cross-origin request works; cold-start behavior observed (V-2 baseline timing).
     - Ensure all tests pass, ask the user if questions arise.
 
@@ -395,7 +395,7 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
     - **Property 37: "BEFORE RESET" is determined by reset epochs**
     - **Validates: Requirements 19.5, 19.6**
 
-  - [ ] 2.32 Kiro custom agents
+  - [~] 2.32 Kiro custom agents
     - Create and commit through Kiro the `security-review` agent (prompt: checklist of design section 9 plus `security.md`; scope: auth, limiter, redactor, CORS, prompts, executors) and the `qa-journey` agent (drafts and updates Playwright steps from the requirements journey and runs them).
     - Run `security-review` once on the current code as a trial and record the findings for `docs/kiro-development.md`.
     - _Requirements: 33.3, 33.4, 33.5_
@@ -407,13 +407,13 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
     - _Requirements: 32.4, 32.5, 32.6, 32.9_
     - _Design: 8.3_
 
-  - [ ] 2.34 Deploy and run the deployed journey (D8 hard rule)
+  - [~] 2.34 Deploy and run the deployed journey (D8 hard rule)
     - Deploy to Render with no Gemini key, run the full journey on the deployed URL for all three Patients, then Reset each. Update the post-deployment checklist in `docs/deployment.md` with the journey result.
     - If the journey does not work end to end by D8, stop other work and fix this first.
     - _Requirements: 34.3, 36.5, 36.6_
     - _Design: 13_
 
-  - [ ] 2.35 Checkpoint - Phase 2 gate
+  - [~] 2.35 Checkpoint - Phase 2 gate
     - Gate: unit and property tests for Properties 1 to 15 pass (Property 28 also passes, written with the Fallback_Generator); Playwright journey passes locally; deployed journey works with no Gemini key.
     - Ensure all tests pass, ask the user if questions arise.
 
@@ -497,23 +497,23 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
     - _Requirements: 32.2, 32.10, 32.11, 38.7, 38.19, 38.23, 38.25_
     - _Design: 8.4_
 
-  - [ ] 3.17 Test-only delay injection and Render long-request and restart drill (V-2)
+  - [~] 3.17 Test-only delay injection and Render long-request and restart drill (V-2)
     - Add a config flag for test-only delay injection that fails environment validation when set in production builds. Use it deployed (flag temporarily enabled on a throwaway deploy) to force an 85 s Examination through the Render proxy and record whether it completes; if the proxy cuts earlier, lower `EXAM_MAX_MS` and `JOB_MAX_MS` and re-verify the invariants.
     - Restart the Render service manually during a running Examination and record that it ends `INTERRUPTED`. Record both results in `docs/deployment.md`.
     - _Requirements: 7.7, 7.10, 7.11, 34.8, 38.7_
     - _Design: 3.12, gate V-2_
 
-  - [ ] 3.18 Load check for concurrent Examinations (V-3)
+  - [~] 3.18 Load check for concurrent Examinations (V-3)
     - Write `scripts/load-check.ts` that runs N parallel Examinations against the deployed API, observe memory and latency, confirm 2 concurrent Examinations are stable and a third is rejected with 503. Adjust limits if needed. Record results.
     - _Requirements: 38.1, 38.2, 38.4_
     - _Design: gate V-3, 11_
 
-  - [ ] 3.19 Security review (run 1)
+  - [~] 3.19 Security review (run 1)
     - Run the `security-review` agent over auth, limiter, leases, CORS, executors and logging. Record findings and resolutions in a short note under `docs/` for `docs/kiro-development.md`, and fix issues found.
     - _Requirements: 33.3, 33.4_
     - _Design: 9_
 
-  - [ ] 3.20 Checkpoint - Phase 3 gate
+  - [~] 3.20 Checkpoint - Phase 3 gate
     - Gate: lease and restart integration tests (Req 32.10, 32.11) pass; load check of slots on Render (V-3) done; Properties 16 to 25, 31 and 32 pass.
     - Ensure all tests pass, ask the user if questions arise.
 
@@ -547,7 +547,7 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
 
   Group 1: clarity layout (5.13 to 5.19). Keep the export gate and the e2e journey green after each task.
 
-  - [ ] 5.13 Contracts `deriveJourneyStep` and `PRIMARY_UNTREATED_IS_CRASH`
+  - [x] 5.13 Contracts `deriveJourneyStep` and `PRIMARY_UNTREATED_IS_CRASH`
     - Add `packages/contracts/src/journey.ts` with the types of design 4.3.4.2 (`JourneyStep`, `JourneyAction`, `JourneyAttempt`, `JourneyInput`, `JourneyView`), the pure `deriveJourneyStep` (rows 7 down to 1, residual row R, `actionDisabled === running`) and `PRIMARY_UNTREATED_IS_CRASH = { AUTH_LOGIN: true, LEDGER_TRANSFER: true, PROFILE_UPDATE: false }`; export both from `packages/contracts/src/index.ts`.
     - `packages/contracts/src/journey.test.ts`: one table test per row (including BASELINE_FAILED giving `CONTINUE_EXAMINATION`, the residual row, step-3 label per seed, NOT_COVERED and no-op reset leaving the step unchanged, `running` changing only `actionDisabled`).
     - Extend `apps/backend/src/demo-lab/seed-registry.test.ts`: for every seed, `PRIMARY_UNTREATED_IS_CRASH[seedKey]` equals `primaryVulnerability.untreated.status >= 500 && primaryVulnerability.untreatedPassThrough === undefined`.
@@ -555,33 +555,33 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
     - _Requirements: 27.21, 27.22, 27.34, 27.35, 27.38_
     - _Design: 4.3.4.2_
 
-  - [ ] 5.14 Write property test for Property 43: The journey step is a function of recorded data and follows the table order
+  - [~] 5.14 Write property test for Property 43: The journey step is a function of recorded data and follows the table order
     - **Property 43: The journey step is a function of recorded data and follows the table order**
     - File `packages/contracts/src/journey.property.test.ts`; generator over `JourneyInput` (any terminal status, findings with and without a primary, attempts with matching and stale treatment snapshots, `running` true or false).
     - **Validates: Requirements 27.21, 27.22, 27.34, 27.35, 27.38**
 
-  - [ ] 5.15 Journey_Step_Bar
+  - [~] 5.15 Journey_Step_Bar
     - Add `apps/frontend/src/lib/journey/journey-input.ts` (builds `JourneyInput` from the store: latest terminal Examination of the current reset epoch, primary autopsy flag, attempts, treatment, EKG reading, `PRIMARY_UNTREATED_IS_CRASH`, `running`) and `apps/frontend/src/components/journey/JourneyStepBar.tsx`: `<nav aria-label="Journey">`, ordered list of seven steps, `aria-current="step"`, visible text "Step N of 7: Label", collapsed text line plus seven markers under 600 px, fixed step 1 on the Admissions ward without calling the function.
     - Unit tests `journey-input.test.ts` and `journey-step-bar.test.tsx` (text per step, Profile/Update reads "Finding recorded", ward shows "Step 1 of 7: Admit").
     - Verify: `pnpm typecheck`, `pnpm lint`, `pnpm test:unit`, `pnpm check:static`, `pnpm format:check`.
     - _Requirements: 27.21, 27.22, 27.36_
     - _Design: 4.3.4.2, 4.3.9.1_
 
-  - [ ] 5.16 StepActionPanel and summary templates
+  - [~] 5.16 StepActionPanel and summary templates
     - Add `apps/frontend/src/lib/journey/summaries.ts` (the summary table of design 4.3.9.2, values from recorded data, singular forms by count, tabular numerals) and `apps/frontend/src/components/journey/StepActionPanel.tsx`: one maroon primary key for `JourneyView.action` with the key labels of 4.3.9.2, `aria-disabled="true"` and still focusable while `running` with "EXAMINATION IN PROGRESS", all other controls as secondary keys (Reset on steps 1 to 6, new Examination on step 7, controls on "BEFORE RESET" items), Reset through the existing `ResetControl` confirm dialog.
     - Unit tests: every summary row renders, no template contains the banned word, "potential" for POTENTIAL_SECURITY_ISSUE, "unhandled server error observed" for UNEXPECTED_CRASH, no "secure"; exactly one primary key per panel.
     - Verify: `pnpm typecheck`, `pnpm lint`, `pnpm test:unit`, `pnpm check:static`, `pnpm format:check`.
     - _Requirements: 27.23, 27.26, 27.34, 27.37, 17.5, 18.8_
     - _Design: 4.3.9.2_
 
-  - [ ] 5.17 Grouped ResultsOverview
+  - [~] 5.17 Grouped ResultsOverview
     - Add `apps/frontend/src/lib/examination/results-overview.ts` (pure grouping: primary finding, other non-VALID_REJECTION findings, VALID_REJECTION count without the Baseline_Test, distinct recorded Execution_Modes) and `apps/frontend/src/components/examination/ResultsOverview.tsx`: collapsed label line (source label with fallback reason, one `labelForExecutionMode` label per distinct mode, "EXAMINATION INTERRUPTED" or "EXAMINATION ABORTED: TIME LIMIT EXCEEDED" with counts, "BASELINE_FAILED" with the secondary "CONTINUE EXAMINATION" key, "{n} NOT EXECUTED", "BEFORE RESET"), the primary full chart or the sentence "The tested payloads did not reproduce the primary weakness.", short cards with "NOT COVERED BY THIS TREATMENT" where Req 17.1 or 18.11 holds, the folded "{n} tests rejected correctly" line (`aria-expanded`), and "Show details" (`aria-expanded`, `aria-controls`) revealing the existing `ExecutionResultsView` and `FindingsList`.
     - Unit tests: grouping table, every required label present in the collapsed or detail view, folded line omitted at zero, keyboard toggle of Show details.
     - Verify: `pnpm typecheck`, `pnpm lint`, `pnpm test:unit`, `pnpm check:static`, `pnpm format:check`.
     - _Requirements: 27.24a, 27.24b, 27.25, 27.26, 7.8, 8.5, 17.1, 18.11, 37.3, 38.18_
     - _Design: 4.3.9.3_
 
-  - [ ] 5.18 Status_Area with the single aria-live region
+  - [~] 5.18 Status_Area with the single aria-live region
     - Add `apps/frontend/src/components/status/StatusArea.tsx` and `apps/frontend/src/lib/status/announcer.ts`: `<section aria-label="Facility status">` under the header, visible list of every active mandatory notice keyed by kind (storage fallback, session expired, capacity, execution quota, request rate, Examination status with counts, polling stopped, already-initial reset), severity text plus icon plus role color, optional secondary retry key, no truncation or scrolling at 360 px; one visually hidden `<div aria-live="polite" aria-atomic="true">` fed by a one-at-a-time announcer queue.
     - Move every existing live region (`EkgMonitor`, `TelemetryStatusLine`, `ExaminationNotices`, capacity and session notices) to the announcer; give MUI `Alert` an explicit neutral role.
     - Unit tests: same-kind notice replaces the old one, announcer order, the rendered app tree holds exactly one `aria-live` element.
@@ -589,7 +589,7 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
     - _Requirements: 27.27, 28.10_
     - _Design: 4.3.3, 4.3.9.4_
 
-  - [ ] 5.19 Wire the clarity layout and keep the journey green
+  - [~] 5.19 Wire the clarity layout and keep the journey green
     - Compose `FacilityApp`, `FacilityShell` and `PatientWorkspace` per design 4.3.3: Status_Area under the header, Journey_Step_Bar plus StepActionPanel at the top of the Room and the ward, ResultsOverview in place of the always-open results table, "OPEN ROOM" key on each Patient card.
     - Update the Playwright journey of 2.33 for the new layout (step text per step, primary key per step, open "Show details" before asserting "DETERMINISTIC FALLBACK" and mode labels) and keep the separate baseline-after-treatment assertion.
     - Verify: `pnpm typecheck`, `pnpm lint`, `pnpm test:unit`, `pnpm check:static`, `pnpm format:check`, `pnpm --filter frontend build:local`, `pnpm --filter frontend gate:export:local`, `pnpm e2e:local`.
@@ -598,44 +598,44 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
 
   Group 2: static mock and handoff note (5.20, 5.21). 5.21 does not block decay work (groups 3 to 5).
 
-  - [ ] 5.20 Static mock of the flatline moment (DARK Room)
+  - [~] 5.20 Static mock of the flatline moment (DARK Room)
     - Add `apps/frontend/scripts/render-flatline-mock.tsx` that uses the existing static-markup fixture helper to render one DARK Room (Ledger/Transfer after a flatline: Journey_Step_Bar at step 3, StepActionPanel, beige casings, CRT with a flat trace and "NO PULSE", toe tag, "FLATLINE RECORDED" stamp, morgue-drawer frame, vignette and smears drawn statically) with the draft DARK values of design 4.3.6, written to `docs/mockups/flatline-dark-room.html`. No new route (static export keeps `/` and `/help/` only), no animation, no sound.
     - Verify: `pnpm typecheck`, `pnpm lint`, `pnpm check:static`, `pnpm format:check`, `pnpm --filter frontend gate:export:local`.
     - _Requirements: 27.2, 27.6, 27.12, 27.18, 27.19, 29.15_
     - _Design: 4.3.6, 4.3.8_
 
-  - [ ] 5.21 Record the flatline mock for later user review
+  - [~] 5.21 Record the flatline mock for later user review
     - Record the mock in docs/handoff.md for later user review; does not block (user asked for no interruption). Note the path `docs/mockups/flatline-dark-room.html` and the draft DARK values it uses. 5.22 and later tasks proceed without waiting; any changes the user requests later are folded into design.md and the affected tasks then.
 
   Group 3: Stage_Color_Sets and decay (5.22 to 5.29).
 
-  - [ ] 5.22 Stage_Color_Sets and rewritten contrast test
+  - [~] 5.22 Stage_Color_Sets and rewritten contrast test
     - Add `apps/frontend/src/theme/stage-color-sets.ts`: `STAGE_COLOR_SETS` for STERILE, STAINED, DIMMING (with `low` values for `room`, `casing`, `paper`) and DARK, the decorative colors, and `DECLARED_PAIRS` as `(stage, level, fg, bg, kind)` entries exactly as in design 4.3.6.
     - Rewrite `apps/frontend/src/theme/theme.contrast.test.ts` (reuse `contrast.ts`): every declared pair in all four stages and both DIMMING levels (4.5 text, 3.0 non-text, strokes and focus), the trace strokes on `crtSheen` and `crtGrid`, componentwise darkening (DIMMING low at or below high; DARK `room`, `casing`, `paper` at or below every other stage and level), and 21-step sampling of every crossfade into DARK with the DARK text colors.
     - Verify: `pnpm typecheck`, `pnpm lint`, `pnpm test:unit`, `pnpm format:check`.
     - _Requirements: 27.1, 27.6, 27.7, 28.1, 28.8, 28.9_
     - _Design: 4.3.6_
 
-  - [ ] 5.23 Stage themes and token migration
+  - [~] 5.23 Stage themes and token migration
     - Add `stageTheme(stage)` (memoized, four MUI themes, focus ring 2 px `#2F5FD0` with 2 px offset) and `stageCssVars(stage)` (`--sc-*` properties) in `apps/frontend/src/theme/theme.ts`; the root layout uses the STERILE theme.
     - Migrate every component off the dark tokens and the `accent` and `grid` tokens in `apps/frontend/src/theme/tokens.ts` (casings, chart paper, inset CRT readouts for EKG, chips and Status_Area, maroon primary keys, beige secondary keys, casing sign plates for ward signs); state role colors only on `crtGlass`. Remove the old tokens once unused.
     - Verify: `pnpm typecheck`, `pnpm lint`, `pnpm test:unit`, `pnpm check:static`, `pnpm format:check`, `pnpm --filter frontend build:local`, `pnpm --filter frontend gate:export:local`, `pnpm e2e:local`.
     - _Requirements: 27.1, 27.2, 27.6, 27.7, 28.1, 28.2_
     - _Design: 4.3.5, 4.3.6_
 
-  - [ ] 5.24 Contracts `deriveDecayStage` and `worstDecayStage`
+  - [~] 5.24 Contracts `deriveDecayStage` and `worstDecayStage`
     - Add `packages/contracts/src/decay.ts` (`DECAY_STAGES`, `deriveDecayStage`, `worstDecayStage`, `DECAY_STAGE_TEXT`, `STAINED_HISTORY_NOTE`) and export it from `index.ts`.
     - `packages/contracts/src/decay.test.ts`: the EKG_State to stage table of 4.3.4.1, both IDLE variants give STERILE, the room and ward texts, `worstDecayStage([])` is STERILE and the result ignores input order for a few fixed lists.
     - Verify: `pnpm typecheck`, `pnpm lint`, `pnpm test:unit`, `pnpm format:check`.
     - _Requirements: 27.8, 27.9, 27.10, 27.11, 27.15, 27.17a, 27.34_
     - _Design: 4.3.4.1_
 
-  - [ ] 5.25 Write property test for Property 42: The Decay_Stage derives only from recorded data and the ward shows the worst Patient stage
+  - [~] 5.25 Write property test for Property 42: The Decay_Stage derives only from recorded data and the ward shows the worst Patient stage
     - **Property 42: The Decay_Stage derives only from recorded data and the ward shows the worst Patient stage**
     - File `packages/contracts/src/decay.property.test.ts`; reuse the recorded-data generators of the Property 33 test.
     - **Validates: Requirements 27.8, 27.9, 27.10, 27.17a, 27.34**
 
-  - [ ] 5.26 DecayScope and stage texts
+  - [~] 5.26 DecayScope and stage texts
     - Add `apps/frontend/src/components/decay/DecayScope.tsx` (sets `data-decay-stage`, `--sc-*` variables and the nested stage theme; `.sc-room`, `.sc-casing`, `.sc-paper` surfaces) and `StageSignPlate.tsx` (h2 sign plate with "ROOM CONDITION: …" or "WARD CONDITION: …", plus "RECORDED HISTORY IS PRESERVED" in STAINED). The Room uses `deriveDecayStage` over the latest terminal Examination, the ward uses `worstDecayStage` of the three Patients, the header and Status_Area follow the view on screen (STERILE on the Awakening_Screen).
     - Announce a stage change of the view on screen once through the announcer of 5.18 ("Ledger room condition: dark"). After an effective reset show STERILE with the history-preserved text; a no-op reset changes nothing.
     - Unit tests `decay-scope.test.tsx`: attribute and text per stage, one announcement per change, no-op reset gives no announcement.
@@ -643,21 +643,21 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
     - _Requirements: 27.8, 27.10, 27.11, 27.15, 27.17a, 27.17b, 28.10, 28.15_
     - _Design: 4.3.3, 4.3.8.1_
 
-  - [ ] 5.27 Decay decorations
+  - [~] 5.27 Decay decorations
     - Add `apps/frontend/src/components/decay/decorations/` (`Stains.tsx`, `Smears.tsx`, `Vignette.tsx`, `VentSlats.tsx`), `ToeTag.tsx` (text "FLATLINE RECORDED" in `tagText` on `tag`, string graphic `aria-hidden`, only while FLATLINE), `Stamp.tsx` (Patient-level "FLATLINE RECORDED" and finding-chart stamps naming only the recorded Failure_Class, none for VALID_REJECTION, at least 14 px bold uppercase, at most 4 degrees) and `MorgueDrawerFrame.tsx` around `AutopsyPanel`. Every graphic is SVG or CSS, `aria-hidden="true"`, `pointer-events: none`, placed only in the reserved decor bands per design 4.3.8.2.
     - Unit tests: decorations per stage table, toe tag and stamp texts exposed, decorations hidden from assistive technology, no stamp for VALID_REJECTION.
     - Verify: `pnpm typecheck`, `pnpm lint`, `pnpm test:unit`, `pnpm check:static`, `pnpm format:check`.
     - _Requirements: 27.15, 27.16, 27.17, 27.18, 27.19, 27.20, 28.9, 28.15_
     - _Design: 4.3.8.2_
 
-  - [ ] 5.28 DIMMING flicker, DARK darkening once per response, reduced motion
+  - [~] 5.28 DIMMING flicker, DARK darkening once per response, reduced motion
     - Add `observeFlatlines` to `apps/frontend/src/state/store.ts` (Newly_Observed_Flatline result ids per response, `pendingDarkening = { patientId, responseSeq }` only for the open Room changing from non-DARK to DARK) and `apps/frontend/src/components/decay/decay-motion.css`: DIMMING keyframes at 0.5 Hz between the declared high and low levels; DARK crossfade of `room`, `casing`, `paper` over 2000 ms linear with DARK text colors applied at once, token consumed once, class removed on `transitionend` or after 2500 ms. Reduced motion: DIMMING stays at the high level, DARK applies at once.
     - Unit tests: one response with several new flatlines darkens once, ward and closed Rooms never get the token, a reload shows DARK at once, reduced motion disables both effects.
     - Verify: `pnpm typecheck`, `pnpm lint`, `pnpm test:unit`, `pnpm check:static`, `pnpm format:check`.
     - _Requirements: 27.12, 27.13, 27.14, 28.3, 28.7_
     - _Design: 4.3.1, 4.3.8.3_
 
-  - [ ] 5.29 Wire decay into the ward and the Room
+  - [~] 5.29 Wire decay into the ward and the Room
     - Wrap the Admissions ward and the Room in `DecayScope`, add the decorations, and extend the Playwright journey with the stage texts ("ROOM CONDITION: DARK" after Execute, "ROOM CONDITION: STAINED" after Recovery, "ROOM CONDITION: STERILE" after Reset) and the ward text.
     - Verify: `pnpm typecheck`, `pnpm lint`, `pnpm test:unit`, `pnpm check:static`, `pnpm format:check`, `pnpm --filter frontend build:local`, `pnpm --filter frontend gate:export:local`, `pnpm e2e:local`.
     - _Requirements: 27.8, 27.10, 27.11, 32.4_
@@ -665,7 +665,7 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
 
   Group 4: bedside EKG (5.30 to 5.33), replacing the 5.4 sweep.
 
-  - [ ] 5.30 Beat strip and rhythm clock
+  - [~] 5.30 Beat strip and rhythm clock
     - Add the additive `anomalous: boolean` field to `EkgPoint` in `packages/contracts/src/ekg.ts` (true when a recorded finding for that result has a class other than VALID_REJECTION; Verify Cure points false) and update the EKG input findings to pick `resultId`.
     - Add `apps/frontend/src/lib/ekg/beat-strip.ts`: `buildBeatStrip` (templates NORMAL, WEAK, FLAT, PAUSE; rhythms NONE, REGULAR_60, IRREGULAR_110 with the multiplier rule and mean 545.45 ms, FLAT; RECOVERED history slot; `rateLabel` tagged "atmosphere") and `beatTimes(strip, loopStart)`.
     - Unit tests `beat-strip.test.ts`: one example per EKG_State, PAUSE after each anomalous point, exact ADVERSE mean, beat times only for NORMAL and WEAK. Keep `ekg.property.test.ts` (Property 33) green.
@@ -673,7 +673,7 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
     - _Requirements: 29.4, 29.12, 29.13, 29.14, 29.15, 29.16, 29.17_
     - _Design: 4.3.4, 4.3.5.1_
 
-  - [ ] 5.31 BedsideEkg pen trace
+  - [~] 5.31 BedsideEkg pen trace
     - Add `apps/frontend/src/components/ekg/BedsideEkg.tsx` and `use-pen-loop.ts`: one SVG in the CRT glass, loop path drawn twice with two clip rectangles and a 6% erase gap ahead of the pen dot, one `requestAnimationFrame` loop writing through refs (paused while `document.hidden`, cancelled on unmount), "NO PULSE" in `flatline` with the optional 0.5 Hz halo glow, history strip "PRIOR FLATLINE (RECORDED)" in RECOVERED, "LEADS NOT CONNECTED" and no trace in IDLE, static path without clips or pen under reduced motion. Container `role="img"` with `ekgAriaLabel(name, reading)`; visible texts outside the `img` element; no live region of its own.
     - Unit tests `bedside-ekg.test.tsx`: texts and aria-label per state, no trace in IDLE, static rendering under reduced motion.
     - Verify: `pnpm typecheck`, `pnpm lint`, `pnpm test:unit`, `pnpm check:static`, `pnpm format:check`.
@@ -685,7 +685,7 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
     - Optional property. File `apps/frontend/src/lib/ekg/beat-strip.property.test.ts`.
     - **Validates: Requirements 29.4, 29.12, 29.13, 29.14, 29.15, 29.16**
 
-  - [ ] 5.33 Replace `EkgMonitor` on cards and in the Room
+  - [~] 5.33 Replace `EkgMonitor` on cards and in the Room
     - Use `BedsideEkg` as the large monitor in the Room and a mini variant on each Patient card (same strip and pen loop, no history strip, no sound); remove the 5.4 sweep and its tests, keep `card-reading.ts` and `waveform.ts` as inputs. Update the Playwright journey assertions for "NO PULSE" and "LEADS NOT CONNECTED".
     - Verify: `pnpm typecheck`, `pnpm lint`, `pnpm test:unit`, `pnpm check:static`, `pnpm format:check`, `pnpm --filter frontend build:local`, `pnpm --filter frontend gate:export:local`, `pnpm e2e:local`.
     - _Requirements: 27.3, 27.5, 28.5, 29.4, 29.11_
@@ -693,21 +693,21 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
 
   Group 5: monitor sound (5.34 to 5.37).
 
-  - [ ] 5.34 Sound engine
+  - [~] 5.34 Sound engine
     - Add `apps/frontend/src/lib/sound/audio-backend.ts` (injected `AudioBackend` port plus a Web Audio adapter, oscillators and gain nodes only, no audio files or `AudioWorklet`), `apps/frontend/src/lib/sound/engine.ts` (`play` discards when disabled or not activated; beat beep 1000 Hz and weak beep 800 Hz, flatline tone 4.0 s, alarm 3 x 150 ms; `MAX_OUTPUT_GAIN = 0.2`, voice gain at most 0.5, no overlapping voices, alarm first and tone 250 ms after it; mute ramps to 0 in 30 ms and stops every source at `t + 0.04 s`) and a recording fake backend under `apps/frontend/src/lib/sound/__fixtures__/`.
     - Unit tests `engine.test.ts` with the fake backend: nothing plays before activation and nothing replays later, gain values only 0 and 0.2, silence by `t + 0.1 s` after mute, alarm then tone order.
     - Verify: `pnpm typecheck`, `pnpm lint`, `pnpm test:unit`, `pnpm check:static`, `pnpm format:check`.
     - _Requirements: 27.28a, 27.28b, 27.28c, 27.29, 27.31, 28.13, 28.14_
     - _Design: 4.3.7_
 
-  - [ ] 5.35 SoundProvider, activation gating and triggers
+  - [~] 5.35 SoundProvider, activation gating and triggers
     - Add `apps/frontend/src/components/sound/SoundProvider.tsx` (one AudioContext on the first qualifying `pointerdown`, `keydown` other than a modifier, or `touchend`; `activated` only when the context is running; listeners re-attached after a failed `resume()` or an interruption) and `apps/frontend/src/lib/sound/beep-scheduler.ts` (50 ms timer, 200 ms look-ahead over `beatTimes` of the open Room's large trace, skipped while hidden, beeps also under reduced motion). Trigger the flatline tone on a change to FLATLINE or on opening a FLATLINE Room, and the alarm once per response with Newly_Observed_Flatlines from `observeFlatlines`; announce "Alarm: flatline recorded for {Patient} patient" through the announcer whether sound is on or off.
     - Unit tests: activation rules, scheduler timing against a fake clock, one alarm and one announcement per response.
     - Verify: `pnpm typecheck`, `pnpm lint`, `pnpm test:unit`, `pnpm check:static`, `pnpm format:check`.
     - _Requirements: 27.28a, 27.28b, 27.28c, 27.31, 28.11, 28.3_
     - _Design: 4.3.7_
 
-  - [ ] 5.36 FacilityHeader with Sound_Toggle and persistence
+  - [~] 5.36 FacilityHeader with Sound_Toggle and persistence
     - Add `apps/frontend/src/components/facility/FacilityHeader.tsx` (`position: sticky; top: 0`, rendered outside `AwakeningGate`, facility name, help link, Sound_Toggle `<button type="button" aria-pressed>` labeled "MONITOR SOUND" with a speaker icon and an `aria-hidden` ON or OFF lamp, secondary key style, stage focus ring) and `apps/frontend/src/lib/sound/sound-pref.ts` (key `sanitarium.sound.v1`, values `"on"` and `"off"`, read and written only in effects, `localStorage` then `sessionStorage` then memory, missing or unknown value gives ON).
     - Unit tests `sound-pref.test.ts` and `facility-header.test.tsx`; extend the Playwright journey to assert the toggle is visible on the Awakening_Screen and its pressed state survives a reload.
     - Verify: `pnpm typecheck`, `pnpm lint`, `pnpm test:unit`, `pnpm check:static`, `pnpm format:check`, `pnpm --filter frontend build:local`, `pnpm --filter frontend gate:export:local`, `pnpm e2e:local`.
@@ -721,178 +721,178 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
 
   Group 6: re-scoped open tasks in the new look (5.8, 5.9, 5.10, 5.5, 5.6, 5.7, 5.11), then the gate 5.12.
 
-  - [ ] 5.8 Watcher (cut line: reduce first)
+  - [~] 5.8 Watcher (cut line: reduce first)
     - Build the SVG Watcher eye in `apps/frontend/src/components/watcher/Watcher.tsx`, decorative and fixed to a viewport corner of the Room, drawn as a casing or CRT element with stage colors from `--sc-*` (never a state role color). The pupil follows `pointermove` clamped to a radius in `requestAnimationFrame`; `role="img"` with an `aria-label` stating the Patient state; static eye under reduced motion. If time is short, ship a static eye (cut line unchanged: never removed).
     - Verify: `pnpm typecheck`, `pnpm lint`, `pnpm test:unit`, `pnpm check:static`, `pnpm format:check`.
     - _Requirements: 27.3, 28.3, 28.5, 36.9_
     - _Design: 4.3.3, 4.3.5, 4.3.10_
 
-  - [ ] 5.9 Forensic whispers (cut line: reduce first)
+  - [~] 5.9 Forensic whispers (cut line: reduce first)
     - Implement whispers in `apps/frontend/src/components/whispers/ForensicWhispers.tsx` as templates over findings (for example `Telemetry lost: "{testName}" returned {status}`), tagged "from findings", ambient text tagged "atmosphere", shown as CRT text (`crtText` and `crtTextMuted` on `crtGlass`) or chart-paper ink in the new look. Extend the Property 33 test to assert every whisper references an existing finding or is tagged decorative. If time is short, reduce to a simple findings summary line (cut line unchanged: never removed).
     - Verify: `pnpm typecheck`, `pnpm lint`, `pnpm test:unit`, `pnpm check:static`, `pnpm format:check`.
     - _Requirements: 27.3, 29.5, 36.9_
     - _Design: 4.3.4, 4.3.10_
 
-  - [ ] 5.10 Elaborate animation (cut line: reduce first, dropped first)
+  - [~] 5.10 Elaborate animation (cut line: reduce first, dropped first)
     - Re-scoped for A-15: the sweep and the crimson pulse are gone (pen trace in 5.31, flicker and darkening in 5.28). This task adds only the optional extras: Framer Motion (`LazyMotion` with `domAnimation`) transitions for step changes and panel reveals, the "NO PULSE" halo glow at 0.5 Hz, and the textured versions of stains, smears, vignette, morgue-drawer frame and toe-tag graphics. Every effect at most 1 Hz and static under reduced motion. Under the cut line of design 4.3.10 these may drop to flat CSS shapes or no animation; the toe tag and stamp texts stay.
     - Verify: `pnpm typecheck`, `pnpm lint`, `pnpm test:unit`, `pnpm check:static`, `pnpm format:check`, `pnpm --filter frontend build:local`, `pnpm --filter frontend gate:export:local`.
     - _Requirements: 27.5, 28.6, 28.7, 36.9_
     - _Design: 4.3.5, 4.3.8.3, 4.3.10_
 
-  - [ ] 5.5 Responsive layout, keyboard and focus
+  - [~] 5.5 Responsive layout, keyboard and focus
     - Re-scoped for A-15: apply across the new layout (header, Status_Area, Journey_Step_Bar, StepActionPanel, ResultsOverview, BedsideEkg, decay scopes). Responsive from 360 px to 1920 px with `minmax(0,1fr)` grids, stacked result cards and the collapsed step bar under 600 px, Status_Area never truncated at 360 px. Focus ring 2 px stage `focus` color `#2F5FD0` with 2 px offset on casing, paper and CRT glass (replacing the `#00F5A0` ring), focus-trapped dialogs, keyboard operation of every control including Show details, the folded VALID_REJECTION line and the Sound_Toggle, the disabled primary key still focusable, nothing flashing above 1 Hz, no control in the `crtSheen` band.
     - Verify: `pnpm typecheck`, `pnpm lint`, `pnpm test:unit`, `pnpm check:static`, `pnpm format:check`, `pnpm --filter frontend build:local`, `pnpm --filter frontend gate:export:local`, `pnpm e2e:local`.
     - _Requirements: 27.4, 27.25, 27.27, 28.4, 28.6, 28.7_
     - _Design: 4.3.5, 4.3.9_
 
-  - [ ] 5.6 Awakening polish
+  - [~] 5.6 Awakening polish
     - Finish the Awakening screen visuals in the STERILE look (casing, CRT readout for the rotating messages, themed capacity notice through the Status_Area, reduced-motion variant) without changing the gate logic. The sticky FacilityHeader with the Sound_Toggle of 5.36 is visible here, and no sound plays before an activation input.
     - Verify: `pnpm typecheck`, `pnpm lint`, `pnpm test:unit`, `pnpm check:static`, `pnpm format:check`, `pnpm --filter frontend build:local`, `pnpm --filter frontend gate:export:local`, `pnpm e2e:local`.
     - _Requirements: 21.2, 21.3, 27.30, 27.31, 28.3_
     - _Design: 3.10, 4.3.3, 4.3.7_
 
-  - [ ] 5.7 Help page final text
+  - [~] 5.7 Help page final text
     - Finalize `/help/`: Execution_Mode limitation text for DIRECT_SERVICE_INVOCATION (Req 37.6), "controlled in-process simulation" wording, data handling notice, the statement that a passing Verify Cure covers only the tested payload, a short note that display rhythms and room conditions are derived from recorded results (rhythm numerals are atmosphere, not measured vitals), and how to turn monitor sound off.
     - Phase 4 dependency: the Gemini data-handling notice (Req 16.6) is added to `/help/` by 4.11. Build the deterministic fallback wording first (no Gemini key configured); the AI wording is checked when Phase 4 lands (4.11).
     - Verify: `pnpm typecheck`, `pnpm lint`, `pnpm check:static`, `pnpm format:check`, `pnpm --filter frontend build:local`, `pnpm --filter frontend gate:export:local`.
     - _Requirements: 12.11, 16.6, 18.8, 27.30, 29.17, 37.6_
     - _Design: 3.1, 3.5.1, 4.3.5.1, 4.3.7_
 
-  - [ ] 5.11 Accessibility scans in Playwright
+  - [~] 5.11 Accessibility scans in Playwright
     - Add `@axe-core/playwright` scans with `color-contrast` enabled for the idle (STERILE), flatline (DARK) and recovered (STAINED) states, plus an ADVERSE (DIMMING) state with the flicker held at its low level by a test-only CSS override, and for whichever cut-line surfaces were kept. Add keyboard-only journey assertions (step keys, Show details, Sound_Toggle), an assertion that the page holds exactly one `aria-live` region, and the 360 px and 1920 px viewport checks.
     - Phase 4 dependency: the AI labels of 4.11 ("AI GENERATED", "AI NOTE (UNTRUSTED)") do not exist yet when this runs. Scan the deterministic fallback path first ("DETERMINISTIC FALLBACK" labels, no Gemini key); the AI-labeled surfaces are scanned when Phase 4 lands.
     - Verify: `pnpm --filter frontend build:local`, `pnpm --filter frontend gate:export:local`, `pnpm e2e:local`.
     - _Requirements: 28.1, 28.2, 28.4, 28.8, 28.9, 28.10, 27.4, 32.4_
     - _Design: 4.3.6, 4.3.9.4_
 
-  - [ ] 5.12 Checkpoint - Phase 5 gate
+  - [~] 5.12 Checkpoint - Phase 5 gate
     - Gate: axe scans clean in all four stages (DIMMING at the low flicker level); the rewritten contrast test passes (all declared pairs, componentwise darkening, 21-step transition); Properties 33 to 38 pass; Properties 42 and 43 pass; the example tests that cover the not-adopted Properties 44 and 45 pass.
     - A-15 checks: export gate and local e2e journey green; exactly one `aria-live` region; `pnpm check:static` passes (banned word, no `dangerouslySetInnerHTML`); no sound before activation and mute within 100 ms covered by the 5.34 tests; never-cut items of design 4.3.10 present; any cut-line reduction recorded in `docs/kiro-evidence/`.
     - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 4. Phase 4: Gemini integration (D11 to D12)
-  - [ ] 4.1 Gemini verification script (gate V-4, first task of the phase)
+  - [~] 4.1 Gemini verification script (gate V-4, first task of the phase)
     - Read the real quota page in Google AI Studio for the key, and the SDK README. Write `scripts/verify-gemini.ts` (3 calls) that checks `@google/genai` package usage, structured output config name (`responseSchema` or `responseJsonSchema`), `maxOutputTokens`, `thinkingConfig`, abort support, timeout and the `generateContent` "Legacy" label status.
     - Set `GEMINI_MAX_PER_MINUTE` and `GEMINI_MAX_PER_DAY` below the verified numbers and record date, source and results in `docs/deployment.md`. If abort is unsupported, plan `Promise.race` with a timer.
     - _Requirements: 9.1, 9.9, 38.1_
     - _Design: 3.7.1, gate V-4_
 
-  - [ ] 4.2 Redactor
+  - [~] 4.2 Redactor
     - Implement the pure idempotent non-mutating `Redactor` (key pattern, email, phone, bearer, JWT-like, `AIza...`, `sk-...`, long hex/base64, `user:pass@`) with branded `Sanitized<T>` types. Apply it to stored stack traces, logs and exports.
     - _Requirements: 16.1, 16.2, 16.8, 15.7_
     - _Design: 4.2_
 
-  - [ ] 4.3 Write property test for Property 26: The Redactor removes secret patterns and leaves the original untouched
+  - [~] 4.3 Write property test for Property 26: The Redactor removes secret patterns and leaves the original untouched
     - **Property 26: The Redactor removes secret patterns and leaves the original untouched**
     - **Validates: Requirements 10.9, 15.1, 16.1, 16.7**
 
-  - [ ] 4.4 Prompt builder
+  - [~] 4.4 Prompt builder
     - Build prompts only from `Sanitized<T>` inputs: fixed system instruction (untrusted-data rule, JSON only, no URLs/methods/headers), `<untrusted_data>` wrapper, 24 KB limit with the `…[TRUNCATED: n bytes omitted]` marker and `_truncated` flag. No tool or function calling configured.
     - _Requirements: 8.1, 10.7, 10.9, 16.2, 16.3, 16.4_
     - _Design: 3.7.2_
 
-  - [ ] 4.5 Write property test for Property 27: Prompts contain only sanitized data and stay within the size limit
+  - [~] 4.5 Write property test for Property 27: Prompts contain only sanitized data and stay within the size limit
     - **Property 27: Prompts contain only sanitized data and stay within the size limit**
     - **Validates: Requirements 8.1, 10.7, 16.4**
 
-  - [ ] 4.6 GeminiGateway
+  - [~] 4.6 GeminiGateway
     - Implement the `GeminiGateway` port and SDK adapter (the only module importing the SDK): model `gemini-2.5-flash`, `responseSchema` with `payloadJson` string, `GEMINI_TIMEOUT_MS` 12 s, 0 retries, `GEMINI_MAX_OUTPUT_TOKENS`, outcome union (`TIMEOUT`, `INVALID_OUTPUT`, `RATE_LIMIT`, `NOT_CONFIGURED`, `TIME_BUDGET`, `PROVIDER_ERROR`). Absent key returns `NOT_CONFIGURED`. Add a scriptable fake gateway for tests.
     - _Requirements: 9.1, 9.3, 9.4, 9.5, 9.6, 9.9_
     - _Design: 3.7.1_
 
-  - [ ] 4.7 Wire Gemini into the TestGenerator
+  - [~] 4.7 Wire Gemini into the TestGenerator
     - Apply the time budget rule (`remaining() >= GEMINI_TIMEOUT_MS + EXEC_RESERVE_MS`, else `TIME_BUDGET`), call `GeminiBudget.tryConsume()` before each call (`RATE_LIMIT` on zero rows), run `acceptAiTests`, fall back with the reason category on any failure, record discards, set `genSource` (`AI_GENERATED`, `DETERMINISTIC_FALLBACK` or `MIXED`) on the Examination.
     - _Requirements: 8.1, 8.11, 9.4, 9.5, 9.6, 9.8, 9.10, 10.1, 10.5, 10.6, 38.5_
     - _Design: 3.7.3, 3.7.4_
 
-  - [ ] 4.8 Write property test for Property 29: Any model output yields valid test cases or the fallback, and cannot redirect execution
+  - [~] 4.8 Write property test for Property 29: Any model output yields valid test cases or the fallback, and cannot redirect execution
     - **Property 29: Any model output yields valid test cases or the fallback, and cannot redirect execution**
     - **Validates: Requirements 9.4, 10.1, 10.2, 10.3, 10.4**
 
-  - [ ] 4.9 Autopsy via Gemini
+  - [~] 4.9 Autopsy via Gemini
     - Add the Gemini path to `AutopsyService` with its own deadline `AUTOPSY_MAX_MS` (15 s), no Examination or job lease, Sanitized_Copy evidence, strict `AutopsyReport` Zod validation and 16 KB limit, `TIME_BUDGET` skip when the remaining deadline is below the Gemini timeout, deterministic fallback with the reason on any failure, stored report returned on repeat requests without a Gemini call.
     - _Requirements: 15.1, 15.2, 15.5, 15.10, 15.11, 15.12, 9.8_
     - _Design: 3.7.7_
 
-  - [ ] 4.10 Write property test for Property 30: A short remaining budget skips Gemini
+  - [~] 4.10 Write property test for Property 30: A short remaining budget skips Gemini
     - **Property 30: A short remaining budget skips Gemini**
     - **Validates: Requirements 9.10, 15.10**
 
-  - [ ] 4.11 Frontend AI labels and data notice
+  - [~] 4.11 Frontend AI labels and data notice
     - Show generation source per TestCase and for the Examination, fallback reason category (no internals), the discard log, "AI NOTE (UNTRUSTED)" label for `aiNote`, Autopsy source label, and the data-handling notice (Gemini data terms, Req 16.6) on `/help/`.
     - _Requirements: 8.5, 8.11, 9.8, 15.5, 16.6_
     - _Design: 4.3.3_
 
-  - [ ] 4.12 Gemini integration tests with a double
+  - [~] 4.12 Gemini integration tests with a double
     - Jest and Supertest tests using the fake gateway: timeout, 429, malformed JSON, extra keys, extra items, valid output, no key, time budget skip, daily and per-minute exhaustion for both Examination and Autopsy. Confirm the Playwright journey still passes with no key.
     - _Requirements: 9.4, 9.5, 9.6, 9.10, 32.2, 32.6, 38.5_
     - _Design: 8.4_
 
-  - [ ] 4.13 Deploy with Gemini enabled and smoke test
+  - [~] 4.13 Deploy with Gemini enabled and smoke test
     - Set `GEMINI_API_KEY` and verified limits on Render only (never in the repo), run the deployed journey once with Gemini and once with the key unset, confirm the fallback path and the source labels.
     - _Requirements: 9.9, 23.1, 34.3_
     - _Design: 3.2.3_
 
-  - [ ] 4.14 Security review (run 2)
+  - [~] 4.14 Security review (run 2)
     - Run the `security-review` agent over the Gemini gateway, prompt builder, Redactor, acceptance schemas and logs. Record findings and fixes for `docs/kiro-development.md`.
     - _Requirements: 33.3, 33.4, 10.7, 16.1_
     - _Design: 9_
 
-  - [ ] 4.15 Checkpoint - Phase 4 gate
+  - [~] 4.15 Checkpoint - Phase 4 gate
     - Gate: V-4 verified first; Properties 26 to 30 pass; fallback still works with no key.
     - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 6. Phase 6: Docs, Kiro evidence, demo video, submission (D13 to D16)
-  - [ ] 6.1 README
+  - [~] 6.1 README
     - Document install, local run (Docker Postgres, env), build and start commands, environment variables, Prisma migration steps, test commands, the simulation limitation (Req 37.6), the data-handling notice, and links to `docs/`.
     - _Requirements: 1.4, 12.11, 16.6, 37.6_
 
-  - [ ] 6.2 LICENSE and `.env.example` verification
+  - [~] 6.2 LICENSE and `.env.example` verification
     - Confirm the MIT `LICENSE` (assumption; ask the user if another open-source license is wanted) and add a script and CI check that every environment variable read by the Frontend and Backend appears in `.env.example` with placeholder values only.
     - _Requirements: 1.1, 1.2, 1.5, 23.1_
 
-  - [ ] 6.3 Complete `docs/deployment.md`
+  - [~] 6.3 Complete `docs/deployment.md`
     - Complete: topology, build and start commands, env tables, Prisma migration steps and D-7 outcome, Neon connectivity, CORS, health endpoints, cold-start measurements, V-2 and V-3 results, post-deployment checklist (Req 34.3), behavior after a Render restart (Req 38.7), the limits persistence table of Req 38.19, worst-case exposure after restart (Req 38.23), Gemini limits with source and date, free-tier constraints with the statement that limits can change.
     - _Requirements: 34.1, 34.2, 34.3, 34.7, 34.8, 38.19, 38.23, 26.3, 26.4_
 
-  - [ ] 6.4 Export and recovery rehearsal
+  - [~] 6.4 Export and recovery rehearsal
     - Run a real `pg_dump --format=custom` of the deployed Neon database using the unpooled URL, create a fresh Neon branch or project, run `prisma migrate deploy` and `pg_restore --data-only`, confirm the app works against it. Write the minimal export and recovery procedure and the rehearsal result (date) in `docs/deployment.md`, including the statement that Session data is ephemeral and recovery without a restore yields an empty but working system.
     - Note: the dev machine cannot reach Neon port 5432 (blocked by the VPN), so `pg_dump`, `prisma migrate deploy` and `pg_restore` cannot run from it as-is. Use a path that works (for example the Neon console's tools, a run from CI or Render, or a local run with the VPN off), decided when the task runs.
     - _Requirements: 34.6, 26.5_
     - _Design: 12_
 
-  - [ ] 6.5 Operations log and monitoring thresholds
+  - [~] 6.5 Operations log and monitoring thresholds
     - Create `docs/operations-log.md` with the weekly check procedure until 2027-01-29 (cold-start load, one full journey and Reset, Neon CU-hours and storage, Render hours and notices, Gemini quota, `migrationHead`), the thresholds of design section 12 (Neon CU-hours above 70% or storage above 600 MB triggers lowering `MAX_ACTIVE_SESSIONS` and manual cleanup), and the first dated entries.
     - _Requirements: 34.4, 34.5_
     - _Design: 12_
 
-  - [ ] 6.6 Steering update and `docs/kiro-development.md`
+  - [~] 6.6 Steering update and `docs/kiro-development.md`
     - Re-review the five steering docs against the final implementation and update them. Write `docs/kiro-development.md` from real usage only: spec workflow, steering (with a concrete influence example each), the three hooks, the two custom agents and the two recorded security review runs. State no MCP or Power use. Record the statement that the project is 100% newly created during the October 30 to December 4, 2026 period. Check that every claimed capability has a committed configuration file.
     - _Requirements: 33.1, 33.2, 33.3, 33.4, 33.5, 33.6, 33.7_
 
-  - [ ] 6.7 Devpost project description
+  - [~] 6.7 Devpost project description
     - Write the description (stored in `docs/devpost-description.md`) covering the five judging criteria (Potential Impact, Technological Implementation, Design, Innovation/Idea, Presentation), the explanation of Kiro usage, and the sentence that Demo_Lab results are a controlled in-process simulation.
     - Req 35.6 (A-15): present testing of user-provided APIs only as roadmap (P1, behind a flag that defaults to off), never as a shipped feature; apply the same wording in the demo script (6.8).
     - _Requirements: 35.1, 35.3, 35.4, 35.6_
 
-  - [ ] 6.8 Demo video script outline
+  - [~] 6.8 Demo video script outline
     - Write `docs/demo-script.md`: timed outline for a video under 3 minutes (target about 2:30) covering Admission, Baseline, tests, Execute, Flatline, Autopsy, Apply Treatment, Verify Cure, Recovery, the execution-mode label, one line on Kiro usage. Plan to warm the Backend before recording and to keep a retake buffer.
     - _Requirements: 35.2, 35.1, 21.1_
 
-  - [ ] 6.9 Final deployed smoke test and post-deployment checklist
+  - [~] 6.9 Final deployed smoke test and post-deployment checklist
     - Run the full Req 34.3 checklist on the final deployment (warm and from a cold state), run the journey on all three Patients, Reset each, run gitleaks on the full history, confirm CI is green on the final commit.
     - _Requirements: 34.3, 1.5, 36.5_
 
-  - [ ] 6.10 Record and upload the demo video
+  - [~] 6.10 Record and upload the demo video
     - Record the video following 6.8, confirm its length is under 3 minutes (check the uploaded duration), upload it publicly to YouTube, and put the link in the README and the description. Do this no later than D15 so D16 can absorb a retake.
     - _Requirements: 35.1, 35.2_
 
-  - [ ] 6.11 Final submission checklist
+  - [~] 6.11 Final submission checklist
     - Verify and tick: the public GitHub repository is accessible while logged out; the open-source license is visible; `.kiro/` is committed (`git ls-files .kiro` shows specs, steering, hooks and agents); public application URL works; YouTube video is public and under 3 minutes; project description and Kiro usage explanation are ready; re-confirm the deadline (2026-12-04 2:00 PM PT) and the new-project eligibility rules from the official Kiroween 2026 Devpost page (Req 35.5); submit on 2026-12-03 if possible, otherwise the morning of 2026-12-04 with nothing else scheduled.
     - Do not start any Phase 7 task before this item is done.
     - _Requirements: 33.6, 35.1, 35.5, 36.3_
 
-  - [ ] 6.12 Checkpoint - Phase 6 gate
+  - [~] 6.12 Checkpoint - Phase 6 gate
     - Gate: the checklist of Req 33 to 35 is complete and D-10 re-confirmed.
     - Ensure all tests pass, ask the user if questions arise.
 
