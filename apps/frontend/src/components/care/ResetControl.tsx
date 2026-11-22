@@ -18,10 +18,19 @@ export function ResetControl({
   patientLabel,
   op,
   onConfirm,
+  keyRole,
+  inactive = false,
 }: {
   patientLabel: string;
   op: TreatmentOpEntry;
   onConfirm(): void;
+  /**
+   * Key role in a StepActionPanel (design 4.3.9.2): the maroon primary key on step 7,
+   * a secondary key otherwise. Omitted: the standalone Reset button.
+   */
+  keyRole?: 'primary' | 'secondary';
+  /** `aria-disabled` and still focusable (an Examination is running, Req 27.34). */
+  inactive?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const pending = op.pending === 'reset';
@@ -29,16 +38,21 @@ export function ResetControl({
     setOpen(false);
     onConfirm();
   };
+  const idleLabel = keyRole === 'primary' ? 'RESET PATIENT' : 'Reset Patient';
   return (
     <Box>
       <Button
-        variant="outlined"
-        color="warning"
-        onClick={() => setOpen(true)}
+        variant={keyRole === 'primary' ? 'contained' : 'outlined'}
+        color={keyRole === undefined ? 'warning' : 'primary'}
+        onClick={() => {
+          if (!inactive) setOpen(true);
+        }}
         disabled={op.pending !== null}
+        aria-disabled={inactive ? 'true' : undefined}
+        data-key={keyRole}
         data-testid="reset-button"
       >
-        {pending ? 'Resetting patient' : 'Reset Patient'}
+        {pending ? 'Resetting patient' : idleLabel}
       </Button>
       <Dialog
         open={open}

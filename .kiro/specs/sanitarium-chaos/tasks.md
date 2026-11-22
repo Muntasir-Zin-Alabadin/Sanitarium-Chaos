@@ -567,7 +567,7 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
     - _Requirements: 27.21, 27.22, 27.36_
     - _Design: 4.3.4.2, 4.3.9.1_
 
-  - [~] 5.16 StepActionPanel and summary templates
+  - [x] 5.16 StepActionPanel and summary templates
     - Add `apps/frontend/src/lib/journey/summaries.ts` (the summary table of design 4.3.9.2, values from recorded data, singular forms by count, tabular numerals) and `apps/frontend/src/components/journey/StepActionPanel.tsx`: one maroon primary key for `JourneyView.action` with the key labels of 4.3.9.2, `aria-disabled="true"` and still focusable while `running` with "EXAMINATION IN PROGRESS", all other controls as secondary keys (Reset on steps 1 to 6, new Examination on step 7, controls on "BEFORE RESET" items), Reset through the existing `ResetControl` confirm dialog.
     - Unit tests: every summary row renders, no template contains the banned word, "potential" for POTENTIAL_SECURITY_ISSUE, "unhandled server error observed" for UNEXPECTED_CRASH, no "secure"; exactly one primary key per panel.
     - Verify: `pnpm typecheck`, `pnpm lint`, `pnpm test:unit`, `pnpm check:static`, `pnpm format:check`.

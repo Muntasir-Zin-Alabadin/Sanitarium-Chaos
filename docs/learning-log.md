@@ -301,3 +301,7 @@ Concepts learned while building Sanitarium Chaos. Newest at the bottom. Add an e
 ## 2026-11-22: task 5.14 (Property 43)
 
 **A coverage check catches a weak generator.** Property 43 compares `deriveJourneyStep` with a row-by-row copy of the 4.3.4.2 table and records which row each run hit. One run never reached row 4 (an Autopsy recorded, treatment not yet applied), because random data rarely combined all four conditions. No step was wrong, but the test would have passed without checking that row. An extra "early" input family (untreated, current Examination with a primary finding) now reaches it every run.
+
+## 2026-11-28: tasks 5.15 and 5.16
+
+**One step function, many views.** The Journey_Step_Bar, the action key and the summary sentence all read the same `deriveJourneyStep` result, built from recorded data only by `buildJourneyInput`. While a new Examination runs, the Room keeps the previous terminal Examination, so the step stays put and only the key becomes `aria-disabled` (still focusable, so keyboard users can reach it and read "EXAMINATION IN PROGRESS").
