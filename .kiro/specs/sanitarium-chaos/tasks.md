@@ -598,7 +598,7 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
 
   Group 2: static mock and handoff note (5.20, 5.21). 5.21 does not block decay work (groups 3 to 5).
 
-  - [~] 5.20 Static mock of the flatline moment (DARK Room)
+  - [x] 5.20 Static mock of the flatline moment (DARK Room)
     - Add `apps/frontend/scripts/render-flatline-mock.tsx` that uses the existing static-markup fixture helper to render one DARK Room (Ledger/Transfer after a flatline: Journey_Step_Bar at step 3, StepActionPanel, beige casings, CRT with a flat trace and "NO PULSE", toe tag, "FLATLINE RECORDED" stamp, morgue-drawer frame, vignette and smears drawn statically) with the draft DARK values of design 4.3.6, written to `docs/mockups/flatline-dark-room.html`. No new route (static export keeps `/` and `/help/` only), no animation, no sound.
     - Verify: `pnpm typecheck`, `pnpm lint`, `pnpm check:static`, `pnpm format:check`, `pnpm --filter frontend gate:export:local`.
     - _Requirements: 27.2, 27.6, 27.12, 27.18, 27.19, 29.15_

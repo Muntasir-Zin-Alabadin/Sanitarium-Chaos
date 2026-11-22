@@ -12,6 +12,7 @@
     "test": "jest --passWithNoTests",
     "test:unit": "jest --passWithNoTests",
     "gate:export": "node gate/check-export.mjs",
+    "mock:flatline": "jest --config scripts/mock.jest.config.cjs",
     "build:local": "node scripts/with-local-env.mjs build",
     "gate:export:local": "node scripts/with-local-env.mjs gate"
   },

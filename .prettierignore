@@ -9,5 +9,7 @@ apps/backend/src/generated
 *.tsbuildinfo
 # Static check self-test samples; their exact content is part of the test
 scripts/checks/__fixtures__
+# Generated static mock (task 5.20, pnpm --filter frontend mock:flatline)
+docs/mockups/*.html
 # Spec and steering files are maintained by hand
 .kiro

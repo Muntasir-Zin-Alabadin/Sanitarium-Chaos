@@ -317,3 +317,7 @@ Concepts learned while building Sanitarium Chaos. Newest at the bottom. Add an e
 ## 2026-11-28: task 5.19
 
 **One owner per control and per notice.** The Room now opens with the step bar and one maroon key for the next step. The care panels lost their own Apply and Verify keys, so a button never appears twice. Limit, stopped-polling and interrupted notices are listed only in the Status_Area under the sticky header, which also holds the "Start a new Examination" retry. While a new Examination runs, the Room keeps showing the last finished one: a small state hook remembers it during render, so no effect is needed. The step, EKG and results stay put until the new answer arrives.
+
+## 2026-11-28: tasks 5.20 and 5.21
+
+**A mock built from the shipped components.** The flatline mock is one HTML file rendered with `renderToStaticMarkup` from the existing Journey_Step_Bar and StepActionPanel plus static drawings in the draft DARK colors. Jest runs the script (`pnpm --filter frontend mock:flatline`) only because it already compiles TSX and the `@/` paths; no route is added, so the static export still has only `/` and `/help/`. The decorations sit in reserved bands (room layer, 12 px vent strip, paper margin) with `aria-hidden`, so they can never cover text.
