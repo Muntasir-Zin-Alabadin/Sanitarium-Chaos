@@ -25,6 +25,7 @@ import {
 import { PatientStamp } from '@/components/decay/Stamp';
 import { ChartPaper } from '@/components/surfaces/Surfaces';
 import { BedsideEkg } from '@/components/ekg/BedsideEkg';
+import { useRoomSound } from '@/components/sound/SoundProvider';
 import { TreatmentControls } from '@/components/care/TreatmentControls';
 import { VerifyCurePanel } from '@/components/care/VerifyCurePanel';
 import { ExaminationPanel } from '@/components/examination/ExaminationPanel';
@@ -129,6 +130,9 @@ export function PatientWorkspace({ patient }: { patient: PatientView }) {
     () => telemetryReading(patient.treatment, terminalView, verifications),
     [patient.treatment, terminalView, verifications],
   );
+  // One rhythm clock for the large pen trace and its beeps (design 4.3.7).
+  const [loopStart] = useState(() => performance.now());
+  useRoomSound(reading, loopStart);
   const journey = deriveJourneyStep(
     buildJourneyInput({ patient, terminalView, careByFinding, running }),
   );
@@ -238,7 +242,12 @@ export function PatientWorkspace({ patient }: { patient: PatientView }) {
           </Typography>
         </ChartPaper>
         <Box sx={{ pt: 1 }}>
-          <BedsideEkg reading={reading} patientLabel={patient.label} variant="large" />
+          <BedsideEkg
+            reading={reading}
+            patientLabel={patient.label}
+            variant="large"
+            loopStart={loopStart}
+          />
         </Box>
         <TelemetryStatusLine
           treatment={patient.treatment}

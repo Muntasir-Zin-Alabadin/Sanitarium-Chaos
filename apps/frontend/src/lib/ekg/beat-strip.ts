@@ -130,13 +130,24 @@ export function buildBeatStrip(reading: Pick<EkgReading, 'state' | 'waveform'>):
  * `loopStart` (ms). The pen and the beep scheduler both read it (Req 28.11).
  */
 export function beatTimes(beatStrip: BeatStrip, loopStart: number): number[] {
-  const times: number[] = [];
+  return beatMarks(beatStrip, loopStart).map((m) => m.time);
+}
+
+export interface BeatMark {
+  /** R-peak time, ms on the same clock as `loopStart`. */
+  readonly time: number;
+  readonly template: 'NORMAL' | 'WEAK';
+}
+
+/** `beatTimes` with the template of each beat, for the beep scheduler (design 4.3.7). */
+export function beatMarks(beatStrip: BeatStrip, loopStart: number): BeatMark[] {
+  const marks: BeatMark[] = [];
   let offset = loopStart;
   for (const s of beatStrip.slots) {
     if (s.template === 'NORMAL' || s.template === 'WEAK') {
-      times.push(offset + s.rPeakAt * s.durationMs);
+      marks.push({ time: offset + s.rPeakAt * s.durationMs, template: s.template });
     }
     offset += s.durationMs;
   }
-  return times;
+  return marks;
 }

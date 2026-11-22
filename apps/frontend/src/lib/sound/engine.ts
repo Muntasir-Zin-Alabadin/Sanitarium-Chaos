@@ -96,6 +96,8 @@ export interface SoundEngine {
   deactivate(): void;
   /** Schedules the sound, or discards it and returns false. Never queues. */
   play(event: SoundEvent): boolean;
+  /** Audio clock in seconds while activated, else null (for the beep scheduler). */
+  currentTime(): number | null;
 }
 
 export function createSoundEngine(options: { enabled?: boolean } = {}): SoundEngine {
@@ -205,6 +207,10 @@ export function createSoundEngine(options: { enabled?: boolean } = {}): SoundEng
     deactivate() {
       activated = false;
       if (backend !== null) stopAll(backend.currentTime());
+    },
+
+    currentTime() {
+      return activated && backend !== null ? backend.currentTime() : null;
     },
 
     play(event) {

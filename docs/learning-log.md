@@ -365,3 +365,7 @@ Concepts learned while building Sanitarium Chaos. Newest at the bottom. Add an e
 ## 2026-11-30: task 5.34
 
 **Put the audio clock behind a port.** The sound engine talks only to an `AudioBackend` port (clock, running state, oscillator, gain), so the tests use a recording fake and check the schedule itself: nothing is created before activation or while sound is off, the master gain is only ever set to 0 or 0.2, and after a mute every source stops by `t + 0.04 s` on the audio clock. Voices never overlap: beeps that would land inside the alarm or the flatline tone are dropped or cut, and when one response asks for both, the alarm plays first and the tone starts 250 ms after it. A stop time earlier than a source's start means the source never sounds, which is how a mute also cancels sounds scheduled for later.
+
+## 2026-11-30: task 5.35
+
+**Browsers decide when audio may start.** An `AudioContext` created before a user gesture stays `suspended`, and not every key counts as a gesture, so the SoundProvider calls `resume()` inside the first qualifying `pointerdown`, `keydown` or `touchend` and treats sound as activated only once the context reports `running`; otherwise its listeners stay attached for the next input. Beeps come from a 50 ms timer that looks 200 ms ahead on the same rhythm clock as the pen trace and books each beat on the audio clock. The alarm is driven by the store's per-response flatline counter, so it sounds at most once per response and its announcement is made whether sound is on or off.

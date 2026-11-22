@@ -700,7 +700,7 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
     - _Requirements: 27.28a, 27.28b, 27.28c, 27.29, 27.31, 28.13, 28.14_
     - _Design: 4.3.7_
 
-  - [~] 5.35 SoundProvider, activation gating and triggers
+  - [x] 5.35 SoundProvider, activation gating and triggers
     - Add `apps/frontend/src/components/sound/SoundProvider.tsx` (one AudioContext on the first qualifying `pointerdown`, `keydown` other than a modifier, or `touchend`; `activated` only when the context is running; listeners re-attached after a failed `resume()` or an interruption) and `apps/frontend/src/lib/sound/beep-scheduler.ts` (50 ms timer, 200 ms look-ahead over `beatTimes` of the open Room's large trace, skipped while hidden, beeps also under reduced motion). Trigger the flatline tone on a change to FLATLINE or on opening a FLATLINE Room, and the alarm once per response with Newly_Observed_Flatlines from `observeFlatlines`; announce "Alarm: flatline recorded for {Patient} patient" through the announcer whether sound is on or off.
     - Unit tests: activation rules, scheduler timing against a fake clock, one alarm and one announcement per response.
     - Verify: `pnpm typecheck`, `pnpm lint`, `pnpm test:unit`, `pnpm check:static`, `pnpm format:check`.

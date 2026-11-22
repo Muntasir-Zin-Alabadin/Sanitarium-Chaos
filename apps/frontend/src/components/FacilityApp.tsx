@@ -8,6 +8,7 @@ import Typography from '@mui/material/Typography';
 import { FACILITY_NAME } from '@sanitarium/contracts';
 import { AwakeningGate } from '@/components/awakening/AwakeningGate';
 import { SessionBootstrap } from '@/components/session/SessionBootstrap';
+import { SoundProvider } from '@/components/sound/SoundProvider';
 import { StatusArea } from '@/components/status/StatusArea';
 import { useAppStore } from '@/state/store';
 import { stageCssVars, stageTheme } from '@/theme/theme';
@@ -54,7 +55,7 @@ export function FacilityApp() {
   // Awakening_Screen (design 4.3.3).
   const stage = active ? viewStage : 'STERILE';
   return (
-    <>
+    <SoundProvider>
       <ThemeProvider theme={stageTheme(stage)}>
         <Box
           data-decay-stage={stage}
@@ -70,6 +71,6 @@ export function FacilityApp() {
           <SessionBootstrap />
         </AwakeningGate>
       </Box>
-    </>
+    </SoundProvider>
   );
 }

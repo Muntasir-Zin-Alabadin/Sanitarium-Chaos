@@ -121,6 +121,8 @@ export interface FlatlinesSlice {
   pendingDarkening: PendingDarkening | null;
   /** Response sequence number of the last response with a Newly_Observed_Flatline. */
   pendingAlarm: number | null;
+  /** Patient of that response (the alarm announcement names it). */
+  alarmPatientId: string | null;
   /** Counts observed responses. */
   responseSeq: number;
 }
@@ -217,6 +219,7 @@ export function createAppStore() {
       seenResultIds: new Set<string>(),
       pendingDarkening: null,
       pendingAlarm: null,
+      alarmPatientId: null,
       responseSeq: 0,
     },
     announcement: null,
@@ -357,6 +360,7 @@ export function createAppStore() {
           seenResultIds: fresh.length === 0 ? s.flatlines.seenResultIds : seenResultIds,
           pendingDarkening: token ?? s.flatlines.pendingDarkening,
           pendingAlarm: fresh.length === 0 ? s.flatlines.pendingAlarm : responseSeq,
+          alarmPatientId: fresh.length === 0 ? s.flatlines.alarmPatientId : patientId,
           responseSeq,
         },
       });
