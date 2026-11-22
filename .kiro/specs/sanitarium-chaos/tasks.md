@@ -777,7 +777,7 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
     - _Requirements: 9.1, 9.9, 38.1_
     - _Design: 3.7.1, gate V-4_
 
-  - [~] 4.2 Redactor
+  - [x] 4.2 Redactor
     - Implement the pure idempotent non-mutating `Redactor` (key pattern, email, phone, bearer, JWT-like, `AIza...`, `sk-...`, long hex/base64, `user:pass@`) with branded `Sanitized<T>` types. Apply it to stored stack traces, logs and exports.
     - _Requirements: 16.1, 16.2, 16.8, 15.7_
     - _Design: 4.2_

@@ -133,4 +133,20 @@ describe('createRootLogger', () => {
     }
     expect(output).toContain('connect failed');
   });
+
+  it('passes every line through the Redactor text rules and keeps it valid JSON', () => {
+    const { config } = configWithSecrets();
+    const lines: string[] = [];
+    const logger = createRootLogger(config, { write: (line: string) => void lines.push(line) });
+    const email = ['syn.user', 'example.test'].join('@');
+    const bearer = ['Bearer', randomSecret()].join(' ');
+
+    logger.warn({ detail: `from ${email}` }, `header ${bearer}`);
+
+    expect(lines).toHaveLength(1);
+    const line = lines[0] ?? '';
+    expect(line).not.toContain(email);
+    expect(line).not.toContain(bearer);
+    expect(() => JSON.parse(line) as unknown).not.toThrow();
+  });
 });

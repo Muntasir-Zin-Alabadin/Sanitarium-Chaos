@@ -15,6 +15,7 @@ import type {
 import { truncateUtf8 } from '../execution/truncate';
 import { withDbRetry } from '../prisma/db-retry';
 import { PrismaService } from '../prisma/prisma.service';
+import { redactor } from '../redaction/redactor';
 import { SeedRegistry } from './seed-registry';
 import { simulate } from './sim-engine';
 
@@ -61,10 +62,13 @@ export class DemoLabExecutor implements Executor {
     const latencyMs = Math.max(0, performance.now() - started);
 
     const body = truncateUtf8(JSON.stringify(outcome.body), DEFAULT_LIMITS.responseBodyMaxBytes);
+    // Req 16.1: a stored stack trace is a Sanitized_Copy. Redact first, then truncate, so
+    // a cut can never leave a secret fragment that the Redactor would have matched whole.
     const stackTrace =
       outcome.stackTrace === null
         ? null
-        : truncateUtf8(outcome.stackTrace, DEFAULT_LIMITS.stackTraceMaxBytes).text;
+        : truncateUtf8(redactor.sanitizeText(outcome.stackTrace), DEFAULT_LIMITS.stackTraceMaxBytes)
+            .text;
 
     return {
       kind: request.kind,

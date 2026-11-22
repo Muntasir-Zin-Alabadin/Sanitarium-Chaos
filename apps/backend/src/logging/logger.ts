@@ -1,10 +1,11 @@
 // Redacting structured logger (design 10; Req 23.5, 2.8; security steering "Secrets").
 //
 // - Fixed redaction paths for x-session-token, authorization and cookie headers.
-// - Any key matching LOG_REDACT_KEY_PATTERN has its value replaced (design 4.2 Redactor
-//   key pattern; task 4.2 builds the full Redactor).
+// - Any key matching LOG_REDACT_KEY_PATTERN (the Redactor key pattern) has its value replaced.
 // - Exact-string scrubbing of the DATABASE_URL* and GEMINI_API_KEY values, and of any
 //   43-character base64url run (the Session_Token shape), on every written line.
+// - Every written line then passes through the Redactor text rules (design 4.2, Req 16.1,
+//   16.8), so emails, phone numbers, bearer tokens and keys in messages or errors are removed.
 // - The HTTP serializers log only id, method, route template, status and a session
 //   reference (first 8 hex characters of the token hash). Never headers or bodies.
 import type { IncomingMessage, ServerResponse } from 'node:http';
@@ -14,13 +15,13 @@ import { type HttpLogger, pinoHttp } from 'pino-http';
 import type { AppConfig } from '../config/app-config';
 import { SECRET_ENV_KEYS } from '../config/env.schema';
 import { generateRequestId } from '../http/request-id';
+import { REDACT_KEY_PATTERN, REDACTED, redactor } from '../redaction/redactor';
 import { hashSessionToken, sessionHashReference } from '../session/session-token-hash';
 
-export const REDACTED = '[REDACTED]';
+export { REDACTED };
 
 /** Keys whose values never reach a log line (design 4.2 Redactor key pattern). */
-export const LOG_REDACT_KEY_PATTERN =
-  /pass(word)?|secret|token|api[-_]?key|authorization|cookie|credential/i;
+export const LOG_REDACT_KEY_PATTERN = REDACT_KEY_PATTERN;
 
 /** Fixed pino redaction paths (design 10). */
 export const LOG_REDACT_PATHS = [
@@ -93,7 +94,7 @@ export function createRootLogger(config: AppConfig, destination?: DestinationStr
     level: config.LOG_LEVEL,
     redact: { paths: LOG_REDACT_PATHS, censor: REDACTED },
     formatters: { log: (object) => redactKeys(object) as Record<string, unknown> },
-    hooks: { streamWrite: (line) => scrubLine(line, secrets) },
+    hooks: { streamWrite: (line) => redactor.sanitizeText(scrubLine(line, secrets)) },
     serializers: { err: pino.stdSerializers.err },
   };
   return destination === undefined ? pino(options) : pino(options, destination);
