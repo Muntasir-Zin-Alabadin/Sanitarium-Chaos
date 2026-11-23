@@ -870,7 +870,7 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
     - Re-review the five steering docs against the final implementation and update them. Write `docs/kiro-development.md` from real usage only: spec workflow, steering (with a concrete influence example each), the three hooks, the two custom agents and the two recorded security review runs. State no MCP or Power use. Record the statement that the project is 100% newly created during the October 30 to December 4, 2026 period. Check that every claimed capability has a committed configuration file.
     - _Requirements: 33.1, 33.2, 33.3, 33.4, 33.5, 33.6, 33.7_
 
-  - [~] 6.7 Devpost project description
+  - [x] 6.7 Devpost project description (draft; app URL, video link and Gemini status TBD)
     - Write the description (stored in `docs/devpost-description.md`) covering the five judging criteria (Potential Impact, Technological Implementation, Design, Innovation/Idea, Presentation), the explanation of Kiro usage, and the sentence that Demo_Lab results are a controlled in-process simulation.
     - Req 35.6 (A-15): present testing of user-provided APIs only as roadmap (P1, behind a flag that defaults to off), never as a shipped feature; apply the same wording in the demo script (6.8).
     - _Requirements: 35.1, 35.3, 35.4, 35.6_
