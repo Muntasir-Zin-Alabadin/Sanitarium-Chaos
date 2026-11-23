@@ -875,7 +875,7 @@ Rescheduled 2026-11-22 for A-15 (user-agreed order of work): Phase 5 grows by ta
     - Req 35.6 (A-15): present testing of user-provided APIs only as roadmap (P1, behind a flag that defaults to off), never as a shipped feature; apply the same wording in the demo script (6.8).
     - _Requirements: 35.1, 35.3, 35.4, 35.6_
 
-  - [~] 6.8 Demo video script outline
+  - [x] 6.8 Demo video script outline (draft; app URL, video link and Gemini status TBD)
     - Write `docs/demo-script.md`: timed outline for a video under 3 minutes (target about 2:30) covering Admission, Baseline, tests, Execute, Flatline, Autopsy, Apply Treatment, Verify Cure, Recovery, the execution-mode label, one line on Kiro usage. Plan to warm the Backend before recording and to keep a retake buffer.
     - _Requirements: 35.2, 35.1, 21.1_
 
