@@ -9,18 +9,14 @@ import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
 import { FACILITY_NAME, labelForExecutionMode, type PatientView } from '@sanitarium/contracts';
 import { DecayScope } from '@/components/decay/DecayScope';
-import {
-  CasingDecor,
-  PaperMarginDecor,
-  casingDecorSx,
-  paperDecorSx,
-} from '@/components/decay/decorations/SurfaceDecor';
+import { CasingDecor, casingDecorSx } from '@/components/decay/decorations/SurfaceDecor';
 import { PatientStamp } from '@/components/decay/Stamp';
 import { ToeTag } from '@/components/decay/ToeTag';
 import { BedsideEkg } from '@/components/ekg/BedsideEkg';
 import { JourneyStepBar } from '@/components/journey/JourneyStepBar';
 import { PatientWorkspace } from '@/components/patient/PatientWorkspace';
 import { ChartPaper } from '@/components/surfaces/Surfaces';
+import { CONTENT_MAX_PX, CONTENT_PAD_PX } from '@/components/watcher/Watcher';
 import { signPlateSx } from '@/theme/sign-plate';
 import { getAppApiClient } from '@/lib/api/app-client';
 import { primaryFinding } from '@/lib/care/view-model';
@@ -33,6 +29,9 @@ import { appStore, useAppStore } from '@/state/store';
 
 // Every P0 Demo_Lab result is recorded with this mode; the legend uses the label map only.
 const DEMO_LAB_MODE_LABEL = labelForExecutionMode('DIRECT_SERVICE_INVOCATION');
+
+/** Rows of a Patient card: header band, title, route, mini EKG, treatment chip, key. */
+const CARD_ROWS = 6;
 
 function PatientCard({
   patient,
@@ -72,21 +71,25 @@ function PatientCard({
       data-patient-id={patient.id}
       sx={{
         p: 2,
-        ...paperDecorSx,
+        position: 'relative',
         display: 'grid',
-        gap: 1,
-        alignContent: 'start',
+        // The card's rows follow the ward grid's rows (subgrid), so the header band, title,
+        // route, EKG, chip and key line up across the three cards and the cards are equal.
+        gridRow: `span ${CARD_ROWS}`,
+        gridTemplateRows: 'subgrid',
+        rowGap: 1,
         minWidth: 0,
       }}
     >
-      <PaperMarginDecor />
-      {/* Chart header band: toe tag and stamp only while the recorded state is FLATLINE. */}
-      {reading?.state === 'FLATLINE' ? (
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
-          <ToeTag ekgState={reading.state} />
-          <PatientStamp ekgState={reading.state} />
-        </Box>
-      ) : null}
+      {/* Toe tag: hangs off the card's right edge into the gutter, out of the flow. */}
+      <ToeTag ekgState={reading?.state ?? null} />
+      {/* Chart header band: same fixed height on every card, the stamp only while FLATLINE. */}
+      <Box
+        data-testid="card-header-band"
+        sx={{ height: 32, display: 'flex', alignItems: 'center' }}
+      >
+        <PatientStamp ekgState={reading?.state ?? null} />
+      </Box>
       <Typography variant="h6" component="h3">
         {patient.label}
       </Typography>
@@ -147,7 +150,13 @@ export function FacilityShell() {
     <Box
       component="div"
       data-testid="facility-shell"
-      sx={{ maxWidth: 1200, mx: 'auto', p: { xs: 2, sm: 3 }, display: 'grid', gap: 2 }}
+      sx={{
+        maxWidth: CONTENT_MAX_PX,
+        mx: 'auto',
+        p: { xs: 2, sm: `${CONTENT_PAD_PX}px` },
+        display: 'grid',
+        gap: 2,
+      }}
     >
       <Paper sx={{ p: 2, display: 'grid', gap: 0.5, gridTemplateColumns: 'minmax(0, 1fr)' }}>
         <Typography variant="h4" component="h1" sx={signPlateSx}>
@@ -192,10 +201,12 @@ export function FacilityShell() {
           {/* One Journey landmark per page: the open Room shows its own step bar. */}
           {selected === undefined ? <JourneyStepBar placement="ward" /> : null}
           <Box
+            data-testid="admissions-cards"
             sx={{
               display: 'grid',
               gap: 2,
               gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(3, minmax(0, 1fr))' },
+              gridAutoRows: 'auto',
             }}
           >
             {patients.ids.map((id) => {

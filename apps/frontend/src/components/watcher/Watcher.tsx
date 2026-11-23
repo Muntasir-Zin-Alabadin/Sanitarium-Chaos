@@ -1,7 +1,9 @@
 'use client';
 
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
 import Box from '@mui/material/Box';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import { ekgAriaLabel, type EkgReading } from '@sanitarium/contracts';
 import { patientShortName } from '@/lib/ekg/waveform';
 import { usePrefersReducedMotion } from '@/lib/use-prefers-reduced-motion';
@@ -11,12 +13,23 @@ import { WATCHER_SHAPE, pupilOffset, watcherMood } from '@/lib/watcher/watcher-m
 // casing, drawn only with the stage colors of the `--sc-*` variables (never a state role
 // color). Its mood is decorative and comes from the EKG_State and the Autopsy panel only.
 // The pupil follows the pointer in `requestAnimationFrame`; under reduced motion the eye
-// is static. It lives in the Room's reserved right rail (sticky to the viewport's bottom
-// corner from 900 px), so it never covers text or a control.
+// is static. It takes no space in the content column: fixed in the empty right gutter on
+// wide screens, small in the sticky header otherwise, so it never covers text or a control.
 
 export const WATCHER_SIZE_PX = 72;
-/** Width of the Room's reserved Watcher rail from the `md` breakpoint. */
-export const WATCHER_RAIL_PX = WATCHER_SIZE_PX + 16;
+/** Size of the Watcher in the sticky header on narrower screens. */
+export const WATCHER_HEADER_SIZE_PX = 32;
+/** Max width and side padding of the facility content column (FacilityShell). */
+export const CONTENT_MAX_PX = 1200;
+export const CONTENT_PAD_PX = 24;
+/**
+ * Narrowest viewport whose right gutter (outside the column plus its padding) holds the
+ * 72 px eye with 8 px on each side, with room for a 17 px classic scrollbar:
+ * (1360 - 17 - 1200) / 2 + 24 = 95.5 px >= 72 + 16.
+ */
+export const WATCHER_GUTTER_MIN_PX = 1360;
+/** Id of the header slot that holds the Watcher below `WATCHER_GUTTER_MIN_PX`. */
+export const WATCHER_HEADER_SLOT_ID = 'sc-header-watcher';
 export const WATCHER_NOT_LOADED = 'telemetry not loaded';
 
 const VIEW = 80;
@@ -34,6 +47,8 @@ export interface WatcherViewProps {
   /** The Autopsy panel is open on screen: the eye closes. */
   autopsyOpen: boolean;
   reducedMotion: boolean;
+  /** Rendered size in px; 72 by default. */
+  size?: number;
 }
 
 /** Text alternative: "Watcher: Ledger patient: flatline recorded, no pulse". */
@@ -50,6 +65,7 @@ export function WatcherView({
   patientLabel,
   autopsyOpen,
   reducedMotion,
+  size = WATCHER_SIZE_PX,
 }: WatcherViewProps) {
   const mood = watcherMood(reading?.state ?? null, autopsyOpen);
   const shape = WATCHER_SHAPE[mood];
@@ -94,13 +110,13 @@ export function WatcherView({
       data-testid="watcher"
       data-watcher-mood={mood}
       data-motion={tracking ? 'tracking' : 'static'}
-      sx={{ width: WATCHER_SIZE_PX, height: WATCHER_SIZE_PX, flex: 'none' }}
+      sx={{ width: size, height: size, flex: 'none' }}
     >
       <svg
         ref={svgRef}
         viewBox={`0 0 ${VIEW} ${VIEW}`}
-        width={WATCHER_SIZE_PX}
-        height={WATCHER_SIZE_PX}
+        width={size}
+        height={size}
         focusable="false"
         style={{ display: 'block', pointerEvents: 'none' }}
       >
@@ -169,27 +185,46 @@ export function WatcherView({
   );
 }
 
+const noSubscribe = () => () => undefined;
+const headerSlot = (): HTMLElement | null => document.getElementById(WATCHER_HEADER_SLOT_ID);
+const noSlot = (): HTMLElement | null => null;
+
 /**
- * The Room's Watcher rail (design 4.3.3: "fixed to a viewport corner"). From the `md`
- * breakpoint the rail is a reserved right column and the eye sticks to the viewport's
- * bottom corner while the Room scrolls; below it the eye sits in its own row.
+ * Where the Watcher sits (design 4.3.3: "fixed to a viewport corner"). It never takes
+ * space in the content column. From `WATCHER_GUTTER_MIN_PX` it is fixed to the bottom of
+ * the empty right gutter, centered in it; below that it sits small in the sticky header
+ * next to the Sound_Toggle (portal into `WATCHER_HEADER_SLOT_ID`).
  */
-export function Watcher(props: Omit<WatcherViewProps, 'reducedMotion'>) {
+export function Watcher(props: Omit<WatcherViewProps, 'reducedMotion' | 'size'>) {
   const reducedMotion = usePrefersReducedMotion();
-  return (
-    <Box
-      data-watcher-rail=""
-      data-testid="watcher-rail"
-      sx={{
-        display: 'flex',
-        justifyContent: 'flex-end',
-        alignItems: { xs: 'flex-start', md: 'flex-end' },
-        minWidth: 0,
-      }}
-    >
-      <Box sx={{ position: { xs: 'static', md: 'sticky' }, bottom: 16 }}>
-        <WatcherView {...props} reducedMotion={reducedMotion} />
+  const wide = useMediaQuery(`(min-width: ${WATCHER_GUTTER_MIN_PX}px)`, { noSsr: true });
+  // The header (and its slot) mounts before the gate opens, so the slot exists here.
+  const slot = useSyncExternalStore(noSubscribe, headerSlot, noSlot);
+  if (wide) {
+    return (
+      // `display: contents`: no box in the Room grid; the eye is fixed in the gutter.
+      <Box data-watcher-anchor="" sx={{ display: 'contents' }}>
+        <Box
+          data-testid="watcher-dock"
+          data-watcher-placement="gutter"
+          sx={{
+            position: 'fixed',
+            zIndex: 2,
+            bottom: 16,
+            // Centered in the right gutter: (gutter - eye) / 2 from the viewport edge.
+            right: `calc((100% - ${CONTENT_MAX_PX}px) / 4 + ${CONTENT_PAD_PX / 2 - WATCHER_SIZE_PX / 2}px)`,
+          }}
+        >
+          <WatcherView {...props} reducedMotion={reducedMotion} />
+        </Box>
       </Box>
-    </Box>
+    );
+  }
+  if (slot === null) return null;
+  return createPortal(
+    <Box data-testid="watcher-dock" data-watcher-placement="header" sx={{ flex: 'none' }}>
+      <WatcherView {...props} size={WATCHER_HEADER_SIZE_PX} reducedMotion={reducedMotion} />
+    </Box>,
+    slot,
   );
 }

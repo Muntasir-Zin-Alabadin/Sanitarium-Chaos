@@ -4,10 +4,16 @@ import { decorProps, decorStyle } from './decorations/decor';
 
 export const TOE_TAG_TEXT = 'FLATLINE RECORDED';
 
+/** Thickness of the hanging tag; it fits the 16 px gutter right of a Patient card. */
+export const TOE_TAG_WIDTH_PX = 14;
+
 /**
  * Manila toe tag on a Patient card (design 4.3.8.2, Req 27.19), shown only while the
- * Patient's EKG_State is FLATLINE. The text "FLATLINE RECORDED" (`tagText` on `tag`) stays
- * exposed; the string hole and the string are hidden graphics.
+ * Patient's EKG_State is FLATLINE. A small vertical tag that hangs off the card's right
+ * edge into the gutter (absolutely positioned, out of the content flow), so it covers no
+ * text or control and does not repeat the chart stamp in the content area. The parent card
+ * must be `position: relative`. The text "FLATLINE RECORDED" (`tagText` on `tag`) stays
+ * exposed; the string hole is a hidden graphic.
  */
 export function ToeTag({ ekgState }: { ekgState: EkgState | null }) {
   if (ekgState !== 'FLATLINE') return null;
@@ -16,50 +22,42 @@ export function ToeTag({ ekgState }: { ekgState: EkgState | null }) {
       component="span"
       data-testid="toe-tag"
       sx={{
-        position: 'relative',
-        display: 'inline-flex',
+        position: 'absolute',
+        top: 24,
+        // Outside the card's 1 px border, inside the 16 px gutter.
+        left: 'calc(100% + 1px)',
+        width: TOE_TAG_WIDTH_PX,
+        boxSizing: 'border-box',
+        display: 'flex',
+        flexDirection: 'column',
         alignItems: 'center',
-        maxWidth: '100%',
+        gap: '3px',
+        pt: '4px',
+        pb: '6px',
         bgcolor: 'var(--sc-tag)',
         color: 'var(--sc-tag-text)',
-        pl: '26px',
-        pr: 1.25,
-        py: 0.5,
-        clipPath: 'polygon(12px 0, 100% 0, 100% 100%, 12px 100%, 0 50%)',
+        borderRadius: '0 3px 3px 0',
         fontWeight: 700,
-        fontSize: 14,
-        letterSpacing: '0.06em',
+        fontSize: 10,
+        lineHeight: `${TOE_TAG_WIDTH_PX}px`,
+        letterSpacing: '0.08em',
         textTransform: 'uppercase',
-        overflowWrap: 'anywhere',
+        whiteSpace: 'nowrap',
       }}
     >
       <svg
         {...decorProps}
         data-decor="toe-tag-string"
-        width="22"
-        height="14"
-        viewBox="0 0 22 14"
-        style={{ ...decorStyle, position: 'absolute', left: 2, top: '50%', marginTop: -7 }}
+        width="7"
+        height="7"
+        viewBox="0 0 8 8"
+        style={{ ...decorStyle, display: 'block', flex: 'none' }}
       >
-        {/* Textured (task 5.10): a reinforcement ring around the string hole. */}
-        <circle
-          cx="12"
-          cy="7"
-          r="5"
-          fill="none"
-          stroke="var(--sc-casing-text-muted)"
-          strokeWidth="1"
-          opacity="0.6"
-        />
-        <circle cx="12" cy="7" r="3" fill="var(--sc-casing-text-muted)" />
-        <path
-          d="M 12 7 q -6 -6 -12 -2"
-          stroke="var(--sc-casing-text-muted)"
-          strokeWidth="1"
-          fill="none"
-        />
+        <circle cx="4" cy="4" r="2.5" fill="var(--sc-casing-text-muted)" />
       </svg>
-      {TOE_TAG_TEXT}
+      <Box component="span" sx={{ writingMode: 'vertical-rl' }}>
+        {TOE_TAG_TEXT}
+      </Box>
     </Box>
   );
 }

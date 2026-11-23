@@ -1349,7 +1349,7 @@ RootLayout (server component: html, AppRouterCacheProvider, ThemeProvider for ST
           └ PatientRoom (DecayScope with deriveDecayStage of the open Patient, room stage text)
               ├ JourneyStepBar + StepActionPanel (current step text, one primary maroon key, one-sentence summary, 4.3.9)
               ├ PatientHeader (treatment state, Reset as secondary key with confirm dialog, BEFORE RESET marker)
-              ├ BedsideEkg (large CRT: pen trace, history strip, NO PULSE, LEADS NOT CONNECTED, 4.3.5) + Watcher (decorative, fixed to viewport corner)
+              ├ BedsideEkg (large CRT: pen trace, history strip, NO PULSE, LEADS NOT CONNECTED, 4.3.5) + Watcher (decorative, out of the content flow: fixed in the right gutter from 1360 px, small in the sticky header below)
               ├ ExaminationPanel (stage list, GenerationSource badge, fallback reason, EXAMINATION IN PROGRESS)
               ├ ResultsOverview (collapsed labels, primary full chart, short cards, folded VALID_REJECTION line, 4.3.9.3)
               │   └ "Show details" → ExecutionResultsView (full table, every column and label) + FindingsList
@@ -1541,7 +1541,7 @@ The ADVERSE rate counts slots, so the slot rate is exactly 110 per minute (insid
 
 Amendment A-15 replaced the 2026-11-21 dark palette (`bg #07080A`, `panel #0D1015`, `healthy #00F5A0`, `adverse #FFB020`, `flatline #FF1E42`, `text`, `textMuted`, `border`, `onHealthy`) and the `accent` and `grid` tokens with the four Stage_Color_Sets below.
 
-**Visual translation of the 1980s beige computer reference (Req 27.2, 27.6).** Panels are aged off-white or beige plastic **casings** with a vent-slat strip along one edge, grime in the corners, and a small red badge (decorative). EKGs, telemetry readouts, class chips and the Status_Area are **inset CRT screens**: a dark bezel, dark glass, a faint sheen across the top band, and phosphor-colored trace and text. Each primary action is a **maroon key** with an off-white label, drawn as a raised key cap. Patient charts, AutopsyReports and Verify Cure comparisons are **off-white chart paper** with dark ink. Monospace tabular numerals (`font-variant-numeric: tabular-nums`) are kept for latency, status codes, counts and display rhythms. The clipboard-chart Patient card, the wristband ID tag (text, Patient name plus short id) and ward-sign headings as h1 to h3 are kept. Ward signs are now casing-colored sign plates with `casingText` lettering instead of `accent` teal.
+**Visual translation of the 1980s beige computer reference (Req 27.2, 27.6).** Panels are aged off-white or beige plastic **casings** with a vent-slat strip along one edge, and grime in the corners. EKGs, telemetry readouts, class chips and the Status_Area are **inset CRT screens**: a dark bezel, dark glass, a faint sheen across the top band, and phosphor-colored trace and text. Each primary action is a **maroon key** with an off-white label, drawn as a raised key cap. Patient charts, AutopsyReports and Verify Cure comparisons are **off-white chart paper** with dark ink. Monospace tabular numerals (`font-variant-numeric: tabular-nums`) are kept for latency, status codes, counts and display rhythms. The clipboard-chart Patient card, the wristband ID tag (text, Patient name plus short id) and ward-sign headings as h1 to h3 are kept. Ward signs are now casing-colored sign plates with `casingText` lettering instead of `accent` teal.
 
 **Surface rules that make one focus color work in every stage.**
 
@@ -1652,21 +1652,21 @@ Verification approach: (1) `theme.contrast.test.ts` iterates `DECLARED_PAIRS` fo
 
 Each decoration is stylized SVG or a CSS gradient, never a photograph (Req 27.18), with `aria-hidden="true"` and `pointer-events: none` (Req 27.20, 28.15). Placement is structural, so a decoration cannot cover information:
 
-- Room-surface decorations (vignette, wall smears) live on the room layer behind the opaque casings.
-- Casing decorations (vent slats, grime, bezel smears) live in a reserved decor band, a vent strip of 12 px along one edge plus the corners, where no text or control is placed.
-- Paper decorations (stains) live in the 24 px punched left margin and the header band corners of the chart, where no text is placed.
+- Room-surface decorations live on the room layer: the vignette on the room surface behind the opaque casings, and the wall stains and smears in an absolutely positioned layer in the side gutters left and right of the content column (from the `md` breakpoint). They take no layout space, so the content column stays centered with equal gutters.
+- Casing decorations (vent slats, grime, bezel smears) live in a reserved decor band, a vent strip of 12 px along one edge, where no text or control is placed.
+- Chart paper carries no decoration graphics; its header band holds only the stamps. Every Patient card reserves a fixed-height header band for the Patient stamp (empty without a stamp), so titles and mini EKGs align across the three cards.
 - Content boxes inside casings and paper have opaque backgrounds, so no decoration renders under text. The contrast rules of 4.3.6 therefore cover every text at every effect level (Req 28.9).
 
 | Stage | Lighting | Decorations |
 | ----- | -------- | ----------- |
-| STERILE | full | vent slats, red badge; nothing else |
-| STAINED | full (Req 27.15) | yellowed `paper`, tea-colored `stain` rings in paper margins and casing corners, plus the visible note "RECORDED HISTORY IS PRESERVED" |
+| STERILE | full | vent slats; nothing else |
+| STAINED | full (Req 27.15) | yellowed `paper`, tea-colored `stain` rings on the room wall in the side gutters, plus the visible note "RECORDED HISTORY IS PRESERVED" |
 | DIMMING | lowered (DIMMING set) with flicker | stains, vignette 0.45 |
 | DARK | room black, casings at the DARK floor | stains, `smear` streaks on the room wall and casing bezels, vignette 0.70, toe tag on the Patient card, "FLATLINE RECORDED" stamp on the Patient chart |
 
 Horror items (Req 27.18, 27.19):
 
-- **Toe tag.** A manila tag on the Patient card, shown only while that Patient's EKG_State is FLATLINE. Its text is "FLATLINE RECORDED" in `tagText` on `tag`. The string hole and the string are `aria-hidden` graphics; the tag text stays exposed. The wristband ID tag keeps its place and its text.
+- **Toe tag.** A small manila tag hanging off the Patient card's right edge into the gutter (absolutely positioned, out of the content flow, never over text or a control), shown only while that Patient's EKG_State is FLATLINE. Its text is "FLATLINE RECORDED" in `tagText` on `tag`. The string hole and the string are `aria-hidden` graphics; the tag text stays exposed. The wristband ID tag keeps its place and its text.
 - **Patient-level stamp.** "FLATLINE RECORDED" on the Patient chart header band, only while the EKG_State is FLATLINE.
 - **Finding-chart stamps.** A stamp names only the recorded Failure_Class of that finding: "UNHANDLED SERVER ERROR OBSERVED" (UNEXPECTED_CRASH), "POTENTIAL SECURITY ISSUE" (POTENTIAL_SECURITY_ISSUE), "IMPROPER VALIDATION", "SUSPICIOUS ACCEPTANCE". VALID_REJECTION findings get no stamp.
 - **Stamp style.** Every stamp is text: `stampInk` on `paper`, a 2 px `stampInk` border, at least 14 px bold uppercase, rotated at most 4 degrees, placed in the chart header band and never over another text.

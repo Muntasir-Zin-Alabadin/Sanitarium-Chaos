@@ -1,20 +1,41 @@
 import { useId } from 'react';
 import type { DecayStage } from '@sanitarium/contracts';
 import { RaggedEdge } from './RaggedEdge';
-import { STAGE_DECORATIONS, VENT_STRIP_PX, decorProps, decorStyle, svgSafeId } from './decor';
+import {
+  STAGE_DECORATIONS,
+  VENT_STRIP_PX,
+  decorProps,
+  decorStyle,
+  svgSafeId,
+  type GutterSide,
+} from './decor';
+
+/** Streak paths of one side gutter (viewBox 0 0 100 100, stretched to the gutter). */
+const GUTTER_STREAKS: Readonly<Record<GutterSide, readonly { d: string; w: number }[]>> = {
+  left: [
+    { d: 'M 55 6 q 8 20 2 45 q -4 10 5 22', w: 5 },
+    { d: 'M 64 10 q 6 16 1 34', w: 1.5 },
+  ],
+  right: [
+    { d: 'M 45 24 q -6 18 0 40', w: 4 },
+    { d: 'M 38 30 q -4 12 0 22', w: 1.5 },
+  ],
+};
 
 /**
- * `smear` streaks, DARK only. `room` draws them on the room wall layer behind the opaque
- * casings (the scope's content must stack above it); `casing-bezel` draws one along the
- * 12 px vent strip of a casing. Parent: `position: relative`. The streaks carry a static
- * ragged edge and a faint drag trail (task 5.10).
+ * `smear` streaks, DARK only. `room` draws them on the room wall, in one side gutter of the
+ * room layer (`side`); `casing-bezel` draws one along the 12 px vent strip of a casing.
+ * Parent: `position: relative`. The streaks carry a static ragged edge and a faint drag
+ * trail (task 5.10).
  */
 export function Smears({
   stage,
   placement,
+  side = 'left',
 }: {
   stage: DecayStage;
   placement: 'room' | 'casing-bezel';
+  side?: GutterSide;
 }) {
   const filterId = svgSafeId('sc-smear-edge', useId());
   if (!STAGE_DECORATIONS[stage].smears) return null;
@@ -58,26 +79,23 @@ export function Smears({
       height="100%"
       viewBox="0 0 100 100"
       preserveAspectRatio="none"
-      style={{ ...decorStyle, position: 'absolute', inset: 0, zIndex: 0 }}
+      style={{ ...decorStyle, position: 'absolute', inset: 0 }}
     >
       <defs>
         <RaggedEdge id={filterId} scale={1.5} />
       </defs>
       <g filter={`url(#${filterId})`}>
-        <path
-          d="M 1.5 8 q 2 20 0.5 45 q -1 10 1.5 22"
-          stroke="var(--sc-smear)"
-          strokeWidth="1.2"
-          fill="none"
-        />
-        <path
-          d="M 2.6 12 q 1.5 16 0.4 34"
-          stroke="var(--sc-smear)"
-          strokeWidth="0.4"
-          opacity="0.5"
-          fill="none"
-        />
-        <path d="M 98 26 q -1.5 18 0 40" stroke="var(--sc-smear)" strokeWidth="0.9" fill="none" />
+        {GUTTER_STREAKS[side].map(({ d, w }, i) => (
+          <path
+            key={d}
+            d={d}
+            stroke="var(--sc-smear)"
+            strokeWidth={w}
+            vectorEffect="non-scaling-stroke"
+            opacity={i === 0 ? 1 : 0.5}
+            fill="none"
+          />
+        ))}
       </g>
     </svg>
   );

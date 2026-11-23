@@ -16,7 +16,6 @@ import {
   type ShortCard,
 } from '@/lib/examination/results-overview';
 import { PRIMARY_KEY_LABEL } from '@/lib/journey/summaries';
-import { PaperMarginDecor, paperDecorSx } from '@/components/decay/decorations/SurfaceDecor';
 import { FindingStamp } from '@/components/decay/Stamp';
 import { ChartPaper } from '@/components/surfaces/Surfaces';
 import { ClassChip } from './ClassChip';
@@ -123,13 +122,11 @@ function PrimaryChartView({
       aria-labelledby="primary-chart-heading"
       sx={{
         p: 2,
-        ...paperDecorSx,
         display: 'grid',
         gap: 1,
         gridTemplateColumns: 'minmax(0, 1fr)',
       }}
     >
-      <PaperMarginDecor />
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
         {/* Finding-chart stamp: names only the recorded Failure_Class. */}
         <FindingStamp failureClass={chart.finding.failureClass} />
@@ -219,9 +216,8 @@ function ShortCardView({
     <ChartPaper
       component="li"
       data-testid="short-card"
-      sx={{ p: 1.5, ...paperDecorSx, display: 'grid', gap: 0.75, minWidth: 0 }}
+      sx={{ p: 1.5, display: 'grid', gap: 0.75, minWidth: 0 }}
     >
-      <PaperMarginDecor />
       <FindingStamp failureClass={card.finding.failureClass} />
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
         <ClassChip display={card.classDisplay} />

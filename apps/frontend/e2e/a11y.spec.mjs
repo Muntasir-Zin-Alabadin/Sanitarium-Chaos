@@ -142,8 +142,9 @@ test('axe clean in every Decay_Stage, journey by keyboard only', async ({ page }
     await press(page, details);
     await expect(details).toHaveAttribute('aria-expanded', 'true');
     await expect(page.getByTestId('execution-results')).toBeVisible();
-    // Cut-line surfaces kept (Watcher, forensic whispers) are inside the scanned Room.
-    await expect(workspace.getByTestId('watcher')).toBeVisible();
+    // Cut-line surfaces kept (Watcher, forensic whispers) are on the scanned page.
+    // The Watcher sits outside the content flow (right gutter or sticky header).
+    await expect(page.getByTestId('watcher')).toBeVisible();
     await expect(workspace.getByTestId('forensic-whispers')).toBeVisible();
     await scanStage(page, 'DARK');
   });

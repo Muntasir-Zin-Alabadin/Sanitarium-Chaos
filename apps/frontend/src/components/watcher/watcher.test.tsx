@@ -9,7 +9,7 @@ import { completedView } from '@/lib/examination/__fixtures__/examination';
 import { telemetryReading } from '@/lib/examination/view-model';
 import { STAGE_COLOR_SETS } from '@/theme/stage-color-sets';
 import { theme } from '@/theme/theme';
-import { WatcherView, type WatcherViewProps } from './Watcher';
+import { WATCHER_HEADER_SIZE_PX, WatcherView, type WatcherViewProps } from './Watcher';
 
 // Static-markup render tests of the Watcher (task 5.8). Effects do not run in a static
 // render, so the markup shows the eye before any pointer tracking.
@@ -76,6 +76,13 @@ describe('WatcherView', () => {
     const still = render({ reading: ADVERSE, reducedMotion: true });
     expect(attr(still, 'data-motion')).toBe('static');
     expect(still).toContain('transition:none');
+  });
+
+  it('renders at 72 px by default and small in the header size', () => {
+    expect(render({ reading: IDLE })).toMatch(/<svg[^>]*width="72" height="72"/);
+    const small = render({ reading: IDLE, size: WATCHER_HEADER_SIZE_PX });
+    expect(small).toMatch(/<svg[^>]*width="32" height="32"/);
+    expect(small.split('role="img"').length - 1).toBe(1);
   });
 
   it('uses only stage variables, never a state role color', () => {

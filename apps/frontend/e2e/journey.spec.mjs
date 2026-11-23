@@ -17,6 +17,23 @@ const FALLBACK = 'DETERMINISTIC FALLBACK';
 /** Above the Frontend Examination request timeout (105 s). */
 const EXAMINATION_WAIT_MS = 110_000;
 
+/** Top offsets (px) of the three admission cards' mini EKGs. */
+async function cardEkgTops(page) {
+  return page.evaluate(() =>
+    [...document.querySelectorAll('[data-testid="patient-card"] [data-testid="bedside-ekg"]')].map(
+      (el) => el.getBoundingClientRect().top,
+    ),
+  );
+}
+
+/** Left and right gutters (px) of an element against the viewport's client width. */
+async function gutters(locator) {
+  return locator.evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    return { left: box.left, right: document.documentElement.clientWidth - box.right };
+  });
+}
+
 const selected = (process.env.E2E_PATIENTS ?? '')
   .split(',')
   .map((s) => s.trim())
@@ -177,6 +194,28 @@ for (const label of patients) {
         'FLATLINE RECORDED',
       );
       await expect(page.getByTestId('primary-chart').getByTestId('stamp')).toHaveCount(1);
+      await expect(card.getByTestId('card-header-band').getByTestId('stamp')).toHaveText(
+        'FLATLINE RECORDED',
+      );
+    });
+
+    await test.step('Admission cards stay aligned with one Patient FLATLINE', async () => {
+      const viewport = page.viewportSize();
+      for (const width of [1024, 1280, 1920]) {
+        await page.setViewportSize({ width, height: 900 });
+        const tops = await cardEkgTops(page);
+        expect(tops).toHaveLength(3);
+        expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(2);
+        // Equal card heights; the toe tag hangs outside the card box.
+        const heights = await page
+          .getByTestId('patient-card')
+          .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
+        expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(1);
+        const cardBox = await card.boundingBox();
+        const tagBox = await card.getByTestId('toe-tag').boundingBox();
+        expect(tagBox.x).toBeGreaterThanOrEqual(cardBox.x + cardBox.width - 0.5);
+      }
+      if (viewport !== null) await page.setViewportSize(viewport);
     });
 
     await test.step('Autopsy', async () => {
@@ -371,11 +410,33 @@ test('keyboard, focus ring and layout from 360 px to 1920 px', async ({ page }) 
     }
   });
 
-  await test.step('Layout at 360 px and 1920 px', async () => {
-    for (const width of [360, 600, 1920]) {
+  await test.step('Layout from 360 px to 1920 px: no scroll, centered column, Watcher', async () => {
+    const shell = page.getByTestId('facility-shell');
+    const roomContent = page.locator('[data-room-content]');
+    const watcher = page.getByTestId('watcher');
+    for (const width of [360, 600, 1024, 1280, 1440, 1920]) {
       await page.setViewportSize({ width, height: 900 });
       await expect(page.getByTestId('patient-workspace')).toBeVisible();
       expect(await layoutOverflow(page)).toEqual({ page: 0, clippedNotices: 0 });
+      // Main content column centered: equal left and right gutters (within 4 px).
+      for (const column of [shell, roomContent]) {
+        const g = await gutters(column);
+        expect(Math.abs(g.left - g.right)).toBeLessThanOrEqual(4);
+      }
+      // The Watcher never sits in the content column.
+      await expect(watcher).toHaveCount(1);
+      await expect(watcher).toBeVisible();
+      const placement = await page
+        .getByTestId('watcher-dock')
+        .getAttribute('data-watcher-placement');
+      if (placement === 'header') {
+        await expect(page.getByTestId('facility-header').getByTestId('watcher')).toBeVisible();
+      } else {
+        const eye = await watcher.boundingBox();
+        const column = await shell.boundingBox();
+        expect(eye.x).toBeGreaterThanOrEqual(column.x + column.width);
+      }
+      expect(placement).toBe(width >= 1360 ? 'gutter' : 'header');
     }
   });
 });

@@ -35,7 +35,9 @@ export function FacilityApp() {
           <StatusArea />
         </Box>
       </ThemeProvider>
-      <Box component="main">
+      {/* `overflow-x: clip` (no scroll container): the room layer's side gutters reach the
+          viewport edge without causing horizontal scroll. */}
+      <Box component="main" sx={{ overflowX: 'clip' }}>
         <AwakeningGate>
           <SessionBootstrap />
         </AwakeningGate>

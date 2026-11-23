@@ -30,19 +30,22 @@ function decorTags(markup: string): string[] {
 const allDecorations = (stage: DecayStage): ReactElement => (
   <div>
     <VentSlats stage={stage} />
-    <Stains stage={stage} placement="paper-margin" />
-    <Stains stage={stage} placement="casing-corner" />
-    <Smears stage={stage} placement="room" />
+    <Stains stage={stage} side="left" />
+    <Stains stage={stage} side="right" />
+    <Smears stage={stage} placement="room" side="left" />
+    <Smears stage={stage} placement="room" side="right" />
     <Smears stage={stage} placement="casing-bezel" />
     <Vignette stage={stage} />
   </div>
 );
 
+// Only decorations that read clearly: vent slats, stains, smears, vignette (no casing badge,
+// no casing-corner oval, no punched paper-margin holes, no morgue-drawer handle graphic).
 const EXPECTED: Readonly<Record<DecayStage, readonly string[]>> = {
-  STERILE: ['vent-slats', 'badge'],
-  STAINED: ['vent-slats', 'badge', 'stains'],
-  DIMMING: ['vent-slats', 'badge', 'stains', 'vignette'],
-  DARK: ['vent-slats', 'badge', 'stains', 'smears', 'vignette'],
+  STERILE: ['vent-slats'],
+  STAINED: ['vent-slats', 'stains'],
+  DIMMING: ['vent-slats', 'stains', 'vignette'],
+  DARK: ['vent-slats', 'stains', 'smears', 'vignette'],
 };
 
 describe('decorations per stage', () => {
@@ -70,13 +73,18 @@ describe('decorations per stage', () => {
     const tags = decorTags(html);
     expect(tags.length).toBeGreaterThan(0);
     for (const tag of tags) {
-      const root = !/data-decor="badge"/.test(tag);
-      if (root) {
-        expect(tag).toContain('aria-hidden="true"');
-        expect(tag).toMatch(/pointer-events:none/);
-      }
+      expect(tag).toContain('aria-hidden="true"');
+      expect(tag).toMatch(/pointer-events:none/);
     }
     expect(textOf(html)).toBe('report');
+    // The morgue-drawer frame is a border only.
+    expect(renderMarkup(<MorgueDrawerFrame>x</MorgueDrawerFrame>)).not.toContain('data-decor');
+  });
+
+  it.each(DECAY_STAGES)('%s: room decorations are out of the layout flow', (stage) => {
+    for (const tag of decorTags(renderMarkup(allDecorations(stage)))) {
+      expect(tag).toMatch(/position:absolute/);
+    }
   });
 });
 
@@ -109,6 +117,8 @@ describe('toe tag and stamps', () => {
       // The tag text is exposed; only the string graphic is hidden.
       expect(tag).not.toMatch(/data-testid="toe-tag"[^>]*aria-hidden/);
       expect(decorTags(tag)).toHaveLength(1);
+      // It hangs off the card edge, out of the content flow.
+      expect(tag).toMatch(/position:absolute/);
     } else {
       expect(tag).toBe('');
       expect(stamp).toBe('');

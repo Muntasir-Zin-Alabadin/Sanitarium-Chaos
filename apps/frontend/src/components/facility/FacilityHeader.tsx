@@ -7,6 +7,7 @@ import Typography from '@mui/material/Typography';
 import { FACILITY_NAME } from '@sanitarium/contracts';
 import { useSound } from '@/components/sound/SoundProvider';
 import { useStageInfo } from '@/components/surfaces/Surfaces';
+import { WATCHER_HEADER_SLOT_ID } from '@/components/watcher/Watcher';
 
 // Sticky facility header (design 4.3.3, 4.3.7, Req 27.30, 28.12). Rendered outside the
 // Awakening gate, so the Sound_Toggle is visible from the first screen and stops the
@@ -109,6 +110,13 @@ export function FacilityHeaderView({ sound }: FacilityHeaderViewProps) {
         Help
       </Link>
       <SoundToggle {...sound} />
+      {/* The open Room's Watcher on narrower screens (portal); `display: contents` so the
+          empty slot adds no flex gap. */}
+      <Box
+        id={WATCHER_HEADER_SLOT_ID}
+        data-testid="header-watcher-slot"
+        sx={{ display: 'contents' }}
+      />
     </Box>
   );
 }

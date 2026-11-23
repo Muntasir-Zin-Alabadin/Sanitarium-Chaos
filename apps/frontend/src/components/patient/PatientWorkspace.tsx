@@ -16,19 +16,14 @@ import {
 import { AutopsyPanel } from '@/components/care/AutopsyPanel';
 import { DecayScope } from '@/components/decay/DecayScope';
 import { MorgueDrawerFrame } from '@/components/decay/MorgueDrawerFrame';
-import {
-  CasingDecor,
-  PaperMarginDecor,
-  casingDecorSx,
-  paperDecorSx,
-} from '@/components/decay/decorations/SurfaceDecor';
+import { CasingDecor, casingDecorSx } from '@/components/decay/decorations/SurfaceDecor';
 import { PatientStamp } from '@/components/decay/Stamp';
 import { ChartPaper } from '@/components/surfaces/Surfaces';
 import { BedsideEkg } from '@/components/ekg/BedsideEkg';
 import { useRoomSound } from '@/components/sound/SoundProvider';
 import { TreatmentControls } from '@/components/care/TreatmentControls';
 import { VerifyCurePanel } from '@/components/care/VerifyCurePanel';
-import { WATCHER_RAIL_PX, Watcher } from '@/components/watcher/Watcher';
+import { Watcher } from '@/components/watcher/Watcher';
 import { ForensicWhispers } from '@/components/whispers/ForensicWhispers';
 import { Reveal } from '@/components/motion/Reveal';
 import { useInView } from '@/lib/use-in-view';
@@ -76,17 +71,6 @@ const casingSx = {
 /** Stable empty inputs of the whispers before an Examination is loaded. */
 const NO_FINDINGS: ExaminationView['findings'] = [];
 const NO_TEST_CASES: ExaminationView['testCases'] = [];
-
-/**
- * Room grid: the sign plate and the content in the first column; from `md` the Watcher has
- * a reserved right rail spanning both rows, so the eye never covers text or a control.
- */
-const roomGridSx = {
-  gridTemplateColumns: { md: `minmax(0, 1fr) ${WATCHER_RAIL_PX}px` },
-  '& > :not([data-decor]):not([data-watcher-rail])': { gridColumn: { md: '1' } },
-  '& > [data-watcher-rail]': { gridColumn: { md: '2' }, gridRow: { md: '1 / span 2' } },
-  '& > [data-room-content]': { gridRow: { md: '2' } },
-} as const;
 
 /**
  * The latest terminal Examination this Room has seen. While a new Examination runs (its
@@ -208,7 +192,6 @@ export function PatientWorkspace({ patient }: { patient: PatientView }) {
       component="section"
       aria-labelledby="workspace-heading"
       data-testid="patient-workspace"
-      sx={roomGridSx}
       scope="room"
       stage={deriveDecayStage(reading)}
       patientLabel={patient.label}
@@ -220,6 +203,7 @@ export function PatientWorkspace({ patient }: { patient: PatientView }) {
       }
       reset={reading.note === 'RESET'}
     >
+      {/* Out of the content flow: fixed in the right gutter or in the sticky header. */}
       <Watcher reading={reading} patientLabel={patient.label} autopsyOpen={autopsyOpen} />
       <Box
         data-room-content=""
@@ -252,13 +236,11 @@ export function PatientWorkspace({ patient }: { patient: PatientView }) {
             data-testid="patient-chart"
             sx={{
               p: 1.5,
-              ...paperDecorSx,
               display: 'grid',
               gap: 0.5,
               gridTemplateColumns: 'minmax(0, 1fr)',
             }}
           >
-            <PaperMarginDecor />
             <PatientStamp ekgState={reading.state} />
             <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
               {patient.method} {patient.route} (synthetic Demo_Lab patient)
