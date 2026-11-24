@@ -9,7 +9,21 @@ import { completedView } from '@/lib/examination/__fixtures__/examination';
 import { telemetryReading } from '@/lib/examination/view-model';
 import { STAGE_COLOR_SETS } from '@/theme/stage-color-sets';
 import { theme } from '@/theme/theme';
-import { WATCHER_HEADER_SIZE_PX, WatcherView, type WatcherViewProps } from './Watcher';
+import {
+  LIGHTS_OUT_COOLDOWN_MS,
+  LIGHTS_OUT_FADE_MS,
+  LIGHTS_OUT_HOLD_MS,
+  LIGHTS_OUT_RETURN_MS,
+  LIGHTS_OUT_TEXT,
+  createLightsOut,
+  type LightsOutPhase,
+} from '@/lib/watcher/lights-out';
+import {
+  LightsOutOverlay,
+  WATCHER_HEADER_SIZE_PX,
+  WatcherView,
+  type WatcherViewProps,
+} from './Watcher';
 
 // Static-markup render tests of the Watcher (task 5.8). Effects do not run in a static
 // render, so the markup shows the eye before any pointer tracking.
@@ -96,5 +110,113 @@ describe('WatcherView', () => {
         }
       }
     }
+  });
+});
+
+describe('Watcher lights-out: eye button and overlay markup', () => {
+  it('adds a button named "Cover the Watcher\'s eye" and keeps one role="img"', () => {
+    const html = render({ reading: FLATLINE, onCover: () => undefined });
+    expect(html).toMatch(/<button[^>]*type="button"[^>]*aria-label="Cover the Watcher&#x27;s eye"/);
+    expect(html.split('role="img"').length - 1).toBe(1);
+    expect(render({ reading: FLATLINE })).not.toContain('<button');
+  });
+
+  it('marks the iris that hover dilates (CSS only, never a blackout trigger)', () => {
+    const html = render({ reading: IDLE, onCover: () => undefined });
+    expect(html).toContain('class="sc-watcher-iris"');
+    expect(html).not.toMatch(/onmouseenter|onpointerenter/i);
+  });
+
+  it('overlay shows the text on CRT glass, hidden from AT, and nothing while OFF', () => {
+    const dark = renderMarkup(
+      <ThemeProvider theme={theme}>
+        <LightsOutOverlay phase="DARK" onRestore={() => undefined} />
+      </ThemeProvider>,
+    );
+    expect(dark).toContain(LIGHTS_OUT_TEXT);
+    expect(dark).toContain('aria-hidden="true"');
+    expect(dark).not.toContain('aria-live');
+    expect(dark).not.toMatch(/role="(status|alert)"/);
+    const off = renderMarkup(
+      <ThemeProvider theme={theme}>
+        <LightsOutOverlay phase="OFF" onRestore={() => undefined} />
+      </ThemeProvider>,
+    );
+    expect(off).toBe('');
+  });
+});
+
+describe('Watcher lights-out controller (fake timers)', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  function setup(reducedMotion = false) {
+    const phases: LightsOutPhase[] = [];
+    const calls = { start: 0, restore: 0 };
+    const ctl = createLightsOut({
+      now: () => Date.now(),
+      setTimeout: (cb, ms) => setTimeout(cb, ms),
+      clearTimeout: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
+      reducedMotion: () => reducedMotion,
+      onPhase: (p) => phases.push(p),
+      onStart: () => {
+        calls.start += 1;
+      },
+      onRestore: () => {
+        calls.restore += 1;
+      },
+    });
+    return { ctl, phases, calls };
+  }
+
+  it('fades in once, holds, dims up once, then restores focus', () => {
+    const { ctl, phases, calls } = setup();
+    expect(ctl.trigger()).toBe(true);
+    expect(calls.start).toBe(1);
+    expect(ctl.phase).toBe('FADING');
+    jest.advanceTimersByTime(LIGHTS_OUT_FADE_MS);
+    expect(ctl.phase).toBe('DARK');
+    jest.advanceTimersByTime(LIGHTS_OUT_HOLD_MS);
+    expect(ctl.phase).toBe('RETURNING');
+    jest.advanceTimersByTime(LIGHTS_OUT_RETURN_MS);
+    expect(ctl.phase).toBe('OFF');
+    // One pass through each phase: no flicker back and forth.
+    expect(phases).toEqual(['FADING', 'DARK', 'RETURNING', 'OFF']);
+    expect(calls.restore).toBe(1);
+  });
+
+  it('under reduced motion dims instantly with the same dark time and no fade', () => {
+    const { ctl, phases } = setup(true);
+    ctl.trigger();
+    expect(ctl.phase).toBe('DARK');
+    jest.advanceTimersByTime(LIGHTS_OUT_FADE_MS + LIGHTS_OUT_HOLD_MS - 1);
+    expect(ctl.phase).toBe('DARK');
+    jest.advanceTimersByTime(1);
+    expect(phases).toEqual(['DARK', 'OFF']);
+  });
+
+  it('restores at once on request and ignores further timers', () => {
+    const { ctl, phases, calls } = setup();
+    ctl.trigger();
+    jest.advanceTimersByTime(LIGHTS_OUT_FADE_MS + 100);
+    ctl.restore();
+    expect(ctl.phase).toBe('OFF');
+    expect(calls.restore).toBe(1);
+    jest.advanceTimersByTime(10_000);
+    expect(phases).toEqual(['FADING', 'DARK', 'OFF']);
+    ctl.restore();
+    expect(calls.restore).toBe(1);
+  });
+
+  it('starts at most once per 10 s and never while running', () => {
+    const { ctl, calls } = setup();
+    expect(ctl.trigger()).toBe(true);
+    expect(ctl.trigger()).toBe(false);
+    ctl.restore();
+    jest.advanceTimersByTime(LIGHTS_OUT_COOLDOWN_MS - 1);
+    expect(ctl.trigger()).toBe(false);
+    jest.advanceTimersByTime(1);
+    expect(ctl.trigger()).toBe(true);
+    expect(calls.start).toBe(2);
   });
 });

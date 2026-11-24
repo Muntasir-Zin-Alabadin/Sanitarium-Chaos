@@ -2,9 +2,12 @@ import type {
   AudioBackend,
   AudioNodePort,
   AudioParamPort,
+  FilterKind,
+  FilterPort,
   GainPort,
   OscillatorPort,
   OscillatorWave,
+  SourcePort,
 } from '../audio-backend';
 
 // Recording fake of the audio backend port (task 5.34). It keeps every node, start, stop and
@@ -62,17 +65,10 @@ export class FakeGain extends FakeNode implements GainPort {
   }
 }
 
-export class FakeOscillator extends FakeNode implements OscillatorPort {
+export class FakeSource extends FakeNode implements SourcePort {
   startAt: number | null = null;
   readonly stops: number[] = [];
   private readonly ended: (() => void)[] = [];
-
-  constructor(
-    readonly wave: OscillatorWave,
-    readonly frequencyHz: number,
-  ) {
-    super();
-  }
 
   start(time: number): void {
     this.startAt = time;
@@ -96,12 +92,62 @@ export class FakeOscillator extends FakeNode implements OscillatorPort {
   }
 }
 
+export class FakeOscillator extends FakeSource implements OscillatorPort {
+  readonly frequency: FakeParam;
+
+  constructor(
+    readonly wave: OscillatorWave,
+    readonly frequencyHz: number,
+  ) {
+    super();
+    this.frequency = new FakeParam(frequencyHz);
+  }
+}
+
+export class FakeNoise extends FakeSource {
+  constructor(readonly durationS: number) {
+    super();
+  }
+}
+
+export class FakeFilter extends FakeNode implements FilterPort {
+  readonly frequency: FakeParam;
+
+  constructor(
+    readonly kind: FilterKind,
+    readonly frequencyHz: number,
+    readonly q: number,
+  ) {
+    super();
+    this.frequency = new FakeParam(frequencyHz);
+  }
+}
+
 export class FakeAudioBackend implements AudioBackend {
   now = 0;
   running = true;
   readonly destination = new FakeNode();
   readonly oscillators: FakeOscillator[] = [];
+  readonly noises: FakeNoise[] = [];
+  readonly filters: FakeFilter[] = [];
   readonly gains: FakeGain[] = [];
+
+  /** Every source created: oscillators, then noise buffers. */
+  get sources(): FakeSource[] {
+    return [...this.oscillators, ...this.noises];
+  }
+
+  createNoise(durationS: number): FakeNoise {
+    const noise = new FakeNoise(durationS);
+    this.noises.push(noise);
+    return noise;
+  }
+
+  createFilter(kind: FilterKind, frequencyHz: number, q: number): FakeFilter {
+    const filter = new FakeFilter(kind, frequencyHz, q);
+    this.filters.push(filter);
+    return filter;
+  }
 
   currentTime(): number {
     return this.now;

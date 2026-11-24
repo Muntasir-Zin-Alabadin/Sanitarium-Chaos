@@ -4,6 +4,7 @@ import {
   MAX_VOICE_GAIN,
   SOUND_SPECS,
   TONE_AFTER_ALARM_S,
+  WATCHER_SCARE_SPEC,
   createSoundEngine,
 } from './engine';
 
@@ -167,5 +168,91 @@ describe('voice order and overlap', () => {
     engine.play({ kind: 'alarm' });
     const beep = backend.oscillators[0];
     expect(beep === undefined ? 'missing' : sounding(beep)).toBeNull();
+  });
+});
+
+describe('Watcher lights-out cue (decorative, user-triggered)', () => {
+  const scare = { kind: 'watcher-scare' } as const;
+
+  it('is discarded before activation and while sound is off', () => {
+    expect(createSoundEngine().play(scare)).toBe(false);
+    const { backend, engine } = activeEngine(false);
+    expect(engine.play(scare)).toBe(false);
+    engine.setEnabled(true);
+    expect(backend.sources).toHaveLength(0);
+  });
+
+  it('is a falling detuned drone plus filtered noise, about 2.5 s long', () => {
+    const { backend, engine } = activeEngine();
+    expect(engine.play(scare)).toBe(true);
+    const drones = backend.oscillators.filter((o) => o.wave === 'sawtooth');
+    expect(drones).toHaveLength(2);
+    expect(drones[0]?.frequencyHz).not.toBe(drones[1]?.frequencyHz);
+    for (const d of drones) {
+      const last = d.frequency.events.at(-1);
+      if (last?.type !== 'ramp') throw new Error('drone pitch must ramp');
+      expect(last.value).toBeLessThan(d.frequencyHz);
+    }
+    expect(backend.noises).toHaveLength(1);
+    expect(backend.filters.map((f) => f.kind).sort()).toEqual(['bandpass', 'lowpass']);
+    for (const s of backend.sources) {
+      expect(s.startAt).toBe(0);
+      expect(s.stopAt).toBe(WATCHER_SCARE_SPEC.durationS);
+    }
+  });
+
+  it('keeps every voice gain and their sum within MAX_VOICE_GAIN; master stays 0.2', () => {
+    const { backend, engine } = activeEngine();
+    engine.play(scare);
+    const master = backend.master;
+    for (const v of master?.gain.targets(master.initial) ?? []) {
+      expect([0, MAX_OUTPUT_GAIN]).toContain(v);
+    }
+    const peaks = backend.gains
+      .filter((g) => g !== master)
+      .map((g) => Math.max(...g.gain.targets(g.initial)));
+    expect(peaks).toHaveLength(3);
+    for (const p of peaks) expect(p).toBeLessThanOrEqual(MAX_VOICE_GAIN);
+    expect(peaks.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(MAX_VOICE_GAIN + 1e-9);
+  });
+
+  it('never overlaps: no second cue, beeps paused, and it waits for alarm or tone', () => {
+    const { backend, engine } = activeEngine();
+    engine.play({ kind: 'beat', template: 'NORMAL', at: 0.5 });
+    expect(engine.play(scare)).toBe(true);
+    expect(sounding(backend.oscillators[0] as FakeOscillator)).toBeNull();
+    expect(engine.play(scare)).toBe(false);
+    expect(engine.play({ kind: 'beat', template: 'WEAK', at: 1.2 })).toBe(false);
+    expect(engine.play({ kind: 'beat', template: 'NORMAL', at: 2.6 })).toBe(true);
+
+    const second = activeEngine();
+    second.engine.play({ kind: 'alarm' });
+    expect(second.engine.play(scare)).toBe(false);
+    second.backend.now = 10;
+    second.engine.play({ kind: 'flatline-tone' });
+    second.backend.now = 11;
+    expect(second.engine.play(scare)).toBe(false);
+    expect(second.backend.noises).toHaveLength(0);
+  });
+
+  it('yields at once to an alarm that arrives while it plays', () => {
+    const { backend, engine } = activeEngine();
+    engine.play(scare);
+    backend.now = 1;
+    expect(engine.play({ kind: 'alarm' })).toBe(true);
+    const scareSources = backend.sources.filter((s) => s.startAt === 0);
+    for (const s of scareSources) expect(s.stopAt).toBe(1);
+  });
+
+  it('mute silences it within 100 ms', () => {
+    const { backend, engine } = activeEngine();
+    engine.play(scare);
+    const t = 1.3;
+    backend.now = t;
+    engine.setEnabled(false);
+    for (const s of backend.sources) {
+      const stop = s.stopAt ?? Infinity;
+      expect(stop).toBeLessThanOrEqual(t + 0.1);
+    }
   });
 });

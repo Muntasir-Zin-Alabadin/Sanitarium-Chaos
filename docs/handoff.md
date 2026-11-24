@@ -289,6 +289,11 @@ Non-blocking (user asked for no interruption); 5.22 and later proceed without wa
 - What to look at: (1) is the room dark enough while casings stay readable (casing floor `#C8BDA2`; focus on it is the tightest pair, 3.06); (2) is the gore level right (smears, toe tag, stamps) and still stylized; (3) does the maroon key read as the one primary action; (4) is "NO PULSE" in `flatline` on CRT glass the right emphasis; (5) layout at 360 px (Tab through it to see the focus ring).
 - Mock-only shortcuts: hand-drawn casings and charts with inline styles (the components arrive in 5.22 to 5.29), the Status_Area and header are stand-ins, and the MUI theme for the two journey components is a local draft.
 
+## Decisions to review (whispers restyle and Watcher lights-out, user request)
+
+- Forensic whispers are now the "NIGHT NURSE'S LOG": chart paper with a decorative margin rule, beside the Patient chart and EKG from 900 px (MUI `md`), under the EKG below that. Lines use a system handwriting stack (`"Segoe Print", "Bradley Hand", "Noteworthy", "Chalkboard SE", "Comic Sans MS", cursive`), no web font. Prefix stamps are 14 px bold uppercase: "FROM FINDINGS" in `stampInk`, "ATMOSPHERE" in `inkMuted`. `deriveWhispers`, its templates, `WHISPER_TAG_TEXT` and Property 33 are unchanged; only the frontend stamp text map is new.
+- Watcher lights-out (design 4.3.5, 4.3.7): `lib/watcher/lights-out.ts` (controller with injected timers), the eye button and `LightsOutOverlay` in `Watcher.tsx`, and the `watcher-scare` engine event. The overlay uses `crtGlass` with `crtText`, a declared pair, so text never sits on `room`. Its text is `aria-hidden` because the single announcement carries it. Keys are captured on `window` from the next task tick, so the Enter that started it does not end it. Under reduced motion the lights return instantly after the same 3.1 s dark time (no fade either way). The audio port gained `createNoise`, `createFilter` and oscillator `frequency`; the cue yields to the alarm and flatline tone.
+
 ## Decisions to review (task 5.22)
 
 - `apps/frontend/src/theme/stage-color-sets.ts` holds the four Stage_Color_Sets, decorative colors, vignette alphas and `DECLARED_PAIRS` (18 pairs x 5 lit states). `DecayStage` is defined locally until 5.24 adds it to contracts; switch the import then.

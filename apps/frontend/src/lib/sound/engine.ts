@@ -1,9 +1,17 @@
-import type { AudioBackend, GainPort, OscillatorPort, OscillatorWave } from './audio-backend';
+import type {
+  AudioBackend,
+  AudioNodePort,
+  GainPort,
+  OscillatorWave,
+  SourcePort,
+} from './audio-backend';
 
 // Monitor sound engine (design 4.3.7, Req 27.28a to 27.29, 27.31, 28.13, 28.14). Every
-// sound is one oscillator through its own envelope gain into one master gain. `play`
-// discards (never queues) while sound is off or not yet activated, so nothing heard later
-// replays an earlier event. Voices never overlap. The reduced-motion setting is not an input.
+// monitor sound is one oscillator through its own envelope gain into one master gain; the
+// decorative Watcher scare is a detuned drone plus filtered noise into the same master.
+// `play` discards (never queues) while sound is off or not yet activated, so nothing heard
+// later replays an earlier event. Voices never overlap. The reduced-motion setting is not
+// an input.
 
 /** Master gain is only ever 0 or this value (Req 28.14). No volume control exists. */
 export const MAX_OUTPUT_GAIN = 0.2;
@@ -19,6 +27,8 @@ export const TONE_AFTER_ALARM_S = 0.25;
 const SAME_RESPONSE_S = 0.05;
 
 export type SoundKind = 'BEAT_NORMAL' | 'BEAT_WEAK' | 'FLATLINE_TONE' | 'ALARM';
+/** Every voice kind: the monitor sounds plus the decorative Watcher scare. */
+export type VoiceKind = SoundKind | 'WATCHER_SCARE';
 
 interface Pulse {
   /** Offset from the voice start, seconds. */
@@ -71,18 +81,50 @@ export const SOUND_SPECS: Readonly<Record<SoundKind, SoundSpec>> = {
   },
 };
 
+interface Envelope {
+  readonly at: number;
+  readonly attack: number;
+  readonly hold: number;
+  readonly release: number;
+  readonly peak: number;
+}
+
+/**
+ * Watcher lights-out cue (decorative, user-triggered): two detuned sawtooth oscillators
+ * through a lowpass filter, falling slowly in pitch, plus bandpass-filtered noise that
+ * swells and fades like a breath. The envelope peaks add up to at most MAX_VOICE_GAIN.
+ */
+export const WATCHER_SCARE_SPEC = {
+  durationS: 2.5,
+  drone: {
+    wave: 'sawtooth' as OscillatorWave,
+    fromHz: [62, 63.2] as const,
+    toHz: [41, 41.7] as const,
+    filterHz: 480,
+    filterQ: 0.7,
+    envelope: { at: 0, attack: 0.35, hold: 1.4, release: 0.7, peak: 0.18 } as Envelope,
+  },
+  breath: {
+    filterHz: 750,
+    filterQ: 0.9,
+    envelope: { at: 0.4, attack: 0.8, hold: 0.2, release: 0.9, peak: 0.14 } as Envelope,
+  },
+} as const;
+
 export type SoundEvent =
   /** A beat beep at an audio-clock time from the rhythm clock (`beatTimes`). */
   | { readonly kind: 'beat'; readonly template: 'NORMAL' | 'WEAK'; readonly at: number }
   | { readonly kind: 'flatline-tone' }
-  | { readonly kind: 'alarm' };
+  | { readonly kind: 'alarm' }
+  /** Watcher lights-out cue; recorded sounds (alarm, flatline tone) take priority. */
+  | { readonly kind: 'watcher-scare' };
 
 interface Voice {
-  readonly kind: SoundKind;
+  readonly kind: VoiceKind;
   readonly start: number;
   end: number;
-  readonly osc: OscillatorPort;
-  readonly gain: GainPort;
+  readonly sources: readonly SourcePort[];
+  readonly nodes: readonly AudioNodePort[];
 }
 
 export interface SoundEngine {
@@ -114,9 +156,43 @@ export function createSoundEngine(options: { enabled?: boolean } = {}): SoundEng
   /** Ends a voice at `time` (or before it starts, so it never sounds). */
   const cut = (v: Voice, time: number) => {
     const at = Math.max(time, v.start);
-    v.osc.stop(at);
+    for (const s of v.sources) s.stop(at);
     v.end = at;
     voices.delete(v);
+  };
+
+  /** Starts the sources at `start`, stops them at `end`, and tracks the voice. */
+  const track = (
+    kind: VoiceKind,
+    start: number,
+    end: number,
+    sources: readonly SourcePort[],
+    nodes: readonly AudioNodePort[],
+  ): Voice => {
+    const voice: Voice = { kind, start, end, sources, nodes };
+    let ended = 0;
+    for (const s of sources) {
+      s.onEnded(() => {
+        ended += 1;
+        if (ended < sources.length) return;
+        for (const n of nodes) n.disconnect();
+        voices.delete(voice);
+      });
+      s.start(start);
+      s.stop(end);
+    }
+    voices.add(voice);
+    return voice;
+  };
+
+  const envelope = (gain: GainPort, start: number, e: Envelope) => {
+    const peak = Math.min(e.peak, MAX_VOICE_GAIN);
+    const t0 = start + e.at;
+    gain.gain.setValueAtTime(0, start);
+    gain.gain.setValueAtTime(0, t0);
+    gain.gain.linearRampToValueAtTime(peak, t0 + e.attack);
+    gain.gain.setValueAtTime(peak, t0 + e.attack + e.hold);
+    gain.gain.linearRampToValueAtTime(0, t0 + e.attack + e.hold + e.release);
   };
 
   const schedule = (b: AudioBackend, out: GainPort, kind: SoundKind, start: number): Voice => {
@@ -134,23 +210,49 @@ export function createSoundEngine(options: { enabled?: boolean } = {}): SoundEng
       gain.gain.setValueAtTime(peak, t0 + p.attack + p.hold);
       gain.gain.linearRampToValueAtTime(0, t0 + p.attack + p.hold + p.release);
     }
+    return track(kind, start, start + spec.durationS, [osc], [osc, gain]);
+  };
+
+  const scheduleScare = (b: AudioBackend, out: GainPort, start: number): Voice => {
+    const spec = WATCHER_SCARE_SPEC;
     const end = start + spec.durationS;
-    const voice: Voice = { kind, start, end, osc, gain };
-    osc.onEnded(() => {
-      osc.disconnect();
-      gain.disconnect();
-      voices.delete(voice);
+    const droneFilter = b.createFilter('lowpass', spec.drone.filterHz, spec.drone.filterQ);
+    droneFilter.connect(out);
+    const sources: SourcePort[] = [];
+    const nodes: AudioNodePort[] = [droneFilter];
+    spec.drone.fromHz.forEach((fromHz, i) => {
+      const osc = b.createOscillator(spec.drone.wave, fromHz);
+      const gain = b.createGain(0);
+      osc.frequency.setValueAtTime(fromHz, start);
+      osc.frequency.linearRampToValueAtTime(spec.drone.toHz[i] ?? fromHz, end);
+      envelope(gain, start, spec.drone.envelope);
+      osc.connect(gain);
+      gain.connect(droneFilter);
+      sources.push(osc);
+      nodes.push(osc, gain);
     });
-    osc.start(start);
-    osc.stop(end);
-    voices.add(voice);
-    return voice;
+    const noise = b.createNoise(spec.durationS);
+    const breathFilter = b.createFilter('bandpass', spec.breath.filterHz, spec.breath.filterQ);
+    const breathGain = b.createGain(0);
+    envelope(breathGain, start, spec.breath.envelope);
+    noise.connect(breathFilter);
+    breathFilter.connect(breathGain);
+    breathGain.connect(out);
+    sources.push(noise);
+    nodes.push(noise, breathFilter, breathGain);
+    return track('WATCHER_SCARE', start, end, sources, nodes);
   };
 
   const overlaps = (start: number, end: number) =>
     [...voices].some((v) => v.start < end && start < v.end);
 
-  const find = (kind: SoundKind) => [...voices].find((v) => v.kind === kind);
+  const find = (kind: VoiceKind) => [...voices].find((v) => v.kind === kind);
+
+  /** The decorative scare yields at once to a recorded sound (alarm, flatline tone). */
+  const cutScare = (now: number) => {
+    const scare = find('WATCHER_SCARE');
+    if (scare !== undefined) cut(scare, now);
+  };
 
   /** Stops beeps that would sound inside [start, end), so voices never overlap. */
   const clearBeeps = (start: number, end: number, now: number) => {
@@ -162,7 +264,7 @@ export function createSoundEngine(options: { enabled?: boolean } = {}): SoundEng
 
   const stopAll = (time: number) => {
     // A stop time before a source's start means it never sounds (Web Audio rule).
-    for (const v of voices) v.osc.stop(time);
+    for (const v of voices) for (const s of v.sources) s.stop(time);
     voices.clear();
   };
 
@@ -228,8 +330,20 @@ export function createSoundEngine(options: { enabled?: boolean } = {}): SoundEng
         return true;
       }
 
+      if (event.kind === 'watcher-scare') {
+        const busy = [...voices].some(
+          (v) => v.kind === 'ALARM' || v.kind === 'FLATLINE_TONE' || v.kind === 'WATCHER_SCARE',
+        );
+        if (busy) return false;
+        // Beeps pause while it plays: scheduled ones are cut, later ones overlap and are dropped.
+        clearBeeps(now, now + WATCHER_SCARE_SPEC.durationS, now);
+        scheduleScare(b, out, now);
+        return true;
+      }
+
       if (event.kind === 'alarm') {
         if (find('ALARM') !== undefined) return false;
+        cutScare(now);
         const tone = find('FLATLINE_TONE');
         const replayTone = tone !== undefined && tone.start >= now - SAME_RESPONSE_S;
         if (tone !== undefined) cut(tone, now);
@@ -245,6 +359,7 @@ export function createSoundEngine(options: { enabled?: boolean } = {}): SoundEng
 
       // Flatline tone: once per change or opening; after a running alarm, 250 ms later.
       if (find('FLATLINE_TONE') !== undefined) return false;
+      cutScare(now);
       const alarm = find('ALARM');
       const start = alarm === undefined ? now : alarm.end + TONE_AFTER_ALARM_S;
       clearBeeps(start, start + SOUND_SPECS.FLATLINE_TONE.durationS, now);
