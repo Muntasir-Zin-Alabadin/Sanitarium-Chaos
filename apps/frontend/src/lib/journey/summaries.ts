@@ -26,6 +26,46 @@ export const PRIMARY_KEY_LABEL: Readonly<Record<JourneyAction, string>> = {
 
 export const EXAMINATION_IN_PROGRESS = 'EXAMINATION IN PROGRESS';
 
+/** Label of the pressed primary key while its request runs (shown with `aria-busy`). */
+export const BUSY_KEY_LABEL: Readonly<Record<Exclude<JourneyAction, 'RESET_PATIENT'>, string>> = {
+  START_EXAMINATION: 'EXAMINING…',
+  CONTINUE_EXAMINATION: 'EXAMINING…',
+  NEW_EXAMINATION: 'EXAMINING…',
+  AUTOPSY: 'PERFORMING AUTOPSY…',
+  APPLY_TREATMENT: 'APPLYING TREATMENT…',
+  VERIFY_CURE: 'VERIFYING…',
+};
+
+/** Hints shown while the Treatment and Verify Cure sections do not apply yet. */
+export const TREATMENT_LOCKED_HINT = 'Treatment unlocks after the autopsy report is ready.';
+export const VERIFY_LOCKED_HINT = 'Verify Cure unlocks after a treatment is applied.';
+
+/**
+ * What the primary key does next, as one sentence after the summary (design 4.3.9.2).
+ * `primaryClass` is the recorded Failure_Class of the primary finding, if any.
+ */
+export function nextStepText(action: JourneyAction, primaryClass: FailureClass | null): string {
+  const key = PRIMARY_KEY_LABEL[action];
+  switch (action) {
+    case 'START_EXAMINATION':
+      return `Next: ${key} to run the baseline and the adversarial tests.`;
+    case 'CONTINUE_EXAMINATION':
+      return `Next: ${key} to run the adversarial tests after the baseline mismatch.`;
+    case 'NEW_EXAMINATION':
+      return `Next: ${key} to run the tests again.`;
+    case 'AUTOPSY':
+      return primaryClass === 'UNEXPECTED_CRASH'
+        ? `Next: ${key} to see why it crashed.`
+        : `Next: ${key} to see why this finding was recorded.`;
+    case 'APPLY_TREATMENT':
+      return `Next: ${key} to apply the simulated patch for this one weakness.`;
+    case 'VERIFY_CURE':
+      return `Next: ${key} to replay the stored payload and the valid baseline.`;
+    case 'RESET_PATIENT':
+      return `Next: ${key} to return the Patient to its initial state; history is preserved.`;
+  }
+}
+
 export interface SummarySources {
   readonly journey: Pick<JourneyView, 'step'>;
   /** The latest terminal Examination the journey was derived from. */

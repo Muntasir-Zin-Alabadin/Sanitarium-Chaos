@@ -20,8 +20,7 @@ function render(props: Partial<ResultsOverviewProps> = {}): string {
     <ResultsOverview
       view={base}
       currentResetEpoch={0}
-      onSelectAutopsy={noop}
-      onVerifyCure={noop}
+      onAutopsyKey={noop}
       onContinue={noop}
       {...props}
     />,
@@ -40,7 +39,9 @@ describe('ResultsOverview', () => {
     expect(text).toContain('DETERMINISTIC FALLBACK (reason: not configured)');
     expect(text).toContain('CONTROLLED IN-PROCESS SIMULATION');
     expect(text).toContain('1 NOT EXECUTED');
-    expect(text).toContain('Primary finding: Negative amount');
+    expect(text).toContain('Primary finding: the one treatable weakness Negative amount');
+    expect(text).toContain('PERFORM AUTOPSY');
+    expect(text).not.toMatch(/shown below/i);
     expect(text).toContain('UNHANDLED SERVER ERROR OBSERVED');
     expect(text).toContain('1 test rejected correctly');
     expect(html).not.toContain('data-key="primary"');
@@ -89,14 +90,10 @@ describe('ResultsOverview', () => {
     }
   });
 
-  it('short cards: NOT COVERED after the primary Autopsy, secondary Autopsy and Verify Cure', () => {
+  it('short cards: test name title, chip only, NOT COVERED line, no Verify Cure key', () => {
     const view = completedView({
       findings: [primaryFinding, { ...rejection, failureClass: 'IMPROPER_VALIDATION' }],
     });
-    const before = render({ view });
-    expect(before).toContain('data-testid="short-card"');
-    expect(before).not.toContain('NOT COVERED BY THIS TREATMENT');
-    expect(before).not.toContain('rejected correctly');
     const html = render({
       view,
       careByFinding: {
@@ -104,12 +101,62 @@ describe('ResultsOverview', () => {
       },
       inactive: true,
     });
-    expect(textOf(html)).toContain('NOT COVERED BY THIS TREATMENT');
-    for (const id of ['short-card-autopsy', 'short-card-verify', 'primary-show-autopsy']) {
+    const card = html.slice(html.indexOf('>', html.indexOf('data-testid="short-card"')) + 1);
+    const text = textOf(card);
+    expect(text.trim().startsWith('Missing amount')).toBe(true);
+    expect(text).toContain('IMPROPER VALIDATION');
+    expect(text).toContain('NOT COVERED BY THIS TREATMENT');
+    expect(text).toContain('This Patient has one treatable weakness: Negative amount.');
+    expect(card).not.toContain('data-testid="stamp"');
+    expect(html).toContain('data-testid="stamp"');
+    expect(html).not.toContain('short-card-verify');
+    expect(html).not.toContain('rejected correctly');
+    for (const id of ['short-card-autopsy', 'primary-autopsy-key']) {
       const tag = tagOf(html, id);
       expect(tag).toContain('data-key="secondary"');
       expect(tag).toContain('aria-disabled="true"');
     }
+    // With a recorded report the primary key toggles the inline drawer.
+    expect(tagOf(html, 'primary-autopsy-key')).toContain('aria-expanded="false"');
+    expect(textOf(html)).toContain('OPEN AUTOPSY');
+  });
+
+  it('renders the open Autopsy drawer directly under its chart, before the other findings', () => {
+    const view = completedView({
+      findings: [primaryFinding, { ...rejection, failureClass: 'IMPROPER_VALIDATION' }],
+    });
+    const html = render({
+      view,
+      careByFinding: {
+        [primaryFinding.id]: { autopsy: autopsyView(), verifications: [], notCovered: null },
+      },
+      openAutopsyIds: new Set([primaryFinding.id]),
+      renderAutopsy: (id) => <p data-testid="drawer-body">{id}</p>,
+      afterPrimary: <p data-testid="care-slot">care</p>,
+    });
+    expect(tagOf(html, 'primary-autopsy-key')).toContain('aria-expanded="true"');
+    expect(textOf(html)).toContain('CLOSE AUTOPSY');
+    const order = ['primary-chart', 'autopsy-drawer', 'care-slot', 'short-card', 'show-details'];
+    const positions = order.map((id) => html.indexOf(`data-testid="${id}"`));
+    expect(positions.every((p) => p >= 0)).toBe(true);
+    expect([...positions].sort((a, b) => a - b)).toEqual(positions);
+  });
+
+  it('a pending Autopsy shows the busy label with aria-busy and stays focusable', () => {
+    const html = render({
+      careByFinding: {
+        [primaryFinding.id]: {
+          autopsy: null,
+          verifications: [],
+          notCovered: null,
+          pending: 'autopsy',
+        },
+      },
+    });
+    const tag = tagOf(html, 'primary-autopsy-key');
+    expect(tag).toContain('aria-busy="true"');
+    expect(tag).not.toContain(' disabled');
+    expect(textOf(html)).toContain('PERFORMING AUTOPSY…');
   });
 
   it('AI labels: per-test source, AI NOTE (UNTRUSTED), discard count and discard log', () => {

@@ -37,6 +37,53 @@ export interface FindingCare {
   readonly autopsy: AutopsyView | null;
   readonly verifications: readonly VerificationView[];
   readonly notCovered: NotCoveredView | null;
+  /** A request for this finding is in flight (store only; absent in fixtures). */
+  readonly pending?: 'autopsy' | 'verify' | 'load' | null;
+}
+
+/** Labels of the Autopsy key on a finding chart or card (no "shown below" wording). */
+export const AUTOPSY_KEY_LABEL = {
+  perform: 'PERFORM AUTOPSY',
+  busy: 'PERFORMING AUTOPSY…',
+  open: 'OPEN AUTOPSY',
+  close: 'CLOSE AUTOPSY',
+} as const;
+
+export interface AutopsyKeyState {
+  label: string;
+  /** The Autopsy request runs: `aria-busy`, the key stays focusable. */
+  busy: boolean;
+  /** `aria-expanded` once a report exists; undefined before (the key performs it). */
+  expanded: boolean | undefined;
+  /** What a press does: request the report, or open or close its drawer. */
+  press: 'perform' | 'toggle' | 'none';
+}
+
+/** State of a finding's Autopsy key from the recorded report, the request and the drawer. */
+export function autopsyKeyState(
+  hasReport: boolean,
+  pending: boolean,
+  open: boolean,
+): AutopsyKeyState {
+  if (pending) {
+    return { label: AUTOPSY_KEY_LABEL.busy, busy: true, expanded: undefined, press: 'none' };
+  }
+  if (!hasReport) {
+    return { label: AUTOPSY_KEY_LABEL.perform, busy: false, expanded: undefined, press: 'perform' };
+  }
+  return {
+    label: open ? AUTOPSY_KEY_LABEL.close : AUTOPSY_KEY_LABEL.open,
+    busy: false,
+    expanded: open,
+    press: 'toggle',
+  };
+}
+
+/** The one line on a non-primary card in place of a Verify Cure key (Req 17.1, 18.11). */
+export function coverageSentence(treatableWeakness: string | null): string {
+  return treatableWeakness === null || treatableWeakness === ''
+    ? 'This Patient has one treatable weakness.'
+    : `This Patient has one treatable weakness: ${treatableWeakness}.`;
 }
 
 export interface OverviewLabels {
@@ -71,6 +118,7 @@ export interface PrimaryChart {
   body: string | null;
   stackTrace: string | null;
   autopsy: AutopsyView | null;
+  autopsyPending: boolean;
   beforeReset: boolean;
 }
 
@@ -83,6 +131,8 @@ export interface ShortCard {
   classDisplay: ClassDisplay;
   /** "NOT COVERED BY THIS TREATMENT" applies (Req 17.1, 18.11). */
   notCovered: boolean;
+  autopsy: AutopsyView | null;
+  autopsyPending: boolean;
   beforeReset: boolean;
 }
 
@@ -177,6 +227,7 @@ export function resultsOverview(
       body: result?.body ?? null,
       stackTrace: result?.stackTrace ?? null,
       autopsy: primaryAutopsy,
+      autopsyPending: primaryCare.pending === 'autopsy',
       beforeReset: beforeResetOf(primaryFinding),
     };
   }
@@ -190,6 +241,8 @@ export function resultsOverview(
       statusText: statusOf(f),
       classDisplay: FAILURE_CLASS_DISPLAY[f.failureClass],
       notCovered: treatmentDiscussed || care(f.id).notCovered !== null,
+      autopsy: care(f.id).autopsy ?? f.autopsy ?? null,
+      autopsyPending: care(f.id).pending === 'autopsy',
       beforeReset: beforeResetOf(f),
     }));
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
@@ -9,6 +9,8 @@ import type { ExaminationView, ExpectedBaseline } from '@sanitarium/contracts';
 import { AI_NOTE_LABEL, BEFORE_RESET_LABEL, NOT_COVERED_LABEL } from '@/lib/care/view-model';
 import {
   NO_PRIMARY_SENTENCE,
+  autopsyKeyState,
+  coverageSentence,
   rejectionLineText,
   resultsOverview,
   type FindingCare,
@@ -16,6 +18,8 @@ import {
   type ShortCard,
 } from '@/lib/examination/results-overview';
 import { PRIMARY_KEY_LABEL } from '@/lib/journey/summaries';
+import { revealOutlineSx } from '@/lib/use-reveal-section';
+import { autopsyDrawerId } from '@/components/care/AutopsyPanel';
 import { FindingStamp } from '@/components/decay/Stamp';
 import { ChartPaper } from '@/components/surfaces/Surfaces';
 import { ClassChip } from './ClassChip';
@@ -23,9 +27,13 @@ import { ExecutionResultsView } from './ExecutionResultsView';
 import { FindingsList } from './FindingsList';
 import { UntrustedText } from './UntrustedText';
 
-// Grouped results view (design 4.3.9.3, Req 27.24a, 27.24b, 27.25, 27.26). Every control
-// here is a secondary key (`data-key="secondary"`); the one primary key lives in the
-// StepActionPanel.
+// Grouped results view (design 4.3.9.3, Req 27.24a, 27.24b, 27.25, 27.26), in journey order:
+// label line, primary chart with its inline Autopsy drawer, the care sections (slot), other
+// findings with their drawers, folded rejections, Show details. Every control here is a
+// secondary key (`data-key="secondary"`); the one primary key lives in the StepActionPanel.
+
+/** Focus target after an Examination finishes. */
+export const RESULTS_HEADING_ID = 'results-overview-heading';
 
 export interface ResultsOverviewProps {
   view: ExaminationView;
@@ -34,9 +42,16 @@ export interface ResultsOverviewProps {
   expectedBaseline?: ExpectedBaseline;
   /** An Examination is running: controls stay focusable with `aria-disabled`. */
   inactive?: boolean;
-  selectedFindingId?: string | null;
-  onSelectAutopsy(findingId: string): void;
-  onVerifyCure(findingId: string): void;
+  /** Findings whose Autopsy drawer is open. */
+  openAutopsyIds?: ReadonlySet<string>;
+  /** A finding's Autopsy key was pressed (perform the Autopsy, or open or close the drawer). */
+  onAutopsyKey(findingId: string): void;
+  /** The Autopsy drawer of one finding, rendered directly under its chart or card. */
+  renderAutopsy?: (findingId: string) => ReactNode;
+  /** Treatment and Verify Cure sections, placed right after the primary chart. */
+  afterPrimary?: ReactNode;
+  /** The Patient's treatable weakness, used when this Examination has no primary finding. */
+  treatableWeakness?: string;
   onContinue(examinationId: string): void;
   /** Initial state of the toggles (tests render static markup). */
   defaultDetailsOpen?: boolean;
@@ -66,14 +81,20 @@ function SecondaryKey({
   testId,
   inactive,
   onPress,
-  pressed,
+  busy = false,
+  expanded,
+  controls,
 }: {
   label: string;
   testId: string;
   inactive: boolean;
   onPress(): void;
-  pressed?: boolean;
+  /** The key's request runs: `aria-busy`, presses ignored, the key stays focusable. */
+  busy?: boolean;
+  expanded?: boolean;
+  controls?: string;
 }) {
+  const off = inactive || busy;
   return (
     <Button
       size="small"
@@ -81,14 +102,59 @@ function SecondaryKey({
       color="inherit"
       data-key="secondary"
       data-testid={testId}
-      aria-pressed={pressed}
-      aria-disabled={inactive ? 'true' : undefined}
+      aria-expanded={expanded}
+      aria-controls={controls}
+      aria-busy={busy ? 'true' : undefined}
+      aria-disabled={off ? 'true' : undefined}
       onClick={() => {
-        if (!inactive) onPress();
+        if (!off) onPress();
       }}
     >
       {label}
     </Button>
+  );
+}
+
+/** The Autopsy key of one finding chart or card. */
+function AutopsyKey({
+  findingId,
+  hasReport,
+  pending,
+  open,
+  inactive,
+  testId,
+  onPress,
+}: {
+  findingId: string;
+  hasReport: boolean;
+  pending: boolean;
+  open: boolean;
+  inactive: boolean;
+  testId: string;
+  onPress(findingId: string): void;
+}) {
+  const state = autopsyKeyState(hasReport, pending, open);
+  return (
+    <SecondaryKey
+      label={state.label}
+      testId={testId}
+      inactive={inactive}
+      busy={state.busy}
+      expanded={state.expanded}
+      controls={open ? autopsyDrawerId(findingId) : undefined}
+      onPress={() => onPress(findingId)}
+    />
+  );
+}
+
+const NO_OPEN_IDS: ReadonlySet<string> = new Set();
+
+/** Wrapper of the inline Autopsy drawer under a chart or card. */
+function Drawer({ findingId, children }: { findingId: string; children: ReactNode }) {
+  return (
+    <Box id={autopsyDrawerId(findingId)} data-testid="autopsy-drawer" sx={{ minWidth: 0 }}>
+      {children}
+    </Box>
   );
 }
 
@@ -107,13 +173,13 @@ function Field({ name, value }: { name: string; value: string }) {
 function PrimaryChartView({
   chart,
   inactive,
-  selected,
-  onSelectAutopsy,
+  open,
+  onAutopsyKey,
 }: {
   chart: PrimaryChart;
   inactive: boolean;
-  selected: boolean;
-  onSelectAutopsy(findingId: string): void;
+  open: boolean;
+  onAutopsyKey(findingId: string): void;
 }) {
   return (
     <ChartPaper
@@ -132,21 +198,24 @@ function PrimaryChartView({
         <FindingStamp failureClass={chart.finding.failureClass} />
         {chart.beforeReset ? <Label text={BEFORE_RESET_LABEL} testId="before-reset" /> : null}
       </Box>
+      <Typography variant="caption" component="p" sx={{ fontWeight: 700 }}>
+        Primary finding: the one treatable weakness
+      </Typography>
       <Typography
         variant="subtitle1"
         component="h4"
         id="primary-chart-heading"
         sx={{ overflowWrap: 'anywhere' }}
       >
-        Primary finding: {chart.testName}
+        {chart.testName}
       </Typography>
       <Box>
         <ClassChip display={chart.classDisplay} />
       </Box>
-      <Field name="Category" value={chart.category} />
-      <Field name="Source" value={chart.sourceLabel} />
-      <Field name="Expected" value={chart.expectedText} />
       <Field name="Status" value={chart.statusText} />
+      <Field name="Source" value={chart.sourceLabel} />
+      <Field name="Category" value={chart.category} />
+      <Field name="Expected" value={chart.expectedText} />
       <Field name="Latency" value={chart.latencyText} />
       <Field name="Mode" value={chart.modeLabel} />
       {chart.aiNote === null ? null : (
@@ -185,15 +254,15 @@ function PrimaryChartView({
         <Typography variant="body2" data-testid="primary-autopsy-entry">
           {chart.autopsy === null ? 'Autopsy: not performed yet.' : 'Autopsy: report recorded.'}
         </Typography>
-        {chart.autopsy === null ? null : (
-          <SecondaryKey
-            label={selected ? 'Autopsy shown below' : 'Show Autopsy'}
-            testId="primary-show-autopsy"
-            inactive={inactive}
-            pressed={selected}
-            onPress={() => onSelectAutopsy(chart.finding.id)}
-          />
-        )}
+        <AutopsyKey
+          findingId={chart.finding.id}
+          hasReport={chart.autopsy !== null}
+          pending={chart.autopsyPending}
+          open={open}
+          inactive={inactive}
+          testId="primary-autopsy-key"
+          onPress={onAutopsyKey}
+        />
       </Box>
     </ChartPaper>
   );
@@ -201,54 +270,65 @@ function PrimaryChartView({
 
 function ShortCardView({
   card,
+  treatableWeakness,
   inactive,
-  selected,
-  onSelectAutopsy,
-  onVerifyCure,
+  open,
+  onAutopsyKey,
 }: {
   card: ShortCard;
+  treatableWeakness: string | null;
   inactive: boolean;
-  selected: boolean;
-  onSelectAutopsy(findingId: string): void;
-  onVerifyCure(findingId: string): void;
+  open: boolean;
+  onAutopsyKey(findingId: string): void;
 }) {
+  const headingId = `short-card-heading-${card.finding.id}`;
   return (
+    // Class chip only (icon, text, color): the red stamp stays on the primary chart.
     <ChartPaper
-      component="li"
+      component="article"
       data-testid="short-card"
+      aria-labelledby={headingId}
       sx={{ p: 1.5, display: 'grid', gap: 0.75, minWidth: 0 }}
     >
-      <FindingStamp failureClass={card.finding.failureClass} />
+      <Typography
+        variant="subtitle2"
+        component="h4"
+        id={headingId}
+        data-testid="short-card-title"
+        sx={{ overflowWrap: 'anywhere' }}
+      >
+        {card.testName}
+      </Typography>
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
         <ClassChip display={card.classDisplay} />
         {card.beforeReset ? <Label text={BEFORE_RESET_LABEL} testId="before-reset" /> : null}
       </Box>
-      <Typography variant="body2" sx={{ ...tabular, overflowWrap: 'anywhere' }}>
-        {card.testName}: status {card.statusText}
+      <Typography variant="body2" sx={tabular} data-testid="short-card-status">
+        Status: {card.statusText}
       </Typography>
       {card.sourceLabel === '' ? null : (
         <Typography variant="body2" data-testid="short-card-source">
           Source: {card.sourceLabel}
         </Typography>
       )}
-      {card.notCovered ? (
+      {/* One line in place of a Verify Cure key: the treatment covers the primary only. */}
+      <Box data-testid="coverage-line" sx={{ display: 'grid', gap: 0.25, minWidth: 0 }}>
         <Typography variant="body2" sx={{ fontWeight: 700 }} data-testid="not-covered">
           {NOT_COVERED_LABEL}
         </Typography>
-      ) : null}
+        <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>
+          {coverageSentence(treatableWeakness)}
+        </Typography>
+      </Box>
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-        <SecondaryKey
-          label={selected ? 'Autopsy shown below' : 'Open Autopsy'}
+        <AutopsyKey
+          findingId={card.finding.id}
+          hasReport={card.autopsy !== null}
+          pending={card.autopsyPending}
+          open={open}
+          inactive={inactive}
           testId="short-card-autopsy"
-          inactive={inactive}
-          pressed={selected}
-          onPress={() => onSelectAutopsy(card.finding.id)}
-        />
-        <SecondaryKey
-          label="Verify Cure"
-          testId="short-card-verify"
-          inactive={inactive}
-          onPress={() => onVerifyCure(card.finding.id)}
+          onPress={onAutopsyKey}
         />
       </Box>
     </ChartPaper>
@@ -257,7 +337,11 @@ function ShortCardView({
 
 export function ResultsOverview(props: ResultsOverviewProps) {
   const { view, currentResetEpoch, careByFinding = {}, inactive = false } = props;
-  const selectedFindingId = props.selectedFindingId ?? null;
+  const openIds = props.openAutopsyIds ?? NO_OPEN_IDS;
+  const drawer = (findingId: string) =>
+    openIds.has(findingId) && props.renderAutopsy !== undefined ? (
+      <Drawer findingId={findingId}>{props.renderAutopsy(findingId)}</Drawer>
+    ) : null;
   const [detailsOpen, setDetailsOpen] = useState(props.defaultDetailsOpen ?? false);
   const [rejectionsOpen, setRejectionsOpen] = useState(props.defaultRejectionsOpen ?? false);
   const baseId = useId();
@@ -267,14 +351,23 @@ export function ResultsOverview(props: ResultsOverviewProps) {
   const { labels } = model;
   const rejectionText = rejectionLineText(model.rejections.length);
 
+  const treatableWeakness = model.primary?.testName ?? props.treatableWeakness ?? null;
+
   return (
     <Box
       component="section"
-      aria-labelledby="results-overview-heading"
+      aria-labelledby={RESULTS_HEADING_ID}
       data-testid="results-overview"
-      sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: 'minmax(0, 1fr)' }}
+      data-reveal-section=""
+      sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: 'minmax(0, 1fr)', ...revealOutlineSx }}
     >
-      <Typography variant="h6" component="h3" id="results-overview-heading">
+      <Typography
+        variant="h6"
+        component="h3"
+        id={RESULTS_HEADING_ID}
+        tabIndex={-1}
+        data-testid="results-heading"
+      >
         Results
       </Typography>
 
@@ -328,37 +421,53 @@ export function ResultsOverview(props: ResultsOverviewProps) {
           {NO_PRIMARY_SENTENCE}
         </Typography>
       ) : (
-        <PrimaryChartView
-          chart={model.primary}
-          inactive={inactive}
-          selected={model.primary.finding.id === selectedFindingId}
-          onSelectAutopsy={props.onSelectAutopsy}
-        />
+        <Box sx={{ display: 'grid', gap: 1, minWidth: 0 }}>
+          <PrimaryChartView
+            chart={model.primary}
+            inactive={inactive}
+            open={openIds.has(model.primary.finding.id)}
+            onAutopsyKey={props.onAutopsyKey}
+          />
+          {drawer(model.primary.finding.id)}
+        </Box>
       )}
 
+      {props.afterPrimary ?? null}
+
       {model.others.length === 0 ? null : (
-        <Box
-          component="ul"
-          aria-label="Other findings"
-          sx={{
-            listStyle: 'none',
-            m: 0,
-            p: 0,
-            display: 'grid',
-            gap: 1,
-            gridTemplateColumns: 'minmax(0, 1fr)',
-          }}
-        >
-          {model.others.map((card) => (
-            <ShortCardView
-              key={card.finding.id}
-              card={card}
-              inactive={inactive}
-              selected={card.finding.id === selectedFindingId}
-              onSelectAutopsy={props.onSelectAutopsy}
-              onVerifyCure={props.onVerifyCure}
-            />
-          ))}
+        <Box sx={{ display: 'grid', gap: 1, minWidth: 0 }}>
+          <Typography variant="subtitle2" component="p" id={`${baseId}-others`}>
+            Other findings
+          </Typography>
+          <Box
+            component="ul"
+            aria-labelledby={`${baseId}-others`}
+            sx={{
+              listStyle: 'none',
+              m: 0,
+              p: 0,
+              display: 'grid',
+              gap: 1,
+              gridTemplateColumns: 'minmax(0, 1fr)',
+            }}
+          >
+            {model.others.map((card) => (
+              <Box
+                component="li"
+                key={card.finding.id}
+                sx={{ display: 'grid', gap: 1, minWidth: 0 }}
+              >
+                <ShortCardView
+                  card={card}
+                  treatableWeakness={treatableWeakness}
+                  inactive={inactive}
+                  open={openIds.has(card.finding.id)}
+                  onAutopsyKey={props.onAutopsyKey}
+                />
+                {drawer(card.finding.id)}
+              </Box>
+            ))}
+          </Box>
         </Box>
       )}
 
@@ -437,12 +546,7 @@ export function ResultsOverview(props: ResultsOverviewProps) {
               </Box>
             )}
             <ExecutionResultsView view={view} expectedBaseline={props.expectedBaseline} />
-            <FindingsList
-              view={view}
-              currentResetEpoch={currentResetEpoch}
-              selectedFindingId={selectedFindingId}
-              onSelectAutopsy={props.onSelectAutopsy}
-            />
+            <FindingsList view={view} currentResetEpoch={currentResetEpoch} />
           </>
         ) : null}
       </Box>

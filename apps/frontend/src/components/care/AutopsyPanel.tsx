@@ -2,13 +2,13 @@
 
 import type { ReactNode } from 'react';
 import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import Typography from '@mui/material/Typography';
 import type { AutopsyView, FindingView } from '@sanitarium/contracts';
 import { UntrustedText } from '@/components/examination/UntrustedText';
 import { ChartPaper } from '@/components/surfaces/Surfaces';
 import { autopsyDisplay } from '@/lib/care/view-model';
+import { revealOutlineSx } from '@/lib/use-reveal-section';
 import type { FindingCareEntry } from '@/state/store';
 import { CodeCompare } from './CodeCompare';
 
@@ -47,53 +47,61 @@ function Block({
  * interpretation are separate blocks; root cause, remediation, evidence and the copyable
  * code comparison follow. Report text is rendered as text nodes only (Req 16.5).
  */
+/** Id of the Autopsy drawer heading of one finding (focus target after PERFORM AUTOPSY). */
+export function autopsyHeadingId(findingId: string): string {
+  return `autopsy-heading-${findingId}`;
+}
+
+/** Id of the Autopsy drawer of one finding (`aria-controls` of its key). */
+export function autopsyDrawerId(findingId: string): string {
+  return `autopsy-drawer-${findingId}`;
+}
+
 export function AutopsyPanel({
   finding,
   testName,
   entry,
   autopsy,
-  onRequest,
 }: {
   finding: FindingView;
   testName: string;
   entry: FindingCareEntry;
   autopsy: AutopsyView | null;
-  onRequest(): void;
 }) {
   const pending = entry.pending === 'autopsy';
   const display = autopsy === null ? null : autopsyDisplay(autopsy.report);
+  const headingId = autopsyHeadingId(finding.id);
   return (
     // The AutopsyReport is chart paper with dark ink (design 4.3.6).
     <ChartPaper
       component="section"
-      aria-labelledby="autopsy-heading"
+      aria-labelledby={headingId}
+      aria-busy={pending ? 'true' : undefined}
       data-testid="autopsy-panel"
       data-finding-id={finding.id}
-      sx={{ p: 2, display: 'grid', gap: 1.5, gridTemplateColumns: 'minmax(0, 1fr)' }}
+      data-reveal-section=""
+      sx={{
+        p: 2,
+        display: 'grid',
+        gap: 1.5,
+        gridTemplateColumns: 'minmax(0, 1fr)',
+        ...revealOutlineSx,
+      }}
     >
       <Typography
         variant="h6"
-        component="h3"
-        id="autopsy-heading"
+        component="h5"
+        id={headingId}
+        tabIndex={-1}
+        data-testid="autopsy-heading"
         sx={{ overflowWrap: 'anywhere' }}
       >
         Autopsy: {testName}
       </Typography>
-      {autopsy === null ? (
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
-          <Button
-            variant="outlined"
-            color="inherit"
-            data-key="secondary"
-            onClick={onRequest}
-            disabled={pending}
-          >
-            {pending ? 'Autopsy in progress' : 'Request Autopsy'}
-          </Button>
-          <Typography variant="body2" color="text.secondary">
-            A separate request of up to 25 s. It edits no source file.
-          </Typography>
-        </Box>
+      {autopsy === null && pending ? (
+        <Typography variant="body2" color="text.secondary" data-testid="autopsy-pending">
+          Autopsy in progress. A separate request of up to 25 s; it edits no source file.
+        </Typography>
       ) : null}
       {entry.error === null ? null : (
         <Typography variant="body2" sx={{ fontWeight: 700 }} data-testid="autopsy-error">
@@ -133,20 +141,20 @@ export function AutopsyPanel({
             )}
           </Block>
           <Box sx={{ display: 'grid', gap: 0.5, minWidth: 0 }}>
-            <Typography variant="subtitle2" component="h4">
+            <Typography variant="subtitle2" component="h6">
               Probable root cause
             </Typography>
             <UntrustedText text={autopsy.report.probableRootCause} testId="autopsy-root-cause" />
           </Box>
           <Box sx={{ display: 'grid', gap: 0.5, minWidth: 0 }}>
-            <Typography variant="subtitle2" component="h4">
+            <Typography variant="subtitle2" component="h6">
               Recommended remediation
             </Typography>
             <UntrustedText text={autopsy.report.remediation} testId="autopsy-remediation" />
           </Box>
           {autopsy.report.evidence.length === 0 ? null : (
             <Box sx={{ display: 'grid', gap: 0.5, minWidth: 0 }}>
-              <Typography variant="subtitle2" component="h4">
+              <Typography variant="subtitle2" component="h6">
                 Evidence
               </Typography>
               <Box component="ul" sx={{ m: 0, pl: 3, display: 'grid', gap: 0.5 }}>

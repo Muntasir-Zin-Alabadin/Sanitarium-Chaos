@@ -1,11 +1,9 @@
 'use client';
 
 import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import Typography from '@mui/material/Typography';
 import type { ExaminationView } from '@sanitarium/contracts';
-import { FindingStamp } from '@/components/decay/Stamp';
 import { ChartPaper } from '@/components/surfaces/Surfaces';
 import {
   FAILURE_CLASS_DISPLAY,
@@ -22,21 +20,17 @@ import { ClassChip } from './ClassChip';
 import { Disclosure, UntrustedText } from './UntrustedText';
 
 /**
- * Findings of one Examination (design 4.3.3). The deterministic observation and the AI
- * interpretation are separate blocks (Req 14.4); every recorded text is a text node.
+ * Findings of one Examination (design 4.3.3), shown under Show details. The deterministic
+ * observation and the AI interpretation are separate blocks (Req 14.4); every recorded text
+ * is a text node. The Autopsy keys live on the finding charts and cards, not here.
  */
 export function FindingsList({
   view,
   currentResetEpoch,
-  selectedFindingId = null,
-  onSelectAutopsy,
 }: {
   view: ExaminationView;
   /** The Patient's current reset epoch; when absent the recorded `beforeReset` is used. */
   currentResetEpoch?: number;
-  selectedFindingId?: string | null;
-  /** Shows an Autopsy button on every finding that can have one. */
-  onSelectAutopsy?: (findingId: string) => void;
 }) {
   const testById = new Map(view.testCases.map((t) => [t.id, t]));
   const findings = [...view.findings].sort(
@@ -73,7 +67,6 @@ export function FindingsList({
               currentResetEpoch === undefined
                 ? finding.beforeReset
                 : isBeforeReset(finding.resetEpoch, currentResetEpoch);
-            const selected = finding.id === selectedFindingId;
             return (
               <ChartPaper
                 component="li"
@@ -82,7 +75,6 @@ export function FindingsList({
                 data-primary={finding.isPrimary}
                 sx={{ p: 2, display: 'grid', gap: 1, minWidth: 0 }}
               >
-                <FindingStamp failureClass={finding.failureClass} />
                 <Typography variant="subtitle1" component="h4" sx={{ overflowWrap: 'anywhere' }}>
                   {testCase?.name ?? 'Test'}
                   {testCase === undefined ? '' : ` (${categoryText(testCase.category)})`}
@@ -143,19 +135,6 @@ export function FindingsList({
                     <UntrustedText text={finding.actual.bodyExcerpt} />
                   </Disclosure>
                 )}
-                {onSelectAutopsy !== undefined && autopsyAvailable(finding) ? (
-                  <Box>
-                    <Button
-                      size="small"
-                      variant={selected ? 'contained' : 'outlined'}
-                      aria-pressed={selected}
-                      onClick={() => onSelectAutopsy(finding.id)}
-                      data-testid="open-autopsy"
-                    >
-                      {selected ? 'Autopsy shown below' : 'Open Autopsy'}
-                    </Button>
-                  </Box>
-                ) : null}
               </ChartPaper>
             );
           })}

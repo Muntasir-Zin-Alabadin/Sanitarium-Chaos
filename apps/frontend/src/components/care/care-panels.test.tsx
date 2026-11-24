@@ -34,17 +34,19 @@ const treatment = {
 const names = new Map([[OTHER.testCaseId, 'Missing amount']]);
 
 describe('AutopsyPanel', () => {
-  it('offers Request Autopsy before a report exists', () => {
+  it('shows progress with aria-busy and a focusable per-finding heading while the report loads', () => {
     const html = renderMarkup(
       <AutopsyPanel
         finding={PRIMARY}
         testName="Negative amount"
-        entry={EMPTY_FINDING_CARE}
+        entry={{ ...EMPTY_FINDING_CARE, pending: 'autopsy' }}
         autopsy={null}
-        onRequest={() => undefined}
       />,
     );
-    expect(textOf(html)).toContain('Request Autopsy');
+    expect(textOf(html)).toContain('Autopsy in progress');
+    expect(html).toContain('aria-busy="true"');
+    expect(html).toContain(`id="autopsy-heading-${PRIMARY.id}"`);
+    expect(html).toContain('tabindex="-1"');
     expect(count(html, 'autopsy-report')).toBe(0);
   });
 
@@ -55,7 +57,6 @@ describe('AutopsyPanel', () => {
         testName="Negative amount"
         entry={EMPTY_FINDING_CARE}
         autopsy={autopsyView()}
-        onRequest={() => undefined}
       />,
     );
     const text = textOf(html);
@@ -82,7 +83,6 @@ describe('AutopsyPanel', () => {
         testName="Negative amount"
         entry={EMPTY_FINDING_CARE}
         autopsy={autopsyView({ source: 'AI_GENERATED', fallbackReason: null })}
-        onRequest={() => undefined}
       />,
     );
     const text = textOf(html);
@@ -177,17 +177,11 @@ describe('FindingsList care markers', () => {
   it('marks findings BEFORE RESET by epoch and states the treatment does not resolve others', () => {
     const view = completedView();
     const findings = [view.findings[0]!, OTHER];
-    const html = renderMarkup(
-      <FindingsList
-        view={{ ...view, findings }}
-        currentResetEpoch={1}
-        selectedFindingId={PRIMARY.id}
-        onSelectAutopsy={() => undefined}
-      />,
-    );
+    const html = renderMarkup(<FindingsList view={{ ...view, findings }} currentResetEpoch={1} />);
     expect(count(html, 'before-reset')).toBe(2);
     expect(count(html, 'not-resolved')).toBe(1);
-    expect(count(html, 'open-autopsy')).toBe(2);
+    // Autopsy keys live on the finding charts and cards; the detail list has none.
+    expect(count(html, 'open-autopsy')).toBe(0);
     expect(textOf(html)).toContain('The recommended treatment does not resolve this finding.');
   });
 });

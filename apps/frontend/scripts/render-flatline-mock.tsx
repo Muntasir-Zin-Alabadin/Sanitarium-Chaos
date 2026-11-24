@@ -449,6 +449,7 @@ export function FlatlineDarkRoom() {
                 <StepActionPanel
                   journey={journey}
                   summary={SUMMARY}
+                  next="Next: PERFORM AUTOPSY to see why it crashed."
                   patientLabel="Ledger/Transfer"
                   op={EMPTY_TREATMENT_OP}
                   onAction={() => undefined}

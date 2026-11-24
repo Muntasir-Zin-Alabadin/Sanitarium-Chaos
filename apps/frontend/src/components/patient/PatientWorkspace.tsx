@@ -13,31 +13,39 @@ import {
   type PatientView,
   type VerificationView,
 } from '@sanitarium/contracts';
-import { AutopsyPanel } from '@/components/care/AutopsyPanel';
+import { AutopsyPanel, autopsyHeadingId } from '@/components/care/AutopsyPanel';
+import { ResetControl } from '@/components/care/ResetControl';
 import { DecayScope } from '@/components/decay/DecayScope';
 import { MorgueDrawerFrame } from '@/components/decay/MorgueDrawerFrame';
 import { CasingDecor, casingDecorSx } from '@/components/decay/decorations/SurfaceDecor';
 import { PatientStamp } from '@/components/decay/Stamp';
+import { StageSignPlate } from '@/components/decay/StageSignPlate';
 import { ChartPaper } from '@/components/surfaces/Surfaces';
 import { BedsideEkg } from '@/components/ekg/BedsideEkg';
 import { useRoomSound } from '@/components/sound/SoundProvider';
-import { TreatmentControls } from '@/components/care/TreatmentControls';
-import { VerifyCurePanel } from '@/components/care/VerifyCurePanel';
+import { TREATMENT_HEADING_ID, TreatmentControls } from '@/components/care/TreatmentControls';
+import { VERIFY_HEADING_ID, VerifyCurePanel } from '@/components/care/VerifyCurePanel';
 import { Watcher } from '@/components/watcher/Watcher';
 import { ForensicWhispers } from '@/components/whispers/ForensicWhispers';
 import { Reveal } from '@/components/motion/Reveal';
 import { useInView } from '@/lib/use-in-view';
 import { ExaminationPanel } from '@/components/examination/ExaminationPanel';
-import { ResultsOverview } from '@/components/examination/ResultsOverview';
+import { RESULTS_HEADING_ID, ResultsOverview } from '@/components/examination/ResultsOverview';
 import { TelemetryStatusLine } from '@/components/examination/TelemetryStatusLine';
 import { JourneyStepBar } from '@/components/journey/JourneyStepBar';
 import { StepActionPanel } from '@/components/journey/StepActionPanel';
 import { getAppApiClient } from '@/lib/api/app-client';
 import { signPlateSx } from '@/theme/sign-plate';
-import { primaryFinding, showApplyTreatment } from '@/lib/care/view-model';
+import { primaryFinding } from '@/lib/care/view-model';
 import { telemetryReading } from '@/lib/examination/view-model';
 import { buildJourneyInput, latestTerminalView } from '@/lib/journey/journey-input';
-import { journeySummary } from '@/lib/journey/summaries';
+import {
+  TREATMENT_LOCKED_HINT,
+  VERIFY_LOCKED_HINT,
+  journeySummary,
+  nextStepText,
+} from '@/lib/journey/summaries';
+import { useRevealSection } from '@/lib/use-reveal-section';
 import { browserDeps } from '@/state/browser-deps';
 import {
   applyTreatment,
@@ -93,9 +101,11 @@ export function PatientWorkspace({ patient }: { patient: PatientView }) {
   const entry = useAppStore((s) => s.examination.byPatient[patient.id]) ?? EMPTY_EXAMINATION_ENTRY;
   const careByFinding = useAppStore((s) => s.care.byFinding);
   const op = useAppStore((s) => s.care.byPatient[patient.id]) ?? EMPTY_TREATMENT_OP;
-  const [chosenId, setChosenId] = useState<string | null>(null);
-  // The Watcher closes its eye while the Autopsy panel is open on screen (decorative).
-  const [autopsyRef, autopsyOpen] = useInView<HTMLDivElement>();
+  // Findings whose inline Autopsy drawer is open (under their chart or card).
+  const [openAutopsyIds, setOpenAutopsyIds] = useState<ReadonlySet<string>>(() => new Set());
+  // The Watcher closes its eye while the primary Autopsy drawer is on screen (decorative).
+  const [primaryDrawerRef, autopsyOpen] = useInView<HTMLDivElement>();
+  const reveal = useRevealSection();
   const { view } = entry;
   const terminalView = useLatestTerminalView(view);
   const latestId = patient.latestExaminationId;
@@ -153,39 +163,153 @@ export function PatientWorkspace({ patient }: { patient: PatientView }) {
     () => new Map((terminalView?.testCases ?? []).map((t) => [t.id, t.name])),
     [terminalView],
   );
+  const findingById = useMemo(
+    () => new Map((terminalView?.findings ?? []).map((f) => [f.id, f])),
+    [terminalView],
+  );
+  const primaryCare =
+    primaryId === null ? EMPTY_FINDING_CARE : (careByFinding[primaryId] ?? EMPTY_FINDING_CARE);
+  const autopsyOf = (findingId: string) =>
+    careByFinding[findingId]?.autopsy ?? findingById.get(findingId)?.autopsy ?? null;
 
-  const chosen = terminalView?.findings.find((f) => f.id === chosenId) ?? primary;
-  const chosenCare =
-    chosen === null ? EMPTY_FINDING_CARE : (careByFinding[chosen.id] ?? EMPTY_FINDING_CARE);
-  const chosenAutopsy = chosen === null ? null : (chosenCare.autopsy ?? chosen.autopsy ?? null);
   const client = () => getAppApiClient();
-  const begin = () => void beginExamination(appStore, client(), patient.id, browserDeps);
+  const begin = () => beginExamination(appStore, client(), patient.id, browserDeps);
   const continueFrom = (examinationId: string) =>
-    void continueExamination(appStore, client(), patient.id, examinationId, browserDeps);
+    continueExamination(appStore, client(), patient.id, examinationId, browserDeps);
 
+  const reset = () => void resetPatient(appStore, client(), patient.id, browserDeps);
+
+  const performAutopsy = (findingId: string) => {
+    setOpenAutopsyIds((open) => (open.has(findingId) ? open : new Set(open).add(findingId)));
+    return requestAutopsy(appStore, client(), findingId, browserDeps);
+  };
+  // A finding's own Autopsy key: perform the Autopsy (the drawer opens under the card at
+  // once and shows the progress), or open or close the drawer of the recorded report.
+  const onAutopsyKey = (findingId: string) => {
+    if (careByFinding[findingId]?.pending === 'autopsy') return;
+    if (autopsyOf(findingId) === null) {
+      void performAutopsy(findingId);
+      return;
+    }
+    setOpenAutopsyIds((open) => {
+      const next = new Set(open);
+      if (!next.delete(findingId)) next.add(findingId);
+      return next;
+    });
+  };
+
+  // The step panel's primary key: run the action, then show its result where the user is.
   const onAction = (action: Exclude<JourneyAction, 'RESET_PATIENT'>) => {
     switch (action) {
       case 'START_EXAMINATION':
       case 'NEW_EXAMINATION':
-        begin();
+        void begin().then(() => reveal(RESULTS_HEADING_ID));
         return;
       case 'CONTINUE_EXAMINATION':
-        if (terminalView !== null) continueFrom(terminalView.id);
+        if (terminalView === null) return;
+        void continueFrom(terminalView.id).then(() => reveal(RESULTS_HEADING_ID));
         return;
-      case 'AUTOPSY':
+      case 'AUTOPSY': {
         if (primary === null) return;
-        setChosenId(primary.id);
-        void requestAutopsy(appStore, client(), primary.id, browserDeps);
+        const id = primary.id;
+        void performAutopsy(id).then(() => reveal(autopsyHeadingId(id)));
         return;
+      }
       case 'APPLY_TREATMENT':
-        void applyTreatment(appStore, client(), patient.id, browserDeps);
+        void applyTreatment(appStore, client(), patient.id, browserDeps).then(() =>
+          reveal(TREATMENT_HEADING_ID),
+        );
         return;
       case 'VERIFY_CURE':
         if (primary === null) return;
-        void verifyCure(appStore, client(), patient.id, primary.id, browserDeps);
+        void verifyCure(appStore, client(), patient.id, primary.id, browserDeps).then(() =>
+          reveal(VERIFY_HEADING_ID),
+        );
         return;
     }
   };
+
+  const stepBusy = ((): boolean => {
+    switch (journey.action) {
+      case 'START_EXAMINATION':
+      case 'NEW_EXAMINATION':
+      case 'CONTINUE_EXAMINATION':
+        return running;
+      case 'AUTOPSY':
+        return primaryCare.pending === 'autopsy';
+      case 'APPLY_TREATMENT':
+        return op.pending === 'apply';
+      case 'VERIFY_CURE':
+        return primaryCare.pending === 'verify';
+      case 'RESET_PATIENT':
+        return false;
+    }
+  })();
+
+  /** The morgue drawer of one finding, directly under its chart or card. */
+  const renderAutopsy = (findingId: string) => {
+    const finding = findingById.get(findingId);
+    if (finding === undefined || finding.failureClass === 'VALID_REJECTION') return null;
+    const panel = (
+      <Reveal>
+        <MorgueDrawerFrame>
+          <AutopsyPanel
+            finding={finding}
+            testName={testNameById.get(finding.testCaseId) ?? 'Test'}
+            entry={careByFinding[findingId] ?? EMPTY_FINDING_CARE}
+            autopsy={autopsyOf(findingId)}
+          />
+        </MorgueDrawerFrame>
+      </Reveal>
+    );
+    // The Watcher closes its eye while the primary Autopsy is on screen (decorative).
+    return findingId === primaryId ? (
+      <Box ref={primaryDrawerRef} sx={{ minWidth: 0 }}>
+        {panel}
+      </Box>
+    ) : (
+      panel
+    );
+  };
+
+  // Treatment and Verify Cure, from the step where they apply (and while their recorded
+  // state or history exists); earlier steps show a one-line locked hint.
+  const showTreatment = journey.step >= 4 || patient.treatment.state === 'TREATED';
+  const showVerify =
+    journey.step >= 5 || primaryCare.verifications.length > 0 || primaryCare.notCovered !== null;
+  const careSections =
+    primary === null ? null : (
+      <Box sx={{ display: 'grid', gap: 1.5, minWidth: 0 }}>
+        {showTreatment ? (
+          <TreatmentControls
+            treatment={patient.treatment}
+            op={op}
+            onApply={() => void applyTreatment(appStore, client(), patient.id, browserDeps)}
+            showApplyKey={false}
+          />
+        ) : (
+          <Typography variant="body2" data-testid="treatment-locked">
+            {TREATMENT_LOCKED_HINT}
+          </Typography>
+        )}
+        {showVerify ? (
+          <VerifyCurePanel
+            finding={primary}
+            entry={primaryCare}
+            currentResetEpoch={patient.treatment.resetEpoch}
+            testNameById={testNameById}
+            onVerify={() =>
+              void verifyCure(appStore, client(), patient.id, primary.id, browserDeps)
+            }
+            showVerifyKey={false}
+          />
+        ) : (
+          <Typography variant="body2" data-testid="verify-locked">
+            {VERIFY_LOCKED_HINT}
+          </Typography>
+        )}
+      </Box>
+    );
 
   return (
     <DecayScope
@@ -202,6 +326,7 @@ export function PatientWorkspace({ patient }: { patient: PatientView }) {
         (primaryId === null || careByFinding[primaryId]?.loaded === true)
       }
       reset={reading.note === 'RESET'}
+      signPlate={false}
     >
       {/* Out of the content flow: fixed in the right gutter or in the sticky header. */}
       <Watcher reading={reading} patientLabel={patient.label} autopsyOpen={autopsyOpen} />
@@ -222,15 +347,23 @@ export function PatientWorkspace({ patient }: { patient: PatientView }) {
           <StepActionPanel
             journey={journey}
             summary={summary}
+            next={nextStepText(journey.action, primary?.failureClass ?? null)}
+            busy={stepBusy}
             patientLabel={patient.label}
             op={op}
             onAction={onAction}
-            onReset={() => void resetPatient(appStore, client(), patient.id, browserDeps)}
-            onNewExamination={begin}
+            onReset={reset}
+            onNewExamination={() => void begin().then(() => reveal(RESULTS_HEADING_ID))}
           />
         </Paper>
-        <Paper sx={{ ...casingSx, gap: 0.5 }}>
+        <Paper sx={{ ...casingSx, gap: 0.5 }} data-testid="bedside">
           <CasingDecor />
+          {/* Bedside: the room condition sits with the EKG it is derived from. */}
+          <StageSignPlate
+            scope="room"
+            stage={deriveDecayStage(reading)}
+            reset={reading.note === 'RESET'}
+          />
           {/* Patient chart: the stamp sits in its header band only while FLATLINE. */}
           <ChartPaper
             data-testid="patient-chart"
@@ -279,6 +412,11 @@ export function PatientWorkspace({ patient }: { patient: PatientView }) {
           )}
         </Paper>
         <ExaminationPanel entry={entry} />
+        <ForensicWhispers
+          findings={terminalView?.findings ?? NO_FINDINGS}
+          testCases={terminalView?.testCases ?? NO_TEST_CASES}
+          currentResetEpoch={patient.treatment.resetEpoch}
+        />
         {terminalView === null ? null : (
           <Reveal>
             <Paper sx={{ ...casingSx, gap: 2 }}>
@@ -289,55 +427,27 @@ export function PatientWorkspace({ patient }: { patient: PatientView }) {
                 careByFinding={careByFinding}
                 expectedBaseline={patient.expectedBaseline}
                 inactive={running}
-                selectedFindingId={chosen?.id ?? null}
-                onSelectAutopsy={setChosenId}
-                onVerifyCure={(findingId) =>
-                  void verifyCure(appStore, client(), patient.id, findingId, browserDeps)
-                }
-                onContinue={continueFrom}
+                openAutopsyIds={openAutopsyIds}
+                onAutopsyKey={onAutopsyKey}
+                renderAutopsy={renderAutopsy}
+                afterPrimary={careSections}
+                treatableWeakness={patient.treatment.resolves}
+                onContinue={(examinationId) => void continueFrom(examinationId)}
               />
             </Paper>
           </Reveal>
         )}
-        <ForensicWhispers
-          findings={terminalView?.findings ?? NO_FINDINGS}
-          testCases={terminalView?.testCases ?? NO_TEST_CASES}
-          currentResetEpoch={patient.treatment.resetEpoch}
-        />
-        {chosen === null || chosen.failureClass === 'VALID_REJECTION' ? null : (
-          <Box ref={autopsyRef} sx={{ minWidth: 0 }}>
-            <Reveal>
-              <MorgueDrawerFrame>
-                <AutopsyPanel
-                  finding={chosen}
-                  testName={testNameById.get(chosen.testCaseId) ?? 'Test'}
-                  entry={chosenCare}
-                  autopsy={chosenAutopsy}
-                  onRequest={() => void requestAutopsy(appStore, client(), chosen.id, browserDeps)}
-                />
-              </MorgueDrawerFrame>
-            </Reveal>
-          </Box>
-        )}
-        {chosen !== null && showApplyTreatment(chosen, chosenAutopsy) ? (
-          <TreatmentControls
-            treatment={patient.treatment}
-            op={op}
-            onApply={() => void applyTreatment(appStore, client(), patient.id, browserDeps)}
-            showApplyKey={false}
-          />
-        ) : null}
-        {primary === null ? null : (
-          <VerifyCurePanel
-            finding={primary}
-            entry={careByFinding[primary.id] ?? EMPTY_FINDING_CARE}
-            currentResetEpoch={patient.treatment.resetEpoch}
-            testNameById={testNameById}
-            onVerify={() =>
-              void verifyCure(appStore, client(), patient.id, primary.id, browserDeps)
-            }
-            showVerifyKey={false}
-          />
+        {/* Step 7 offers Reset Patient as the primary key of the step panel instead. */}
+        {journey.action === 'RESET_PATIENT' ? null : (
+          <Paper sx={{ ...casingSx, gap: 1 }} data-testid="room-reset">
+            <CasingDecor />
+            <ResetControl
+              patientLabel={patient.label}
+              op={op}
+              onConfirm={reset}
+              keyRole="secondary"
+            />
+          </Paper>
         )}
       </Box>
     </DecayScope>

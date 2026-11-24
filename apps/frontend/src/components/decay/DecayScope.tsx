@@ -39,6 +39,8 @@ export interface DecayScopeProps extends Omit<BoxProps, 'children'> {
   readonly settled?: boolean;
   /** Effective reset (Room reading is the IDLE reset variant). */
   readonly reset?: boolean;
+  /** Draw the stage sign plate at the top (the Room places it with its bedside EKG). */
+  readonly signPlate?: boolean;
   readonly children?: ReactNode;
 }
 
@@ -56,6 +58,7 @@ export function DecayScope({
   isView,
   settled = true,
   reset = false,
+  signPlate = true,
   children,
   className,
   style,
@@ -146,7 +149,7 @@ export function DecayScope({
         ]}
       >
         <RoomDecor />
-        <StageSignPlate scope={scope} stage={stage} reset={reset} />
+        {signPlate ? <StageSignPlate scope={scope} stage={stage} reset={reset} /> : null}
         {children}
       </Box>
     </ThemeProvider>

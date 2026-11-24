@@ -27,7 +27,11 @@ import {
   type EvidenceDisplay,
 } from '@/lib/care/view-model';
 import { FAILURE_CLASS_DISPLAY } from '@/lib/examination/view-model';
+import { revealOutlineSx } from '@/lib/use-reveal-section';
 import type { FindingCareEntry } from '@/state/store';
+
+/** Focus target after VERIFY CURE. */
+export const VERIFY_HEADING_ID = 'verify-heading';
 
 // Assertion table on wide screens; stacked cards below 600 px (ui-ux.md).
 const assertionTableSx = (theme: Theme) => ({
@@ -243,9 +247,23 @@ export function VerifyCurePanel({
       aria-labelledby="verify-heading"
       data-testid="verify-cure-panel"
       data-finding-id={finding.id}
-      sx={{ p: 2, display: 'grid', gap: 1.5, gridTemplateColumns: 'minmax(0, 1fr)' }}
+      data-reveal-section=""
+      aria-busy={pending ? 'true' : undefined}
+      sx={{
+        p: 2,
+        display: 'grid',
+        gap: 1.5,
+        gridTemplateColumns: 'minmax(0, 1fr)',
+        ...revealOutlineSx,
+      }}
     >
-      <Typography variant="h6" component="h3" id="verify-heading">
+      <Typography
+        variant="h6"
+        component="h3"
+        id={VERIFY_HEADING_ID}
+        tabIndex={-1}
+        data-testid="verify-heading"
+      >
         Verify Cure
       </Typography>
       <Typography variant="body2" color="text.secondary">

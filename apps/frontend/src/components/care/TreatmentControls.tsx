@@ -10,7 +10,11 @@ import {
   SIMULATED_PATCH_NOTICE,
   treatmentCopy,
 } from '@/lib/care/view-model';
+import { revealOutlineSx } from '@/lib/use-reveal-section';
 import type { TreatmentOpEntry } from '@/state/store';
+
+/** Focus target after APPLY RECOMMENDED TREATMENT. */
+export const TREATMENT_HEADING_ID = 'treatment-heading';
 
 /**
  * Treatment controls for the Primary_Vulnerability finding (design 4.3.3, Req 17.1,
@@ -36,9 +40,22 @@ export function TreatmentControls({
       component="section"
       aria-labelledby="treatment-heading"
       data-testid="treatment-controls"
-      sx={{ p: 2, display: 'grid', gap: 1, gridTemplateColumns: 'minmax(0, 1fr)' }}
+      data-reveal-section=""
+      sx={{
+        p: 2,
+        display: 'grid',
+        gap: 1,
+        gridTemplateColumns: 'minmax(0, 1fr)',
+        ...revealOutlineSx,
+      }}
     >
-      <Typography variant="h6" component="h3" id="treatment-heading">
+      <Typography
+        variant="h6"
+        component="h3"
+        id={TREATMENT_HEADING_ID}
+        tabIndex={-1}
+        data-testid="treatment-heading"
+      >
         Recommended treatment: {copy.title}
       </Typography>
       <Typography variant="body2" data-testid="treatment-resolves">
