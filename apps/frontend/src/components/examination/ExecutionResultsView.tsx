@@ -68,12 +68,12 @@ function Evidence({ row }: { row: ResultRow }) {
       )}
       {row.body === null ? null : (
         <Disclosure summary={row.bodyTruncated ? 'Response body (truncated)' : 'Response body'}>
-          <UntrustedText text={row.body} testId="result-body" />
+          <UntrustedText text={row.body} testId="result-body" variant="code" />
         </Disclosure>
       )}
       {row.stackTrace === null ? null : (
         <Disclosure summary="Synthetic stack trace">
-          <UntrustedText text={row.stackTrace} testId="result-stack" />
+          <UntrustedText text={row.stackTrace} testId="result-stack" variant="code" />
         </Disclosure>
       )}
     </Box>

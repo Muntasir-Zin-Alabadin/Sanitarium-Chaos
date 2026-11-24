@@ -231,7 +231,7 @@ function PrimaryChartView({
           <Typography variant="caption" component="p">
             Payload
           </Typography>
-          <UntrustedText text={chart.payloadText} testId="primary-payload" />
+          <UntrustedText text={chart.payloadText} testId="primary-payload" variant="code" />
         </Box>
       )}
       {chart.body === null ? null : (
@@ -239,7 +239,7 @@ function PrimaryChartView({
           <Typography variant="caption" component="p">
             Response body excerpt
           </Typography>
-          <UntrustedText text={chart.body} testId="primary-body" />
+          <UntrustedText text={chart.body} testId="primary-body" variant="code" />
         </Box>
       )}
       {chart.stackTrace === null ? null : (
@@ -247,7 +247,7 @@ function PrimaryChartView({
           <Typography variant="caption" component="p">
             Synthetic stack trace excerpt
           </Typography>
-          <UntrustedText text={chart.stackTrace} testId="primary-stack" />
+          <UntrustedText text={chart.stackTrace} testId="primary-stack" variant="code" />
         </Box>
       )}
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>

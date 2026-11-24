@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { AppRouterCacheProvider } from '@mui/material-nextjs/v16-appRouter';
 import { FACILITY_NAME } from '@sanitarium/contracts';
 import { Providers } from './providers';
+import './globals.css';
 
 export const metadata: Metadata = {
   title: FACILITY_NAME,

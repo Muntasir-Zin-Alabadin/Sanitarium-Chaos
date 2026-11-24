@@ -36,17 +36,11 @@ export function CodeCompare({
         }}
       >
         <Box sx={{ display: 'grid', gap: 0.5, minWidth: 0, alignContent: 'start' }}>
-          <Typography variant="caption" color="text.secondary" component="p">
-            BEFORE
-          </Typography>
-          <UntrustedText text={before} testId="code-before" />
+          <UntrustedText text={before} testId="code-before" variant="code" label="BEFORE" />
           <CopyButton label="Copy before code" text={before} testId="copy-before" />
         </Box>
         <Box sx={{ display: 'grid', gap: 0.5, minWidth: 0, alignContent: 'start' }}>
-          <Typography variant="caption" color="text.secondary" component="p">
-            AFTER
-          </Typography>
-          <UntrustedText text={after} testId="code-after" />
+          <UntrustedText text={after} testId="code-after" variant="code" label="AFTER" />
           <CopyButton label="Copy after code" text={after} testId="copy-after" />
         </Box>
       </Box>

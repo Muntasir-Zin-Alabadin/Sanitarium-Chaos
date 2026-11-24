@@ -132,7 +132,7 @@ export function FindingsList({
                 </Box>
                 {finding.actual.bodyExcerpt === '' ? null : (
                   <Disclosure summary="Response excerpt">
-                    <UntrustedText text={finding.actual.bodyExcerpt} />
+                    <UntrustedText text={finding.actual.bodyExcerpt} variant="code" />
                   </Disclosure>
                 )}
               </ChartPaper>

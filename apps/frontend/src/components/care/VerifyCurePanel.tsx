@@ -104,7 +104,7 @@ function Evidence({ item }: { item: EvidenceDisplay }) {
         {item.treatmentText}
       </Typography>
       <Disclosure summary="Response body">
-        <UntrustedText text={item.body} testId="evidence-body" />
+        <UntrustedText text={item.body} testId="evidence-body" variant="code" />
       </Disclosure>
     </Box>
   );

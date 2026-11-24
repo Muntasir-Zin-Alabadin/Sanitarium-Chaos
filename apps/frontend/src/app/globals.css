@@ -1,0 +1,29 @@
+/*
+ * Themed scrollbars for every scroll box (design 4.3.6 tokens via the `--sc-*` vars only).
+ * Thin rail: a `crtGlass` track with a `crtTextMuted` thumb (about 8:1, above the 3:1
+ * non-text minimum). Standard properties first; `::-webkit-scrollbar` for engines that
+ * ignore them.
+ */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--sc-crt-text-muted) var(--sc-crt-glass);
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-track {
+  background-color: var(--sc-crt-glass);
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: var(--sc-crt-text-muted);
+  border: 2px solid var(--sc-crt-glass);
+  border-radius: 5px;
+}
+
+*::-webkit-scrollbar-corner {
+  background-color: var(--sc-crt-glass);
+}
