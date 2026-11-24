@@ -364,36 +364,59 @@ export function PatientWorkspace({ patient }: { patient: PatientView }) {
             stage={deriveDecayStage(reading)}
             reset={reading.note === 'RESET'}
           />
-          {/* Patient chart: the stamp sits in its header band only while FLATLINE. */}
-          <ChartPaper
-            data-testid="patient-chart"
+          {/* The night nurse's log is a margin note beside the Patient chart and EKG on
+              wide screens, and sits under the EKG on narrow ones. */}
+          <Box
+            data-testid="bedside-chart-area"
             sx={{
-              p: 1.5,
               display: 'grid',
-              gap: 0.5,
-              gridTemplateColumns: 'minmax(0, 1fr)',
+              gap: 1,
+              minWidth: 0,
+              gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(0, 1fr) minmax(0, 300px)' },
+              gridTemplateAreas: { xs: '"chart" "ekg" "log"', md: '"chart log" "ekg log"' },
+              gridTemplateRows: { md: 'auto 1fr' },
             }}
           >
-            <PatientStamp ekgState={reading.state} />
-            <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
-              {patient.method} {patient.route} (synthetic Demo_Lab patient)
-            </Typography>
-            <Typography
-              variant="body2"
-              color="text.secondary"
-              data-testid="patient-treatment-state"
+            {/* Patient chart: the stamp sits in its header band only while FLATLINE. */}
+            <ChartPaper
+              data-testid="patient-chart"
+              sx={{
+                gridArea: 'chart',
+                p: 1.5,
+                display: 'grid',
+                gap: 0.5,
+                gridTemplateColumns: 'minmax(0, 1fr)',
+                alignSelf: 'start',
+              }}
             >
-              Treatment state: {patient.treatment.state} (version {patient.treatment.version}, reset
-              epoch {patient.treatment.resetEpoch})
-            </Typography>
-          </ChartPaper>
-          <Box sx={{ pt: 1 }}>
-            <BedsideEkg
-              reading={reading}
-              patientLabel={patient.label}
-              variant="large"
-              loopStart={loopStart}
-            />
+              <PatientStamp ekgState={reading.state} />
+              <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
+                {patient.method} {patient.route} (synthetic Demo_Lab patient)
+              </Typography>
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                data-testid="patient-treatment-state"
+              >
+                Treatment state: {patient.treatment.state} (version {patient.treatment.version},
+                reset epoch {patient.treatment.resetEpoch})
+              </Typography>
+            </ChartPaper>
+            <Box sx={{ gridArea: 'ekg', minWidth: 0 }}>
+              <BedsideEkg
+                reading={reading}
+                patientLabel={patient.label}
+                variant="large"
+                loopStart={loopStart}
+              />
+            </Box>
+            <Box sx={{ gridArea: 'log', minWidth: 0, display: 'grid' }}>
+              <ForensicWhispers
+                findings={terminalView?.findings ?? NO_FINDINGS}
+                testCases={terminalView?.testCases ?? NO_TEST_CASES}
+                currentResetEpoch={patient.treatment.resetEpoch}
+              />
+            </Box>
           </Box>
           <TelemetryStatusLine
             treatment={patient.treatment}
@@ -412,11 +435,6 @@ export function PatientWorkspace({ patient }: { patient: PatientView }) {
           )}
         </Paper>
         <ExaminationPanel entry={entry} />
-        <ForensicWhispers
-          findings={terminalView?.findings ?? NO_FINDINGS}
-          testCases={terminalView?.testCases ?? NO_TEST_CASES}
-          currentResetEpoch={patient.treatment.resetEpoch}
-        />
         {terminalView === null ? null : (
           <Reveal>
             <Paper sx={{ ...casingSx, gap: 2 }}>

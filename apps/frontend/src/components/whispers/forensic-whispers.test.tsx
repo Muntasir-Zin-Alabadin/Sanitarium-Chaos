@@ -29,8 +29,12 @@ describe('ForensicWhispers', () => {
     expect(anomalous.length).toBeGreaterThan(0);
     expect(count(html, 'data-whisper-tag="FROM_FINDINGS"')).toBe(anomalous.length);
     expect(count(html, 'data-whisper-tag="ATMOSPHERE"')).toBe(1);
-    expect(count(html, '(from findings)')).toBe(anomalous.length);
-    expect(html).toContain('(atmosphere)');
+    expect(count(html, '>FROM FINDINGS<')).toBe(anomalous.length);
+    expect(count(html, '>ATMOSPHERE<')).toBe(1);
+    expect(html).not.toContain('(from findings)');
+    expect(html).toContain('NIGHT NURSE&#x27;S LOG');
+    expect(html).toContain('sc-paper');
+    expect(html).not.toContain('data-surface="crt"');
     expect(html).toContain(WHISPER_ATMOSPHERE);
     for (const f of anomalous) expect(html).toContain(`data-finding-id="${f.id}"`);
     expect(html).toContain('Telemetry lost:');
@@ -46,7 +50,7 @@ describe('ForensicWhispers', () => {
       currentResetEpoch: 0,
     });
     expect(html).not.toContain('<b>');
-    expect(html).toContain('&lt;b&gt;bold&lt;/b&gt;');
+    expect(html).toContain(`&quot;&lt;b&gt;bold&lt;/b&gt;&quot; returned ${first.actual.status}.`);
     const lower = html.toLowerCase();
     const set = STAGE_COLOR_SETS.STERILE;
     for (const role of [set.healthy, set.adverse, set.flatline]) {
