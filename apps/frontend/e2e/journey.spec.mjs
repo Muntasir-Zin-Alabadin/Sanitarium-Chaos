@@ -219,7 +219,25 @@ for (const label of patients) {
     });
 
     await test.step('Autopsy', async () => {
+      // Results come first in the guided column; the care sections are locked until they apply.
+      await expect(page.getByTestId('verify-locked')).toHaveText(
+        'Verify Cure unlocks after a treatment is applied.',
+      );
+      await expect(page.getByTestId('short-card-verify')).toHaveCount(0);
+      await expect(page.getByTestId('primary-autopsy-key')).toHaveText('PERFORM AUTOPSY');
       await stepKey.click();
+      // The report opens inline under the primary chart; its heading takes the focus.
+      const drawer = page.getByTestId('autopsy-drawer');
+      await expect(drawer).toHaveCount(1);
+      await expect(drawer.getByTestId('autopsy-panel')).toBeVisible();
+      const heading = drawer.getByTestId('autopsy-heading');
+      await expect(heading).toBeFocused();
+      await expect(heading).toBeInViewport();
+      await expect(page.getByTestId('primary-autopsy-key')).toHaveText('CLOSE AUTOPSY');
+      await expect(page.getByTestId('primary-autopsy-key')).toHaveAttribute(
+        'aria-expanded',
+        'true',
+      );
       await expect(page.getByTestId('autopsy-panel')).toBeVisible();
       await expect(page.getByTestId('autopsy-report')).toBeVisible();
       await expect(page.getByTestId('autopsy-source')).toHaveText(`Autopsy source: ${FALLBACK}`);
@@ -383,9 +401,10 @@ test('keyboard, focus ring and layout from 360 px to 1920 px', async ({ page }) 
     await page.keyboard.press('Enter');
     expect((await response).status()).toBe(200);
     await expect(page.getByTestId('telemetry-status')).toHaveText('Telemetry: FLATLINE RECORDED');
-    // The step changed under the focused key: the key keeps the focus (no remount).
+    // The result is shown where the user is: focus moves to the Results heading.
     await expect(stepKey).toHaveText('PERFORM AUTOPSY');
-    expect(await stepKey.evaluate((el) => el === document.activeElement)).toBe(true);
+    await expect(page.getByTestId('results-heading')).toBeFocused();
+    await expect(page.getByTestId('results-heading')).toBeInViewport();
   });
 
   await test.step('Folded rejections and Show details by keyboard (DARK room)', async () => {

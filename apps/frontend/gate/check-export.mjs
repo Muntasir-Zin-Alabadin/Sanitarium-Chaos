@@ -1010,11 +1010,49 @@ async function liveRegionText(page, accept) {
 /** Task 2.30: Autopsy, Apply Treatment, Verify Cure PASS and Reset with its dialog. */
 async function checkCare(page) {
   const workspace = page.getByTestId('patient-workspace');
-  const autopsy = page.getByTestId('autopsy-panel');
-  check((await autopsy.count()) === 1, 'the Autopsy panel opens for the primary finding');
+  check(
+    (await page.getByTestId('autopsy-panel').count()) === 0,
+    'no separate Autopsy panel before an Autopsy is performed',
+  );
+  const chartKey = await text(page.getByTestId('primary-autopsy-key'));
+  check(chartKey === 'PERFORM AUTOPSY', `primary chart Autopsy key ("${chartKey}")`);
+  check(
+    !/shown below/i.test((await workspace.innerText()) ?? ''),
+    'no "shown below" label in the Room',
+  );
+  check(
+    (await page.getByTestId('short-card-verify').count()) === 0,
+    'non-primary findings have no Verify Cure key',
+  );
   check(
     (await page.getByRole('button', { name: 'APPLY RECOMMENDED TREATMENT' }).count()) === 0,
     'no treatment control before the Autopsy exists',
+  );
+  const verifyLocked = await text(page.getByTestId('verify-locked'));
+  check(
+    verifyLocked === 'Verify Cure unlocks after a treatment is applied.',
+    `Verify Cure shows its locked hint before it applies ("${verifyLocked}")`,
+  );
+  // Guided column in journey order (step bar, step panel, bedside EKG, primary chart, care,
+  // folded rejections, Show details, Reset).
+  const order = await workspace.evaluate((root) =>
+    [
+      'journey-step-bar',
+      'step-action-panel',
+      'bedside',
+      'primary-chart',
+      'verify-locked',
+      'rejections-line',
+      'show-details',
+      'room-reset',
+    ].map((id) => {
+      const el = root.querySelector(`[data-testid="${id}"]`);
+      return el === null ? -1 : [...root.querySelectorAll('*')].indexOf(el);
+    }),
+  );
+  check(
+    order.every((p, i) => p >= 0 && (i === 0 || p > order[i - 1])),
+    `the Room is one guided column in journey order (${order.join(', ')})`,
   );
   const stepKey = page.getByTestId('step-primary-key');
   const autopsyKey = await text(stepKey);
@@ -1024,6 +1062,22 @@ async function checkCare(page) {
     .getByTestId('autopsy-report')
     .waitFor({ timeout: 10_000 })
     .catch(() => undefined);
+  const drawer = page.getByTestId('autopsy-drawer');
+  check(
+    (await drawer.count()) === 1 && (await drawer.getByTestId('autopsy-panel').count()) === 1,
+    'the Autopsy opens inline as a drawer under the primary chart',
+  );
+  const headingFocused = await page
+    .waitForFunction(
+      () => document.activeElement?.getAttribute('data-testid') === 'autopsy-heading',
+      undefined,
+      { timeout: 5_000 },
+    )
+    .then(() => true)
+    .catch(() => false);
+  check(headingFocused, 'the Autopsy heading takes the focus after PERFORM AUTOPSY');
+  const expanded = await page.getByTestId('primary-autopsy-key').getAttribute('aria-expanded');
+  check(expanded === 'true', `the chart key reports the open drawer (aria-expanded=${expanded})`);
   check(
     (await page.getByTestId('autopsy-observation').count()) === 1 &&
       (await page.getByTestId('autopsy-interpretation').count()) === 1,
