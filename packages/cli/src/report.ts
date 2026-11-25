@@ -1,0 +1,79 @@
+// Render an ExamineReport (and a replay report) as a retro-clinical summary
+// table for the terminal. Pure: returns a string. No color libraries; optional
+// plain ANSI dim is guarded by `process.stdout.isTTY`.
+
+import type { ExamineReport, ProbeResult, ReplayReport } from './examine.js';
+
+const COLS = { test: 18, status: 8, class: 22, latency: 10 } as const;
+
+function dim(text: string): string {
+  return process.stdout.isTTY ? `\x1b[2m${text}\x1b[0m` : text;
+}
+
+function rule(): string {
+  const width = COLS.test + COLS.status + COLS.class + COLS.latency + 3;
+  return dim('-'.repeat(width));
+}
+
+function row(test: string, status: string, klass: string, latency: string): string {
+  return [
+    test.padEnd(COLS.test),
+    status.padEnd(COLS.status),
+    klass.padEnd(COLS.class),
+    latency.padEnd(COLS.latency),
+  ].join(' ');
+}
+
+function probeRow(probe: ProbeResult): string {
+  const test = probe.category ?? probe.label;
+  const status = probe.status !== null ? String(probe.status) : 'ERR';
+  const klass = probe.classification ?? probe.note ?? probe.error ?? 'OBSERVED';
+  return row(test, status, klass, `${probe.durationMs} ms`);
+}
+
+/** Build the full summary table for one examine run. */
+export function formatReport(report: ExamineReport): string {
+  const lines: string[] = [];
+  lines.push(dim(`SANITARIUM FIELD REPORT  ${report.method} ${report.url}`));
+  lines.push(rule());
+  lines.push(dim(row('TEST', 'STATUS', 'CLASS', 'LATENCY')));
+  lines.push(rule());
+  lines.push(probeRow(report.baseline));
+  for (const probe of report.adversarial) {
+    lines.push(probeRow(probe));
+  }
+  lines.push(rule());
+  const morgue = report.savedToMorgue > 0 ? `; ${report.savedToMorgue} saved to morgue` : '';
+  lines.push(`${report.crashCount} crash(es), ${report.anomalyCount} anomaly(ies)${morgue}.`);
+  return lines.join('\n');
+}
+
+/** Build the summary table for a `--replay-crash` run. */
+export function formatReplayReport(report: ReplayReport): string {
+  const lines: string[] = [];
+  lines.push(dim('SANITARIUM MORGUE REPLAY'));
+  lines.push(rule());
+  lines.push(dim(row('TEST', 'STATUS', 'VERDICT', 'LATENCY')));
+  lines.push(rule());
+  if (report.replays.length === 0) {
+    lines.push('The morgue is empty; nothing to replay.');
+    return lines.join('\n');
+  }
+  for (const replay of report.replays) {
+    lines.push(
+      row(
+        replay.category,
+        replay.status !== null ? String(replay.status) : 'ERR',
+        replay.verdict,
+        `${replay.durationMs} ms`,
+      ),
+    );
+  }
+  lines.push(rule());
+  lines.push(
+    report.stillCrashing > 0
+      ? `${report.stillCrashing} payload(s) still crashing.`
+      : 'No saved payload still crashes.',
+  );
+  return lines.join('\n');
+}
