@@ -14,6 +14,7 @@ import { PatientStamp } from '@/components/decay/Stamp';
 import { ToeTag } from '@/components/decay/ToeTag';
 import { BedsideEkg } from '@/components/ekg/BedsideEkg';
 import { JourneyStepBar } from '@/components/journey/JourneyStepBar';
+import { FieldKitCallout } from '@/components/fieldkit/FieldKit';
 import { PatientWorkspace } from '@/components/patient/PatientWorkspace';
 import { ChartPaper } from '@/components/surfaces/Surfaces';
 import { CONTENT_MAX_PX, CONTENT_PAD_PX } from '@/components/watcher/Watcher';
@@ -222,6 +223,7 @@ export function FacilityShell() {
               );
             })}
           </Box>
+          <FieldKitCallout />
           <Typography variant="body1" data-testid="admitted-patient">
             {selected === undefined ? 'No patient admitted' : `Admitted patient: ${selected.label}`}
           </Typography>

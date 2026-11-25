@@ -5,6 +5,7 @@ import Button from '@mui/material/Button';
 import Link from '@mui/material/Link';
 import Typography from '@mui/material/Typography';
 import { FACILITY_NAME } from '@sanitarium/contracts';
+import { FieldKit } from '@/components/fieldkit/FieldKit';
 import { useSound } from '@/components/sound/SoundProvider';
 import { useStageInfo } from '@/components/surfaces/Surfaces';
 import { WATCHER_HEADER_SLOT_ID } from '@/components/watcher/Watcher';
@@ -109,6 +110,7 @@ export function FacilityHeaderView({ sound }: FacilityHeaderViewProps) {
       <Link href="/help/" variant="body2">
         Help
       </Link>
+      <FieldKit />
       <SoundToggle {...sound} />
       {/* The open Room's Watcher on narrower screens (portal); `display: contents` so the
           empty slot adds no flex gap. */}

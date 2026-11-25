@@ -82,6 +82,24 @@ pnpm --filter frontend gate:export:local   # static export gate in headless Chro
 
 CI (`.github/workflows/ci.yml`) runs these plus a full-history gitleaks scan.
 
+## Local CLI Runner (Field Kit)
+
+`packages/cli` is a standalone, dependency-free Node runner (native `fetch`) that probes one HTTP endpoint from your own machine. It sends a baseline request, then nine adversarial payloads (one per category), and classifies each response by status code into `UNEXPECTED_CRASH` (status >= 500), `VALID_REJECTION` (4xx), `SUSPICIOUS_ACCEPTANCE` (a 2xx on a mass-assignment or SQL-canary payload) or `IMPROPER_VALIDATION`. Results print as a retro-clinical summary table with a crash and anomaly count.
+
+```sh
+npx sanitarium examine http://localhost:3000/your-endpoint --body '{"example":"payload"}'
+```
+
+Any payload that crashes the endpoint (status >= 500) is appended to `.sanitarium-morgue.json` in the current working directory (deduplicated by category and URL). Replay the morgue to check whether a fix holds:
+
+```sh
+npx sanitarium examine http://localhost:3000/your-endpoint --replay-crash
+```
+
+Each saved payload is re-sent to its URL and reported as `FIXED` (no longer >= 500) or `STILL CRASHING`.
+
+The runner executes entirely on your machine, so the hosted backend never sends the request. That keeps server-side request forgery out of scope: the deployed service never accepts a user-supplied target URL.
+
 ## Simulation limitation
 
 Demo_Lab Patients run as direct service invocation inside the Backend process (label "CONTROLLED IN-PROCESS SIMULATION"). In this mode the HTTP server, routing, DTO validation pipes, guards, interceptors, exception filters, TLS and the Render platform are not exercised. No network request is sent to a Patient. Apply Treatment is a simulated patch; no developer source file is edited. A passing Verify Cure covers only the tested payload.
