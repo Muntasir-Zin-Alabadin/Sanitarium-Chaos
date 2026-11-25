@@ -105,3 +105,37 @@ export function parseExamineArgs(argv: readonly string[]): ExamineOptions {
     replayCrash: values['replay-crash'] === true,
   };
 }
+
+/** The parsed options for one `replay` run (the CI regression gate). */
+export interface ReplayOptions {
+  /** Morgue file path. Undefined: `.sanitarium-morgue.json` in the cwd. */
+  readonly morguePath: string | undefined;
+  /** Replay each entry's path against this origin instead of its stored url. */
+  readonly baseUrl: string | undefined;
+}
+
+/** Parse the `replay` subcommand arguments (everything after `replay`). No positionals. */
+export function parseReplayArgs(argv: readonly string[]): ReplayOptions {
+  let parsed;
+  try {
+    parsed = parseArgs({
+      args: argv as string[],
+      allowPositionals: false,
+      options: {
+        morgue: { type: 'string' },
+        'base-url': { type: 'string' },
+      },
+    });
+  } catch (err) {
+    throw new ArgError(err instanceof Error ? err.message : String(err));
+  }
+  const { values } = parsed;
+  if (values.morgue !== undefined && values.morgue.trim() === '') {
+    throw new ArgError('--morgue must be a file path');
+  }
+  const rawBase = values['base-url'];
+  return {
+    morguePath: values.morgue,
+    baseUrl: rawBase === undefined ? undefined : validateUrl(rawBase),
+  };
+}

@@ -64,6 +64,27 @@ export interface ReplayResult {
 export interface ReplayReport {
   readonly replays: ReplayResult[];
   readonly stillCrashing: number;
+  readonly unreachable: number;
+}
+
+/**
+ * Point a saved url at another origin: `<baseUrl>` + the entry's path and query.
+ * A base path prefix is kept (`https://ci.example/app` + `/login`). An entry url
+ * that does not parse is returned unchanged, so the replay reports it UNREACHABLE.
+ */
+export function rebaseUrl(entryUrl: string, baseUrl: string): string {
+  let entry: URL;
+  try {
+    entry = new URL(entryUrl);
+  } catch {
+    return entryUrl;
+  }
+  return `${baseUrl.replace(/\/+$/, '')}${entry.pathname}${entry.search}`;
+}
+
+/** CI gate exit code: 1 when any saved payload still crashes or is unreachable, else 0. */
+export function replayExitCode(report: ReplayReport): number {
+  return report.stillCrashing > 0 || report.unreachable > 0 ? 1 : 0;
 }
 
 function adversarialProbe(category: Category, outcome: RequestOutcome): ProbeResult {
@@ -173,21 +194,23 @@ export async function examine(options: ExamineOptions, deps: ExamineDeps): Promi
 }
 
 /**
- * Replay every saved payload in the morgue to its own url. A payload that no
- * longer returns a crash is FIXED; one that still returns status >= 500 is
- * STILL CRASHING; a transport failure is UNREACHABLE.
+ * Replay every saved payload in the morgue to its own url, or to `baseUrl` +
+ * its path when `baseUrl` is set. A payload that no longer returns a crash is
+ * FIXED; one that still returns status >= 500 is STILL CRASHING; a transport
+ * failure is UNREACHABLE. No headers are sent (the morgue never stores them).
  */
 export async function replayMorgue(
-  deps: ExamineDeps & { morgue: MorgueStore },
+  deps: ExamineDeps & { morgue: MorgueStore; baseUrl?: string },
 ): Promise<ReplayReport> {
   const entries = readMorgue(deps.morgue);
   const replays: ReplayResult[] = [];
   for (const entry of entries) {
-    const outcome = await sendRequest(entry.url, entry.method, {}, entry.body, deps);
+    const url = deps.baseUrl === undefined ? entry.url : rebaseUrl(entry.url, deps.baseUrl);
+    const outcome = await sendRequest(url, entry.method, {}, entry.body, deps);
     if (!outcome.ok) {
       replays.push({
         category: entry.category,
-        url: entry.url,
+        url,
         method: entry.method,
         status: null,
         error: outcome.error,
@@ -198,7 +221,7 @@ export async function replayMorgue(
     }
     replays.push({
       category: entry.category,
-      url: entry.url,
+      url,
       method: entry.method,
       status: outcome.status,
       error: null,
@@ -207,5 +230,6 @@ export async function replayMorgue(
     });
   }
   const stillCrashing = replays.filter((r) => r.verdict === 'STILL CRASHING').length;
-  return { replays, stillCrashing };
+  const unreachable = replays.filter((r) => r.verdict === 'UNREACHABLE').length;
+  return { replays, stillCrashing, unreachable };
 }

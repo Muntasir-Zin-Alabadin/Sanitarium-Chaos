@@ -1,4 +1,11 @@
-import { ArgError, parseBody, parseExamineArgs, parseHeaders, validateUrl } from './args.js';
+import {
+  ArgError,
+  parseBody,
+  parseExamineArgs,
+  parseHeaders,
+  parseReplayArgs,
+  validateUrl,
+} from './args.js';
 
 describe('validateUrl', () => {
   it('accepts http and https', () => {
@@ -85,5 +92,20 @@ describe('parseExamineArgs', () => {
 
   it('rejects more than one positional', () => {
     expect(() => parseExamineArgs(['https://a.com', 'https://b.com'])).toThrow(ArgError);
+  });
+});
+
+describe('parseReplayArgs', () => {
+  it('defaults both options and parses --morgue and --base-url', () => {
+    expect(parseReplayArgs([])).toEqual({ morguePath: undefined, baseUrl: undefined });
+    expect(
+      parseReplayArgs(['--morgue', 'ci/morgue.json', '--base-url', 'http://localhost:8080']),
+    ).toEqual({ morguePath: 'ci/morgue.json', baseUrl: 'http://localhost:8080/' });
+  });
+
+  it('rejects a non-http base url, positionals and unknown flags', () => {
+    expect(() => parseReplayArgs(['--base-url', 'ftp://x'])).toThrow(ArgError);
+    expect(() => parseReplayArgs(['http://x'])).toThrow(ArgError);
+    expect(() => parseReplayArgs(['--nope'])).toThrow(ArgError);
   });
 });

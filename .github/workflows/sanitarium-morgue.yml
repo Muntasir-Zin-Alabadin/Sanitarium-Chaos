@@ -1,0 +1,92 @@
+# Morgue regression gate: replays every crashing payload saved in the morgue
+# (.sanitarium-morgue.json) against a freshly started copy of the app. If any
+# saved payload still returns a 5xx (STILL CRASHING) or gets no response
+# (UNREACHABLE), `sanitarium replay` exits 1 and the build fails.
+#
+# Notes:
+# - The morgue file must be committed for the gate to have anything to replay.
+#   `sanitarium examine <url>` writes it locally; commit it once a crash is found
+#   and keep it after the fix so the crash cannot come back unnoticed.
+# - With no morgue file (or an empty one) the app is not started and the job
+#   passes ("Morgue empty; nothing to replay.").
+# - Each repo wires its own build command, start command and base URL in the
+#   env block below. The morgue's saved paths are replayed against
+#   SANITARIUM_BASE_URL, so a morgue recorded on localhost:3000 works on any port.
+#   Any env the app needs to start (database URL, etc.) must be added here too.
+name: Sanitarium morgue gate
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: morgue-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  replay:
+    name: Replay saved crashes
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    env:
+      SANITARIUM_MORGUE: .sanitarium-morgue.json
+      # Build the target app before starting it. Empty string skips the build.
+      SANITARIUM_BUILD_CMD: pnpm --filter backend build
+      SANITARIUM_START_CMD: pnpm --filter backend start:prod
+      SANITARIUM_BASE_URL: http://localhost:3000
+      # How long to wait for SANITARIUM_BASE_URL to answer before failing.
+      SANITARIUM_WAIT_SECONDS: '90'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check for a morgue file
+        id: morgue
+        run: |
+          node -e "const fs=require('fs');let n=0;try{const a=JSON.parse(fs.readFileSync(process.env.SANITARIUM_MORGUE,'utf8'));n=Array.isArray(a)?a.length:0}catch{}fs.appendFileSync(process.env.GITHUB_OUTPUT,'entries='+n+'\n');console.log(n?n+' saved payload(s) to replay':'Morgue empty; nothing to replay.')"
+
+      - name: Set up pnpm (version from package.json packageManager)
+        if: steps.morgue.outputs.entries != '0'
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node.js 22
+        if: steps.morgue.outputs.entries != '0'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        if: steps.morgue.outputs.entries != '0'
+        run: pnpm install --frozen-lockfile
+
+      - name: Build the CLI
+        if: steps.morgue.outputs.entries != '0'
+        run: pnpm --filter @sanitarium/cli build
+
+      - name: Build the target app
+        if: steps.morgue.outputs.entries != '0' && env.SANITARIUM_BUILD_CMD != ''
+        run: sh -c "$SANITARIUM_BUILD_CMD"
+
+      - name: Start the target app in the background
+        if: steps.morgue.outputs.entries != '0'
+        run: nohup sh -c "$SANITARIUM_START_CMD" > sanitarium-app.log 2>&1 &
+
+      # Any HTTP response (even 404) means the server is listening.
+      - name: Wait for the app URL
+        if: steps.morgue.outputs.entries != '0'
+        run: |
+          node -e "const u=process.env.SANITARIUM_BASE_URL,end=Date.now()+Number(process.env.SANITARIUM_WAIT_SECONDS)*1000;(async()=>{while(Date.now()<end){try{await fetch(u,{signal:AbortSignal.timeout(5000)});console.log('up: '+u);return}catch{}await new Promise(r=>setTimeout(r,2000))}console.error('timed out waiting for '+u);process.exit(1)})()"
+
+      - name: Replay the morgue (fails the build on a returning crash)
+        if: steps.morgue.outputs.entries != '0'
+        run: node packages/cli/dist/bin/sanitarium.js replay --morgue "$SANITARIUM_MORGUE" --base-url "$SANITARIUM_BASE_URL"
+
+      - name: Show app log on failure
+        if: failure() && steps.morgue.outputs.entries != '0'
+        run: cat sanitarium-app.log || true

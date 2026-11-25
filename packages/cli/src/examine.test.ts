@@ -1,4 +1,4 @@
-import { examine, replayMorgue } from './examine.js';
+import { examine, rebaseUrl, replayExitCode, replayMorgue } from './examine.js';
 import type { ExamineOptions } from './args.js';
 import type { FetchLike } from './http.js';
 import type { MorgueFs, MorgueStore } from './morgue.js';
@@ -107,5 +107,54 @@ describe('replayMorgue', () => {
     });
     expect(report.replays[0]?.verdict).toBe('UNREACHABLE');
     expect(report.stillCrashing).toBe(0);
+  });
+});
+
+describe('replay CI gate', () => {
+  it('replays against --base-url + the saved path, without headers', async () => {
+    expect(rebaseUrl('http://localhost:3000/api/login?x=1', 'http://ci:8080/')).toBe(
+      'http://ci:8080/api/login?x=1',
+    );
+    const { store, files } = memoryMorgue();
+    files.set(
+      '/tmp/m.json',
+      JSON.stringify([
+        {
+          category: 'MASS_ASSIGNMENT',
+          method: 'POST',
+          url: 'http://localhost:3000/api',
+          body: { isAdmin: true },
+          status: 500,
+          savedAt: '2026-01-01T00:00:00Z',
+        },
+      ]),
+    );
+    const seen: { url: string; headers: unknown }[] = [];
+    const fetch: FetchLike = async (url, init) => {
+      seen.push({ url, headers: init.headers });
+      return { status: 500 };
+    };
+    const report = await replayMorgue({
+      fetch,
+      now: () => 0,
+      morgue: { ...store, file: '/tmp/m.json' },
+      baseUrl: 'http://ci:8080',
+    });
+    expect(seen.map((s) => s.url)).toEqual(['http://ci:8080/api']);
+    expect(Object.keys(seen[0]?.headers as Record<string, string>)).toEqual(['content-type']);
+    expect(report.replays[0]?.verdict).toBe('STILL CRASHING');
+  });
+
+  it('exits 1 on STILL CRASHING or UNREACHABLE, 0 on FIXED or an empty morgue', async () => {
+    expect(replayExitCode({ replays: [], stillCrashing: 0, unreachable: 0 })).toBe(0);
+    expect(replayExitCode({ replays: [], stillCrashing: 1, unreachable: 0 })).toBe(1);
+    expect(replayExitCode({ replays: [], stillCrashing: 0, unreachable: 1 })).toBe(1);
+    const { store } = memoryMorgue();
+    const empty = await replayMorgue({
+      fetch: async () => ({ status: 200 }),
+      now: () => 0,
+      morgue: store,
+    });
+    expect(replayExitCode(empty)).toBe(0);
   });
 });

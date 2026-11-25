@@ -27,6 +27,12 @@ export interface MorgueFs {
 export interface MorgueStore {
   readonly fs: MorgueFs;
   readonly dir: string;
+  /** Full path override (e.g. `replay --morgue <path>`). Default: `<dir>/.sanitarium-morgue.json`. */
+  readonly file?: string;
+}
+
+function morguePath(store: MorgueStore): string {
+  return store.file ?? join(store.dir, MORGUE_FILE);
 }
 
 /** The Node file system implementation used by the bin. */
@@ -73,7 +79,7 @@ function toEntry(value: unknown): MorgueEntry | null {
 
 /** Read the morgue. A missing or unparsable file is an empty morgue. */
 export function readMorgue(store: MorgueStore): MorgueEntry[] {
-  const text = store.fs.readText(join(store.dir, MORGUE_FILE));
+  const text = store.fs.readText(morguePath(store));
   if (text === null) return [];
   let parsed: unknown;
   try {
@@ -87,7 +93,7 @@ export function readMorgue(store: MorgueStore): MorgueEntry[] {
 
 /** Write the morgue as a pretty-printed JSON array. */
 export function writeMorgue(store: MorgueStore, entries: readonly MorgueEntry[]): void {
-  store.fs.writeText(join(store.dir, MORGUE_FILE), `${JSON.stringify(entries, null, 2)}\n`);
+  store.fs.writeText(morguePath(store), `${JSON.stringify(entries, null, 2)}\n`);
 }
 
 /** Merge new entries into the existing ones, deduped by category + url (newest wins). */

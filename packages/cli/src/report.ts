@@ -56,7 +56,7 @@ export function formatReplayReport(report: ReplayReport): string {
   lines.push(dim(row('TEST', 'STATUS', 'VERDICT', 'LATENCY')));
   lines.push(rule());
   if (report.replays.length === 0) {
-    lines.push('The morgue is empty; nothing to replay.');
+    lines.push('Morgue empty; nothing to replay.');
     return lines.join('\n');
   }
   for (const replay of report.replays) {
@@ -70,10 +70,12 @@ export function formatReplayReport(report: ReplayReport): string {
     );
   }
   lines.push(rule());
-  lines.push(
-    report.stillCrashing > 0
-      ? `${report.stillCrashing} payload(s) still crashing.`
-      : 'No saved payload still crashes.',
-  );
+  if (report.stillCrashing === 0 && report.unreachable === 0) {
+    lines.push('No saved payload still crashes.');
+  } else {
+    lines.push(
+      `${report.stillCrashing} payload(s) still crashing, ${report.unreachable} unreachable.`,
+    );
+  }
   return lines.join('\n');
 }

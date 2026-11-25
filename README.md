@@ -96,7 +96,20 @@ Any payload that crashes the endpoint (status >= 500) is appended to `.sanitariu
 npx sanitarium examine http://localhost:3000/your-endpoint --replay-crash
 ```
 
-Each saved payload is re-sent to its URL and reported as `FIXED` (no longer >= 500) or `STILL CRASHING`.
+Each saved payload is re-sent to its URL and reported as `FIXED` (no longer >= 500), `STILL CRASHING` or `UNREACHABLE` (no response). Headers are never saved to the morgue, so replays send none.
+
+### Keep bugs fixed: CI regression gate
+
+`sanitarium replay` replays the morgue without needing the original target URL:
+
+```sh
+npx sanitarium replay                                        # ./.sanitarium-morgue.json, saved URLs
+npx sanitarium replay --morgue ci/morgue.json --base-url http://localhost:8080
+```
+
+`--base-url` sends each saved path to that origin instead of the saved URL, so a morgue recorded against `localhost:3000` can be replayed against a CI server on another port. The exit code is 1 when any saved payload is `STILL CRASHING` or `UNREACHABLE`, and 0 otherwise, including an empty or missing morgue ("Morgue empty; nothing to replay.").
+
+To use it as a gate, commit `.sanitarium-morgue.json` after `examine` finds a crash and keep it after the fix. [`.github/workflows/sanitarium-morgue.yml`](.github/workflows/sanitarium-morgue.yml) is a minimal workflow: it builds the CLI, starts the app from `SANITARIUM_START_CMD` (after `SANITARIUM_BUILD_CMD`), waits for `SANITARIUM_BASE_URL` to answer, then runs `node packages/cli/dist/bin/sanitarium.js replay --base-url "$SANITARIUM_BASE_URL"`. A returning crash fails the build. With no committed morgue the job skips the app and passes. Set those env values, plus any env your app needs to start, for your own repo.
 
 The runner executes entirely on your machine, so the hosted backend never sends the request. That keeps server-side request forgery out of scope: the deployed service never accepts a user-supplied target URL.
 

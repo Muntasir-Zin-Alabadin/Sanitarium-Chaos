@@ -12,6 +12,8 @@ export {
 export { classify, classifyBaseline, BASELINE_FAILED, type Classification } from './classify.js';
 export {
   parseExamineArgs,
+  parseReplayArgs,
+  type ReplayOptions,
   validateUrl,
   parseBody,
   parseHeaders,
@@ -22,6 +24,8 @@ export { sendRequest, REQUEST_TIMEOUT_MS, type FetchLike, type RequestOutcome } 
 export {
   examine,
   replayMorgue,
+  rebaseUrl,
+  replayExitCode,
   type ExamineReport,
   type ProbeResult,
   type ExamineDeps,
