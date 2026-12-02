@@ -28,10 +28,21 @@ const COLUMNS = [
 // Table on wide screens; stacked cards (one block per row, labels from data-label)
 // below the md breakpoint, so nothing scrolls sideways from 360 px (ui-ux.md).
 const tableSx = (theme: Theme) => ({
-  tableLayout: 'fixed' as const,
+  tableLayout: 'auto' as const,
   width: '100%',
-  '& td, & th': { overflowWrap: 'anywhere' as const, verticalAlign: 'top' },
+  minWidth: '64rem',
+  '& td, & th': {
+    overflowWrap: 'break-word' as const,
+    wordBreak: 'normal' as const,
+    hyphens: 'none' as const,
+    verticalAlign: 'top',
+  },
+  '& [data-label="Source"]': { minWidth: '12rem' },
+  '& [data-label="Class"]': { minWidth: '14rem' },
+  '& [data-label="Mode"]': { minWidth: '12rem' },
   [theme.breakpoints.down('md')]: {
+    minWidth: 0,
+    '& [data-label="Source"], & [data-label="Class"], & [data-label="Mode"]': { minWidth: 0 },
     '& thead': {
       position: 'absolute' as const,
       width: '1px',
@@ -137,22 +148,24 @@ export function ExecutionResultsView({
       {rows.length === 0 ? (
         <Typography color="text.secondary">No results recorded.</Typography>
       ) : (
-        <Table size="small" sx={tableSx}>
-          <TableHead>
-            <TableRow>
-              {COLUMNS.map((c) => (
-                <TableCell key={c} component="th" scope="col">
-                  {c}
-                </TableCell>
+        <Box sx={{ overflowX: 'auto', maxWidth: '100%', minWidth: 0 }} data-testid="results-scroll">
+          <Table size="small" sx={tableSx}>
+            <TableHead>
+              <TableRow>
+                {COLUMNS.map((c) => (
+                  <TableCell key={c} component="th" scope="col">
+                    {c}
+                  </TableCell>
+                ))}
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {rows.map((row) => (
+                <Row key={row.key} row={row} />
               ))}
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {rows.map((row) => (
-              <Row key={row.key} row={row} />
-            ))}
-          </TableBody>
-        </Table>
+            </TableBody>
+          </Table>
+        </Box>
       )}
     </Box>
   );

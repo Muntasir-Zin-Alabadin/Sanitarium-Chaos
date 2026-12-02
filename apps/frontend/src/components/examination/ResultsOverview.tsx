@@ -161,7 +161,10 @@ function Drawer({ findingId, children }: { findingId: string; children: ReactNod
 function Field({ name, value }: { name: string; value: string }) {
   if (value === '') return null;
   return (
-    <Typography variant="body2" sx={{ ...tabular, overflowWrap: 'anywhere' }}>
+    <Typography
+      variant="body2"
+      sx={{ ...tabular, overflowWrap: 'break-word', wordBreak: 'normal', hyphens: 'none' }}
+    >
       <Box component="span" sx={{ fontWeight: 600 }}>
         {name}:
       </Box>{' '}
@@ -205,7 +208,7 @@ function PrimaryChartView({
         variant="subtitle1"
         component="h4"
         id="primary-chart-heading"
-        sx={{ overflowWrap: 'anywhere' }}
+        sx={{ overflowWrap: 'break-word', wordBreak: 'normal', hyphens: 'none' }}
       >
         {chart.testName}
       </Typography>
@@ -295,7 +298,7 @@ function ShortCardView({
         component="h4"
         id={headingId}
         data-testid="short-card-title"
-        sx={{ overflowWrap: 'anywhere' }}
+        sx={{ overflowWrap: 'break-word', wordBreak: 'normal', hyphens: 'none' }}
       >
         {card.testName}
       </Typography>
@@ -316,7 +319,10 @@ function ShortCardView({
         <Typography variant="body2" sx={{ fontWeight: 700 }} data-testid="not-covered">
           {NOT_COVERED_LABEL}
         </Typography>
-        <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>
+        <Typography
+          variant="body2"
+          sx={{ overflowWrap: 'break-word', wordBreak: 'normal', hyphens: 'none' }}
+        >
           {coverageSentence(treatableWeakness)}
         </Typography>
       </Box>
@@ -493,7 +499,15 @@ export function ResultsOverview(props: ResultsOverviewProps) {
             {rejectionsOpen
               ? model.rejections.map((line) => (
                   <li key={line.key}>
-                    <Typography variant="body2" sx={{ ...tabular, overflowWrap: 'anywhere' }}>
+                    <Typography
+                      variant="body2"
+                      sx={{
+                        ...tabular,
+                        overflowWrap: 'break-word',
+                        wordBreak: 'normal',
+                        hyphens: 'none',
+                      }}
+                    >
                       {line.testName}: status {line.statusText}
                     </Typography>
                   </li>

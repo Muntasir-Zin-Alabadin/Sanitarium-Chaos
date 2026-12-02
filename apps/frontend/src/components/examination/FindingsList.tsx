@@ -75,7 +75,11 @@ export function FindingsList({
                 data-primary={finding.isPrimary}
                 sx={{ p: 2, display: 'grid', gap: 1, minWidth: 0 }}
               >
-                <Typography variant="subtitle1" component="h4" sx={{ overflowWrap: 'anywhere' }}>
+                <Typography
+                  variant="subtitle1"
+                  component="h4"
+                  sx={{ overflowWrap: 'break-word', wordBreak: 'normal', hyphens: 'none' }}
+                >
                   {testCase?.name ?? 'Test'}
                   {testCase === undefined ? '' : ` (${categoryText(testCase.category)})`}
                 </Typography>

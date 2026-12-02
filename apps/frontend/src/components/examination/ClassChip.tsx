@@ -29,8 +29,18 @@ export function ClassChip({ display }: { display: ClassDisplay }) {
         fontSize: '0.875rem',
         fontWeight: 600,
         height: 'auto',
-        maxWidth: '100%',
-        '& .MuiChip-label': { whiteSpace: 'normal', overflowWrap: 'anywhere', py: 0.25 },
+        maxWidth: 'none',
+        flexShrink: 0,
+        '& .MuiChip-label': {
+          whiteSpace: 'nowrap',
+          overflowWrap: 'normal',
+          wordBreak: 'normal',
+          hyphens: 'none',
+          py: 0.25,
+          // Stacked-card layout (< 600 px): one line when it fits, else wrap at spaces only.
+          '@media (max-width:599.95px)': { whiteSpace: 'normal' },
+        },
+        '@media (max-width:599.95px)': { maxWidth: '100%', flexShrink: 1 },
       }}
     />
   );

@@ -44,7 +44,9 @@ export function Stamp({ text }: { text: string }) {
         textTransform: 'uppercase',
         transform: `rotate(${STAMP_ROTATION_DEG}deg)`,
         transformOrigin: 'left center',
-        overflowWrap: 'anywhere',
+        overflowWrap: 'break-word',
+        wordBreak: 'normal',
+        hyphens: 'none',
       }}
     >
       {text}
