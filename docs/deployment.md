@@ -231,3 +231,15 @@ Rejections:
 - Retry-After: the 503s send `RETRY_AFTER_SECONDS` (30). The creation-rate 429 sends the seconds until enough counted creations leave the 60 s window; the request-window 429 sends the seconds until its oldest admitted request leaves the window (both at least 1).
 
 The overall request window is **not a security boundary**. It resets on every restart and is shared by all clients, because trust proxy is off in P0 and the client IP cannot be read safely (D-19). Worst case after a restart: one additional window of overall requests (120) is admitted. No database-backed limit (Gemini per minute and per day, Session creation budget, active Session cap, storage guard, slot leases, per-Session execution quota) is reset.
+
+## Checking Gemini
+
+If every result still shows DETERMINISTIC FALLBACK although `GEMINI_API_KEY` is set on Render, run the diagnostic locally. It makes one call per response schema (tests, Autopsy), prints ok or failed, the HTTP status, the redacted SDK error message and the reason category, and whether the output is accepted. The key is read from the shell only and is never stored or printed.
+
+```powershell
+$env:GEMINI_API_KEY="..."; pnpm --filter backend verify:gemini
+```
+
+`GEMINI_MODEL` is optional (default `gemini-2.5-flash`).
+
+On Render, open the service logs and search for `gemini.call`. Each line has `gemini.ok`, `gemini.reason` (`TIMEOUT`, `RATE_LIMIT`, `PROVIDER_ERROR`, `INVALID_OUTPUT`, `TIME_BUDGET`) and, for SDK errors, `gemini.providerStatus` (for example 400, 403 or 404 for a bad key or model name, 429 for quota). No `gemini.call` line means the call was skipped before it started: `NOT_CONFIGURED` (key missing in the service environment), `RATE_LIMIT` from the database counters, or `TIME_BUDGET`.

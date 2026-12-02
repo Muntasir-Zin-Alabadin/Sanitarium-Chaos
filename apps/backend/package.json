@@ -11,6 +11,7 @@
     "prisma:generate": "prisma generate --no-hints",
     "typecheck": "pnpm prisma:generate && tsc -p tsconfig.json --noEmit && tsc -p tsconfig.scripts.json",
     "verify:neon": "tsx scripts/verify-neon.ts",
+    "verify:gemini": "tsx scripts/verify-gemini.ts",
     "db:migrate:retry": "node scripts/migrate-retry.mjs",
     "lint": "eslint .",
     "test": "jest --passWithNoTests",
