@@ -1,12 +1,11 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { AppRouterCacheProvider } from '@mui/material-nextjs/v16-appRouter';
-import { FACILITY_NAME } from '@sanitarium/contracts';
 import { Providers } from './providers';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: FACILITY_NAME,
+  title: 'Sanitarium Chaos — Clinical API Diagnostics',
   description:
     'AI-assisted API resilience testing and forensic remediation in a fictional haunted facility.',
 };
