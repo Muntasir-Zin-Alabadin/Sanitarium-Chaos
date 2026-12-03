@@ -37,7 +37,9 @@ describe('FieldKit', () => {
       expect(html).toContain(`data-testid="field-kit-copy-${key}"`);
       expect(text).toContain(command);
     }
-    expect(text).toContain('--replay-crash');
+    expect(text).toContain('npx sanitarium-cli replay');
+    expect(text).toContain('.sanitarium-morgue.json');
+    expect(text).toContain('downloads the runner the first time');
     expect(text).toContain('--body \'{"example":"payload"}\'');
     // The dialog title string the header button opens.
     expect(FIELD_KIT_TITLE).toBe('FIELD KIT: LOCAL CLI');

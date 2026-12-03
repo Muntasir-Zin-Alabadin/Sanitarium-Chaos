@@ -87,13 +87,15 @@ CI (`.github/workflows/ci.yml`) runs these plus a full-history gitleaks scan.
 `packages/cli` is a standalone, dependency-free Node runner (native `fetch`) that probes one HTTP endpoint from your own machine. It sends a baseline request, then nine adversarial payloads (one per category), and classifies each response by status code into `UNEXPECTED_CRASH` (status >= 500), `VALID_REJECTION` (4xx), `SUSPICIOUS_ACCEPTANCE` (a 2xx on a mass-assignment or SQL-canary payload) or `IMPROPER_VALIDATION`. Results print as a retro-clinical summary table with a crash and anomaly count.
 
 ```sh
-npx sanitarium examine http://localhost:3000/your-endpoint --body '{"example":"payload"}'
+npx sanitarium-cli examine http://localhost:3000/your-endpoint --body '{"example":"payload"}'
 ```
+
+The package is `sanitarium-cli` on npm (the installed command is `sanitarium`). npx downloads it the first time you use it.
 
 Any payload that crashes the endpoint (status >= 500) is appended to `.sanitarium-morgue.json` in the current working directory (deduplicated by category and URL). Replay the morgue to check whether a fix holds:
 
 ```sh
-npx sanitarium examine http://localhost:3000/your-endpoint --replay-crash
+npx sanitarium-cli replay
 ```
 
 Each saved payload is re-sent to its URL and reported as `FIXED` (no longer >= 500), `STILL CRASHING` or `UNREACHABLE` (no response). Headers are never saved to the morgue, so replays send none.
@@ -103,8 +105,8 @@ Each saved payload is re-sent to its URL and reported as `FIXED` (no longer >= 5
 `sanitarium replay` replays the morgue without needing the original target URL:
 
 ```sh
-npx sanitarium replay                                        # ./.sanitarium-morgue.json, saved URLs
-npx sanitarium replay --morgue ci/morgue.json --base-url http://localhost:8080
+npx sanitarium-cli replay                                        # ./.sanitarium-morgue.json, saved URLs
+npx sanitarium-cli replay --morgue ci/morgue.json --base-url http://localhost:8080
 ```
 
 `--base-url` sends each saved path to that origin instead of the saved URL, so a morgue recorded against `localhost:3000` can be replayed against a CI server on another port. The exit code is 1 when any saved payload is `STILL CRASHING` or `UNREACHABLE`, and 0 otherwise, including an empty or missing morgue ("Morgue empty; nothing to replay.").

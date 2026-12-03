@@ -15,8 +15,8 @@ import { nodeMorgueFs, type MorgueStore } from '../morgue.js';
 import { type FetchLike } from '../http.js';
 
 const USAGE = [
-  'Usage: sanitarium examine <url> [options]',
-  '       sanitarium replay [--morgue <path>] [--base-url <url>]',
+  'Usage: npx sanitarium-cli examine <url> [options]',
+  '       npx sanitarium-cli replay [--morgue <path>] [--base-url <url>]',
   '',
   'examine options:',
   '  --method <verb>        HTTP method (default: POST)',

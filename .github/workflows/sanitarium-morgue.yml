@@ -4,6 +4,8 @@
 # (UNREACHABLE), `sanitarium replay` exits 1 and the build fails.
 #
 # Notes:
+# - Outside this repo the same gate is `npx sanitarium-cli replay` (npm package
+#   sanitarium-cli). This workflow runs the workspace build instead.
 # - The morgue file must be committed for the gate to have anything to replay.
 #   `sanitarium examine <url>` writes it locally; commit it once a crash is found
 #   and keep it after the fix so the crash cannot come back unnoticed.
@@ -67,7 +69,7 @@ jobs:
 
       - name: Build the CLI
         if: steps.morgue.outputs.entries != '0'
-        run: pnpm --filter @sanitarium/cli build
+        run: pnpm --filter sanitarium-cli build
 
       - name: Build the target app
         if: steps.morgue.outputs.entries != '0' && env.SANITARIUM_BUILD_CMD != ''

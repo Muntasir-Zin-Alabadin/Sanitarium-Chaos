@@ -1,4 +1,4 @@
-// Public entry point of @sanitarium/cli. Re-exports the pure building blocks so
+// Public entry point of sanitarium-cli. Re-exports the pure building blocks so
 // they can be imported by other packages or tests.
 
 export { CATEGORIES, type Category } from './categories.js';

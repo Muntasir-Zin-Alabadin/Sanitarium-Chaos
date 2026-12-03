@@ -1,25 +1,46 @@
 {
-  "name": "@sanitarium/cli",
-  "version": "0.0.0",
-  "private": true,
+  "name": "sanitarium-cli",
+  "version": "0.1.0",
   "description": "Standalone CLI for Sanitarium Chaos: examines an HTTP endpoint with a baseline plus adversarial payloads. No runtime dependencies; uses native fetch.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Muntasir-Zin-Alabadin/Sanitarium-Chaos.git",
+    "directory": "packages/cli"
+  },
+  "homepage": "https://github.com/Muntasir-Zin-Alabadin/Sanitarium-Chaos/tree/main/packages/cli#readme",
+  "keywords": [
+    "api",
+    "testing",
+    "resilience",
+    "fuzzing",
+    "cli",
+    "regression"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
   "type": "commonjs",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "bin": {
-    "sanitarium": "./dist/bin/sanitarium.js"
+    "sanitarium": "dist/bin/sanitarium.js"
   },
   "files": [
-    "dist"
+    "dist",
+    "README.md"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "prepare": "tsc -p tsconfig.build.json",
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint .",
     "test": "jest --passWithNoTests",
-    "test:unit": "jest --passWithNoTests"
+    "test:unit": "jest --passWithNoTests",
+    "prepublishOnly": "pnpm run build"
   },
   "devDependencies": {
     "@types/jest": "^30.0.0",

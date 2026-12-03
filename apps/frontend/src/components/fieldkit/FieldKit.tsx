@@ -25,12 +25,12 @@ export const FIELD_KIT_COMMANDS = [
   {
     key: 'examine',
     title: 'Examine an endpoint',
-    command: `npx sanitarium examine http://localhost:3000/your-endpoint --body '{"example":"payload"}'`,
+    command: `npx sanitarium-cli examine http://localhost:3000/your-endpoint --body '{"example":"payload"}'`,
   },
   {
     key: 'replay',
     title: 'Replay saved crashes',
-    command: 'npx sanitarium examine http://localhost:3000/your-endpoint --replay-crash',
+    command: 'npx sanitarium-cli replay',
   },
 ] as const;
 
@@ -42,8 +42,9 @@ export function FieldKitContent() {
       <Typography variant="body2" color="text.secondary">
         Localhost testing runs on your own machine through the command-line runner. The hosted
         backend never sends the request, so it cannot be pointed at internal addresses (this keeps
-        server-side request forgery out of scope). Install nothing: npx fetches the runner on
-        demand.
+        server-side request forgery out of scope). npx downloads the runner the first time you use
+        it. Crashing payloads are saved to the file .sanitarium-morgue.json in the folder you run it
+        from.
       </Typography>
       {FIELD_KIT_COMMANDS.map(({ key, title, command }) => (
         <Box key={key} sx={{ display: 'grid', gap: 1 }}>

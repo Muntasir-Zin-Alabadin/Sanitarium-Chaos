@@ -3,7 +3,8 @@
   "compilerOptions": {
     "types": ["node"],
     "declaration": true,
-    "declarationMap": true
+    "declarationMap": false,
+    "sourceMap": false
   },
-  "exclude": ["src/**/*.test.ts", "src/**/*.fixture.ts"]
+  "exclude": ["src/**/*.test.ts", "src/**/*.fixture.ts", "src/**/*.property.test.ts"]
 }
