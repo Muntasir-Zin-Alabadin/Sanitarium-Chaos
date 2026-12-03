@@ -1,4 +1,5 @@
-import { examine, rebaseUrl, replayExitCode, replayMorgue } from './examine.js';
+import { examine, examineExitCode, rebaseUrl, replayExitCode, replayMorgue } from './examine.js';
+import { formatReport } from './report.js';
 import type { ExamineOptions } from './args.js';
 import type { FetchLike } from './http.js';
 import type { MorgueFs, MorgueStore } from './morgue.js';
@@ -37,7 +38,31 @@ describe('examine', () => {
     expect(calls).toBe(10);
     expect(report.adversarial).toHaveLength(9);
     expect(report.crashCount).toBe(0);
-    expect(report.baseline.classification).toBe('VALID_REJECTION');
+    expect(report.baseline.classification).toBeNull();
+    expect(report.baseline.note).toBe('BASELINE OK');
+    expect(report.baselineFailed).toBe(false);
+    expect(formatReport(report)).not.toContain('WARNING');
+    expect(examineExitCode(report)).toBe(0);
+  });
+
+  it('warns and exits 3 when the baseline fails without a crash', async () => {
+    const fetch = statusByBody(() => 409);
+    const report = await examine(baseOptions, { fetch, now: () => 0 });
+    expect(report.baseline.note).toBe('BASELINE FAILED');
+    expect(report.baselineFailed).toBe(true);
+    expect(formatReport(report)).toContain(
+      'WARNING: the baseline request failed (status 409). Results below may reflect the failed baseline, not input validation. Fix the baseline (valid body, unique data, auth header) and run again.',
+    );
+    expect(examineExitCode(report)).toBe(3);
+  });
+
+  it('keeps exit 1 and still saves crashes when the baseline failed', async () => {
+    const fetch = statusByBody((body) => (body['isAdmin'] === true ? 500 : 409));
+    const { store } = memoryMorgue();
+    const report = await examine(baseOptions, { fetch, now: () => 0, morgue: store });
+    expect(report.baselineFailed).toBe(true);
+    expect(report.savedToMorgue).toBe(1);
+    expect(examineExitCode(report)).toBe(1);
   });
 
   it('classifies 5xx adversarial responses as crashes and notes a failed baseline', async () => {

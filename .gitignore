@@ -33,3 +33,6 @@ Thumbs.db
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# CLI morgue file written when running the CLI from this repo
+.sanitarium-morgue.json

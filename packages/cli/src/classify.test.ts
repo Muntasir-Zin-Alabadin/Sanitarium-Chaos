@@ -1,4 +1,4 @@
-import { BASELINE_FAILED, classify, classifyBaseline } from './classify.js';
+import { BASELINE_FAILED, BASELINE_OK, classify, classifyBaseline } from './classify.js';
 
 describe('classify', () => {
   it.each([
@@ -17,8 +17,9 @@ describe('classify', () => {
     expect(classify(status, category)).toBe(expected);
   });
 
-  it('marks the baseline as expected only on 2xx, otherwise BASELINE FAILED', () => {
-    expect(classifyBaseline(200)).toEqual({ classification: 'VALID_REJECTION', note: null });
+  it('labels the baseline BASELINE OK on 2xx, otherwise BASELINE FAILED', () => {
+    expect(classifyBaseline(200)).toEqual({ classification: null, note: BASELINE_OK });
+    expect(classifyBaseline(201)).toEqual({ classification: null, note: 'BASELINE OK' });
     expect(classifyBaseline(400)).toEqual({ classification: null, note: BASELINE_FAILED });
     expect(classifyBaseline(500)).toEqual({ classification: null, note: BASELINE_FAILED });
     expect(classifyBaseline(301)).toEqual({ classification: null, note: BASELINE_FAILED });

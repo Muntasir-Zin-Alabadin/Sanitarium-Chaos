@@ -31,6 +31,15 @@ function probeRow(probe: ProbeResult): string {
   return row(test, status, klass, `${probe.durationMs} ms`);
 }
 
+/** Footer warning shown when the baseline request did not succeed. */
+export function baselineWarning(status: number | null): string {
+  const shown = status !== null ? `status ${status}` : 'no response';
+  return (
+    `WARNING: the baseline request failed (${shown}). Results below may reflect the failed ` +
+    'baseline, not input validation. Fix the baseline (valid body, unique data, auth header) and run again.'
+  );
+}
+
 /** Build the full summary table for one examine run. */
 export function formatReport(report: ExamineReport): string {
   const lines: string[] = [];
@@ -45,6 +54,9 @@ export function formatReport(report: ExamineReport): string {
   lines.push(rule());
   const morgue = report.savedToMorgue > 0 ? `; ${report.savedToMorgue} saved to morgue` : '';
   lines.push(`${report.crashCount} crash(es), ${report.anomalyCount} anomaly(ies)${morgue}.`);
+  if (report.baselineFailed) {
+    lines.push(baselineWarning(report.baseline.status));
+  }
   return lines.join('\n');
 }
 

@@ -33,12 +33,16 @@ export function classify(status: number, category: Category): Classification {
   return 'IMPROPER_VALIDATION';
 }
 
-/** The baseline is VALID_REJECTION-class (as expected) only when it returned 2xx. */
+/** Note shown on the baseline row when the valid request succeeded (2xx). */
+export const BASELINE_OK = 'BASELINE OK';
+
+/** The baseline row has no Failure_Class: it is BASELINE OK on 2xx, otherwise BASELINE FAILED. */
 export function classifyBaseline(status: number): {
   classification: Classification | null;
-  note: string | null;
+  note: string;
 } {
-  return status >= 200 && status < 300
-    ? { classification: 'VALID_REJECTION', note: null }
-    : { classification: null, note: BASELINE_FAILED };
+  return {
+    classification: null,
+    note: status >= 200 && status < 300 ? BASELINE_OK : BASELINE_FAILED,
+  };
 }

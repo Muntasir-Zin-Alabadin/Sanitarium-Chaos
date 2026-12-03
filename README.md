@@ -92,6 +92,18 @@ npx sanitarium-cli examine http://localhost:3000/your-endpoint --body '{"example
 
 The package is `sanitarium-cli` on npm (the installed command is `sanitarium`). npx downloads it the first time you use it.
 
+### Before you run it
+
+- The endpoint must be running and reachable from your machine.
+- The body you pass must be a valid request, because it is the baseline. If it fails, the report says `BASELINE FAILED`, prints a warning, exits 3 (when no crash was seen) and the other results are unreliable.
+- Endpoints that create data (signup, create order) need unique values each run (for example a new email), otherwise the baseline fails with a duplicate error.
+- Pass auth with `--header "Authorization: Bearer <test token>"`. Use a test token, never a production one. Headers are never saved to the morgue.
+- It only fits JSON endpoints and tests one endpoint per run. It judges status codes only, so it cannot find authorization or business-logic bugs.
+- PowerShell: escape the inner quotes of `--body`: `'{\"email\":\"a@b.com\"}'`.
+- The morgue file is written to the folder you run it from. Commit it in the repo you want protected, not in this one.
+
+Exit codes for `examine`: `0` no crash and baseline OK, `1` a crash was observed, `2` usage error, `3` the baseline failed and no crash was seen.
+
 Any payload that crashes the endpoint (status >= 500) is appended to `.sanitarium-morgue.json` in the current working directory (deduplicated by category and URL). Replay the morgue to check whether a fix holds:
 
 ```sh

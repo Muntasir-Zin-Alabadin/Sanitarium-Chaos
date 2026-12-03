@@ -9,7 +9,7 @@
 
 import { resolve } from 'node:path';
 import { ArgError, parseExamineArgs, parseReplayArgs } from '../args.js';
-import { examine, replayExitCode, replayMorgue } from '../examine.js';
+import { examine, examineExitCode, replayExitCode, replayMorgue } from '../examine.js';
 import { formatReplayReport, formatReport } from '../report.js';
 import { nodeMorgueFs, type MorgueStore } from '../morgue.js';
 import { type FetchLike } from '../http.js';
@@ -96,8 +96,8 @@ async function main(argv: readonly string[]): Promise<number> {
   const report = await examine(options, deps);
   process.stdout.write(`${formatReport(report)}\n`);
 
-  // Exit non-zero when a server crash was observed, so scripts can gate on it.
-  return report.crashCount > 0 ? 1 : 0;
+  // Exit 1 on a crash, 3 when the baseline failed without a crash, so scripts can gate on it.
+  return examineExitCode(report);
 }
 
 main(process.argv.slice(2))

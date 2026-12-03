@@ -5,7 +5,13 @@
 
 import type { ExamineOptions } from './args.js';
 import type { Category } from './categories.js';
-import { classify, classifyBaseline, type Classification } from './classify.js';
+import {
+  BASELINE_FAILED,
+  BASELINE_OK,
+  classify,
+  classifyBaseline,
+  type Classification,
+} from './classify.js';
 import { generatePayloads } from './payloads.js';
 import { sendRequest, type FetchLike, type RequestOutcome } from './http.js';
 import {
@@ -39,6 +45,14 @@ export interface ExamineReport {
   readonly anomalyCount: number;
   /** Crashing payloads written to the morgue in this run. */
   readonly savedToMorgue: number;
+  /** True when the baseline did not return 2xx (or the request failed). */
+  readonly baselineFailed: boolean;
+}
+
+/** Exit code of an examine run: 1 on a crash, 3 on a failed baseline without a crash, else 0. */
+export function examineExitCode(report: ExamineReport): number {
+  if (report.crashCount > 0) return 1;
+  return report.baselineFailed ? 3 : 0;
 }
 
 export interface ExamineDeps {
@@ -119,7 +133,7 @@ function baselineProbe(outcome: RequestOutcome): ProbeResult {
       error: outcome.error,
       durationMs: outcome.durationMs,
       classification: null,
-      note: 'BASELINE FAILED',
+      note: BASELINE_FAILED,
     };
   }
   const { classification, note } = classifyBaseline(outcome.status);
@@ -190,6 +204,7 @@ export async function examine(options: ExamineOptions, deps: ExamineDeps): Promi
     crashCount,
     anomalyCount,
     savedToMorgue,
+    baselineFailed: baseline.note !== BASELINE_OK,
   };
 }
 
