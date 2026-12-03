@@ -1,6 +1,6 @@
 {
   "name": "sanitarium-cli",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Standalone CLI for Sanitarium Chaos: examines an HTTP endpoint with a baseline plus adversarial payloads. No runtime dependencies; uses native fetch.",
   "license": "MIT",
   "repository": {

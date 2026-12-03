@@ -73,7 +73,7 @@ Final wording comes from `docs/kiro-development.md` (task 6.6). Only capabilitie
 - Spec-driven development: `.kiro/specs/sanitarium-chaos/` holds requirements, design (with numbered correctness properties) and the task plan. Each adopted P0 property has exactly one property test.
 - Steering: five files in `.kiro/steering/` (product, tech, security, testing, ui-ux). For example, the honesty rules set the execution-mode labels and the ban on the word "real" in UI strings, which a CI check enforces.
 - Hooks: three committed hooks in `.kiro/hooks/` run lint and related tests on backend saves, contracts tests plus the frontend typecheck on contracts changes, and `prisma validate` plus `prisma format --check` on schema changes.
-- Custom agents: TBD (needs user). No agent configuration is committed under `.kiro/agents/` yet (task 2.32), so none is claimed here.
-- MCP: TBD (needs user). A `fetch` MCP server is configured in `.kiro/settings/mcp.json`; decide in task 6.6 whether its use is claimed.
+- Custom agents: two are committed in `.kiro/agents/`. `security-review` is read-only; it was run once on the code, its findings were fixed, and the evidence is in `docs/kiro-evidence/security-review-run-1.md`. `qa-journey` is committed and available for drafting Playwright steps; it has not been run.
+- MCP: a `fetch` MCP server is configured in `.kiro/settings/mcp.json` and was used only for small lookups (npm name availability). It is not a core part of the build.
 
 The project was created during the Kiroween 2026 submission period (October 30 to December 4, 2026).

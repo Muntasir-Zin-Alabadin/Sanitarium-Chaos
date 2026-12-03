@@ -51,6 +51,34 @@ describe('morgue read/write (real temp dir)', () => {
   });
 });
 
+describe('readMorgue treats the file as untrusted', () => {
+  const storeWith = (text: string): MorgueStore => ({
+    fs: { readText: () => text, writeText: () => undefined },
+    dir: '/x',
+  });
+
+  it('drops entries with a bad scheme, userinfo or method', () => {
+    const good = entry('SQL_CANARY', 'http://localhost:3000/b');
+    const text = JSON.stringify([
+      good,
+      entry('A', 'file:///etc/passwd'),
+      entry('B', `http://${['user', 'pw'].join(':')}@host/x`),
+      { ...entry('C', 'http://h/c'), method: 'TRACE' },
+    ]);
+    expect(readMorgue(storeWith(text))).toEqual([good]);
+  });
+
+  it('ignores a file over 1 MB', () => {
+    const big = JSON.stringify([entry('A', 'http://h/a'), 'x'.repeat(1_000_001)]);
+    expect(readMorgue(storeWith(big))).toEqual([]);
+  });
+
+  it('reads at most 200 entries', () => {
+    const many = Array.from({ length: 250 }, (_, i) => entry('A', `http://h/${i}`));
+    expect(readMorgue(storeWith(JSON.stringify(many)))).toHaveLength(200);
+  });
+});
+
 describe('mergeMorgue', () => {
   it('dedupes by category + url, keeping the incoming entry', () => {
     const existing = [entry('MASS_ASSIGNMENT', 'http://h/a', 500)];

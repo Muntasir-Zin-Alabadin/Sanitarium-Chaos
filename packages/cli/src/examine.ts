@@ -3,7 +3,7 @@
 // `--replay-crash`. Kept separate from the process entry point
 // (bin/sanitarium.ts) so it can be driven with an injected fetch and morgue.
 
-import type { ExamineOptions } from './args.js';
+import { sanitizeUrl, type ExamineOptions } from './args.js';
 import type { Category } from './categories.js';
 import {
   BASELINE_FAILED,
@@ -36,7 +36,10 @@ export interface ProbeResult {
 
 /** The full report of one examine run. */
 export interface ExamineReport {
+  /** Origin + path only; the query string and fragment are never shown or saved. */
   readonly url: string;
+  /** True when a query string or fragment was dropped from `url`. */
+  readonly queryDropped: boolean;
   readonly method: string;
   readonly baseline: ProbeResult;
   readonly adversarial: ProbeResult[];
@@ -164,6 +167,7 @@ export async function examine(options: ExamineOptions, deps: ExamineDeps): Promi
 
   const baseline = baselineProbe(await send(options.body));
 
+  const shown = sanitizeUrl(options.url);
   const payloads = generatePayloads(options.body);
   const adversarial: ProbeResult[] = [];
   const crashed: MorgueEntry[] = [];
@@ -176,7 +180,7 @@ export async function examine(options: ExamineOptions, deps: ExamineDeps): Promi
       crashed.push({
         category: payload.category,
         method: options.method,
-        url: options.url,
+        url: shown.url,
         body: payload.body,
         status: probe.status,
         savedAt,
@@ -197,7 +201,8 @@ export async function examine(options: ExamineOptions, deps: ExamineDeps): Promi
   ).length;
 
   return {
-    url: options.url,
+    url: shown.url,
+    queryDropped: shown.dropped,
     method: options.method,
     baseline,
     adversarial,

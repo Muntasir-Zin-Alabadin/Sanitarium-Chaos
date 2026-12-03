@@ -95,9 +95,26 @@ export function createRootLogger(config: AppConfig, destination?: DestinationStr
     redact: { paths: LOG_REDACT_PATHS, censor: REDACTED },
     formatters: { log: (object) => redactKeys(object) as Record<string, unknown> },
     hooks: { streamWrite: (line) => redactor.sanitizeText(scrubLine(line, secrets)) },
-    serializers: { err: pino.stdSerializers.err },
+    serializers: { err: serializeError },
   };
   return destination === undefined ? pino(options) : pino(options, destination);
+}
+
+const MAX_ERR_MESSAGE = 200;
+
+/**
+ * The `err` serializer: only name, code and a redacted message cut to 200 characters.
+ * Prisma `meta`, `query`, parameters, stack and any other property are never logged.
+ */
+export function serializeError(err: unknown): Record<string, unknown> {
+  if (!(err instanceof Error)) return { type: 'NonError' };
+  const code: unknown = (err as { code?: unknown }).code;
+  const message = redactor.sanitizeText(String(err.message)).slice(0, MAX_ERR_MESSAGE);
+  return {
+    type: err.name,
+    ...(typeof code === 'string' || typeof code === 'number' ? { code } : {}),
+    message,
+  };
 }
 
 /** Std-serialized request/response objects keep the original under `raw`. */

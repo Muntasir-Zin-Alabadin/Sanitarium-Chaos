@@ -5,7 +5,14 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { validateUrl } from './args.js';
+
 export const MORGUE_FILE = '.sanitarium-morgue.json';
+
+/** The morgue file is untrusted input: cap its size and entry count on read. */
+export const MAX_MORGUE_BYTES = 1_000_000;
+export const MAX_MORGUE_ENTRIES = 200;
+const ALLOWED_METHODS: ReadonlySet<string> = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE']);
 
 /** One saved crashing payload. Headers are never saved (they may carry credentials). */
 export interface MorgueEntry {
@@ -74,13 +81,19 @@ function toEntry(value: unknown): MorgueEntry | null {
   ) {
     return null;
   }
+  if (!ALLOWED_METHODS.has(method)) return null;
+  try {
+    validateUrl(url);
+  } catch {
+    return null;
+  }
   return { category, method, url, body, status, savedAt };
 }
 
 /** Read the morgue. A missing or unparsable file is an empty morgue. */
 export function readMorgue(store: MorgueStore): MorgueEntry[] {
   const text = store.fs.readText(morguePath(store));
-  if (text === null) return [];
+  if (text === null || Buffer.byteLength(text, 'utf8') > MAX_MORGUE_BYTES) return [];
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
@@ -88,7 +101,10 @@ export function readMorgue(store: MorgueStore): MorgueEntry[] {
     return [];
   }
   if (!Array.isArray(parsed)) return [];
-  return parsed.map(toEntry).filter((e): e is MorgueEntry => e !== null);
+  return parsed
+    .slice(0, MAX_MORGUE_ENTRIES)
+    .map(toEntry)
+    .filter((e): e is MorgueEntry => e !== null);
 }
 
 /** Write the morgue as a pretty-printed JSON array. */

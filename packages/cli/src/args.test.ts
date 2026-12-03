@@ -4,6 +4,7 @@ import {
   parseExamineArgs,
   parseHeaders,
   parseReplayArgs,
+  sanitizeUrl,
   validateUrl,
 } from './args.js';
 
@@ -20,6 +21,26 @@ describe('validateUrl', () => {
 
   it('rejects unparseable input', () => {
     expect(() => validateUrl('not a url')).toThrow(ArgError);
+  });
+
+  it('rejects URLs with a username or password', () => {
+    // Built at runtime so no `user:password@` literal sits in the source (secret scan).
+    const withBoth = `https://${['user', 'pw'].join(':')}@example.com/a`;
+    expect(() => validateUrl(withBoth)).toThrow(/credentials/);
+    expect(() => validateUrl(`https://${'user'}@example.com/a`)).toThrow(ArgError);
+  });
+});
+
+describe('sanitizeUrl', () => {
+  it('keeps origin and path and drops query and hash', () => {
+    expect(sanitizeUrl('https://example.com/a?token=1#x')).toEqual({
+      url: 'https://example.com/a',
+      dropped: true,
+    });
+    expect(sanitizeUrl('https://example.com/a')).toEqual({
+      url: 'https://example.com/a',
+      dropped: false,
+    });
   });
 });
 

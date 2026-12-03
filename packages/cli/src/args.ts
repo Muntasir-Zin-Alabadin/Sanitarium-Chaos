@@ -25,12 +25,29 @@ export function validateUrl(raw: string): string {
   try {
     parsed = new URL(raw);
   } catch {
-    throw new ArgError(`Invalid URL: ${raw}`);
+    throw new ArgError('Invalid URL');
   }
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
     throw new ArgError(`URL must use http or https, got "${parsed.protocol}"`);
   }
+  if (parsed.username !== '' || parsed.password !== '') {
+    throw new ArgError(
+      'URL must not contain credentials (user:password@). Use --header for authentication.',
+    );
+  }
   return parsed.toString();
+}
+
+/**
+ * The form of a URL that is safe to show and save: origin + pathname only.
+ * `dropped` is true when a query string or fragment was removed.
+ */
+export function sanitizeUrl(raw: string): { readonly url: string; readonly dropped: boolean } {
+  const parsed = new URL(raw);
+  return {
+    url: `${parsed.origin}${parsed.pathname}`,
+    dropped: parsed.search !== '' || parsed.hash !== '',
+  };
 }
 
 /** Parse a `--body` JSON string into an object. Rejects non-object JSON. */

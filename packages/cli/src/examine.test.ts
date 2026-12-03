@@ -86,12 +86,27 @@ describe('examine', () => {
     expect((saved[0] as { category: string }).category).toBe('MASS_ASSIGNMENT');
   });
 
+  it('shows and saves only origin + path and prints a note when a query was dropped', async () => {
+    const fetch = statusByBody((body) => (body['isAdmin'] === true ? 500 : 400));
+    const { store, files } = memoryMorgue();
+    const report = await examine(
+      { ...baseOptions, url: 'https://example.com/api?key=secret#frag' },
+      { fetch, now: () => 0, morgue: store },
+    );
+    expect(report.url).toBe('https://example.com/api');
+    expect(report.queryDropped).toBe(true);
+    const text = formatReport(report);
+    expect(text).toContain('query string not saved or shown');
+    expect(text).not.toContain('secret');
+    expect([...files.values()][0]).not.toContain('secret');
+  });
+
   it('records transport errors as probes without a classification', async () => {
     const fetch: FetchLike = async () => {
       throw new Error('boom');
     };
     const report = await examine(baseOptions, { fetch, now: () => 0 });
-    expect(report.baseline.error).toBe('boom');
+    expect(report.baseline.error).toBe('Error');
     expect(report.baseline.classification).toBeNull();
     expect(report.baseline.note).toBe('BASELINE FAILED');
     expect(report.crashCount).toBe(0);

@@ -105,6 +105,7 @@ main(process.argv.slice(2))
     process.exitCode = code;
   })
   .catch((err: unknown) => {
-    process.stderr.write(`Unexpected error: ${err instanceof Error ? err.message : String(err)}\n`);
+    // Name only: messages can contain URLs or credentials.
+    process.stderr.write(`Unexpected error: ${err instanceof Error ? err.name : 'Error'}\n`);
     process.exitCode = 1;
   });

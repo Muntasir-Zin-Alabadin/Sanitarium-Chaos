@@ -8,6 +8,7 @@ import {
   redactKeys,
   scrubLine,
   secretValues,
+  serializeError,
   sessionReference,
 } from './logger';
 
@@ -148,5 +149,23 @@ describe('createRootLogger', () => {
     expect(line).not.toContain(email);
     expect(line).not.toContain(bearer);
     expect(() => JSON.parse(line) as unknown).not.toThrow();
+  });
+});
+
+describe('serializeError', () => {
+  it('keeps only name, code and a message cut to 200 characters (no meta, query, stack)', () => {
+    const err = Object.assign(new Error('x'.repeat(500)), {
+      name: 'PrismaClientKnownRequestError',
+      code: 'P2002',
+      meta: { target: ['secret_column'] },
+      query: 'SELECT secret FROM t WHERE a = $1',
+      params: ['secret-param'],
+    });
+    const out = serializeError(err);
+    expect(Object.keys(out).sort()).toEqual(['code', 'message', 'type']);
+    expect(out['type']).toBe('PrismaClientKnownRequestError');
+    expect(out['code']).toBe('P2002');
+    expect((out['message'] as string).length).toBeLessThanOrEqual(200);
+    expect(JSON.stringify(out)).not.toContain('secret');
   });
 });

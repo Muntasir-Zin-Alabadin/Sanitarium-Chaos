@@ -12,7 +12,13 @@ export type RequestOutcome =
 /** The subset of `fetch` the CLI uses, so tests can inject a fake. */
 export type FetchLike = (
   input: string,
-  init: { method: string; headers: Record<string, string>; body?: string; signal: AbortSignal },
+  init: {
+    method: string;
+    headers: Record<string, string>;
+    body?: string;
+    signal: AbortSignal;
+    redirect: 'manual';
+  },
 ) => Promise<{ status: number }>;
 
 /**
@@ -39,15 +45,18 @@ export async function sendRequest(
       headers: { 'content-type': 'application/json', ...headers },
       body: JSON.stringify(body),
       signal: controller.signal,
+      // A 3xx is recorded as a status, never followed (headers must not reach another host).
+      redirect: 'manual',
     });
     return { ok: true, status: response.status, durationMs: deps.now() - start };
   } catch (err) {
     const aborted = controller.signal.aborted;
+    // Only the error category: messages from fetch can contain the URL.
     const message = aborted
       ? `request timed out after ${timeoutMs} ms`
       : err instanceof Error
-        ? err.message
-        : String(err);
+        ? err.name
+        : 'Error';
     return { ok: false, error: message, durationMs: deps.now() - start };
   } finally {
     clearTimeout(timer);

@@ -18,9 +18,29 @@ describe('sendRequest', () => {
     expect(seenBody).toBe('{"a":1}');
   });
 
-  it('reports a transport error without throwing', async () => {
+  it('never follows redirects and records a 3xx as a status', async () => {
+    let seenRedirect: string | undefined;
+    const fakeFetch: FetchLike = async (_url, init) => {
+      seenRedirect = init.redirect;
+      return { status: 302 };
+    };
+    const result = await sendRequest(
+      'https://example.com',
+      'POST',
+      {},
+      {},
+      {
+        fetch: fakeFetch,
+        now: () => 0,
+      },
+    );
+    expect(seenRedirect).toBe('manual');
+    expect(result).toEqual({ ok: true, status: 302, durationMs: 0 });
+  });
+
+  it('reports only the error name for a transport error, without throwing', async () => {
     const fakeFetch: FetchLike = async () => {
-      throw new Error('ECONNREFUSED');
+      throw new Error('ECONNREFUSED https://example.com/x?token=abc');
     };
     const result = await sendRequest(
       'https://example.com',
@@ -29,7 +49,7 @@ describe('sendRequest', () => {
       {},
       { fetch: fakeFetch, now: () => 0 },
     );
-    expect(result).toEqual({ ok: false, error: 'ECONNREFUSED', durationMs: 0 });
+    expect(result).toEqual({ ok: false, error: 'Error', durationMs: 0 });
   });
 
   it('reports a timeout when the request is aborted', async () => {

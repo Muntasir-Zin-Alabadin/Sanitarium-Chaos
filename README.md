@@ -125,6 +125,14 @@ npx sanitarium-cli replay --morgue ci/morgue.json --base-url http://localhost:80
 
 To use it as a gate, commit `.sanitarium-morgue.json` after `examine` finds a crash and keep it after the fix. [`.github/workflows/sanitarium-morgue.yml`](.github/workflows/sanitarium-morgue.yml) is a minimal workflow: it builds the CLI, starts the app from `SANITARIUM_START_CMD` (after `SANITARIUM_BUILD_CMD`), waits for `SANITARIUM_BASE_URL` to answer, then runs `node packages/cli/dist/bin/sanitarium.js replay --base-url "$SANITARIUM_BASE_URL"`. A returning crash fails the build. With no committed morgue the job skips the app and passes. Set those env values, plus any env your app needs to start, for your own repo.
 
+### Safety
+
+- URLs with a username or password in them are rejected. Use `--header` instead.
+- Only the origin and path are shown and saved. The query string and fragment are dropped.
+- The morgue file is untrusted input (size, entry count, URL scheme and method are checked). In CI prefer `--base-url`, so replays go only to the host you name.
+- Redirects are not followed. A 3xx is recorded as a status.
+- Errors print only a category, never the message or URL.
+
 The runner executes entirely on your machine, so the hosted backend never sends the request. That keeps server-side request forgery out of scope: the deployed service never accepts a user-supplied target URL.
 
 ## Simulation limitation

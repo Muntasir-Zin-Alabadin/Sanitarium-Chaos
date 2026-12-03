@@ -23,6 +23,14 @@ npx downloads the runner the first time you use it. The installed command name i
 
 Payloads that crash the endpoint (status 500 or above) are saved to `.sanitarium-morgue.json` in the folder you run the command from. `replay` re-sends each saved payload and reports `FIXED`, `STILL CRASHING` or `UNREACHABLE`. Headers are not saved. Options: `--morgue <path>`, `--base-url <url>` (send saved paths to another origin).
 
+## Safety
+
+- URLs with a username or password in them are rejected. Use `--header` instead.
+- Only the origin and path are shown and saved. The query string and fragment are dropped.
+- The morgue file is untrusted input (size, entry count, URL scheme and method are checked). In CI prefer `--base-url`, so replays go only to the host you name.
+- Redirects are not followed. A 3xx is recorded as a status.
+- Errors print only a category, never the message or URL.
+
 ## Local only
 
 Requests go from your machine to the URL you give. No Sanitarium server is involved and nothing is uploaded.

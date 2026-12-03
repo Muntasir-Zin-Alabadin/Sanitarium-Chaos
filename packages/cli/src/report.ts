@@ -10,6 +10,14 @@ function dim(text: string): string {
   return process.stdout.isTTY ? `\x1b[2m${text}\x1b[0m` : text;
 }
 
+function hostOf(url: string): string {
+  try {
+    return new URL(url).host;
+  } catch {
+    return 'unknown host';
+  }
+}
+
 function rule(): string {
   const width = COLS.test + COLS.status + COLS.class + COLS.latency + 3;
   return dim('-'.repeat(width));
@@ -44,6 +52,9 @@ export function baselineWarning(status: number | null): string {
 export function formatReport(report: ExamineReport): string {
   const lines: string[] = [];
   lines.push(dim(`SANITARIUM FIELD REPORT  ${report.method} ${report.url}`));
+  if (report.queryDropped) {
+    lines.push(dim('query string not saved or shown'));
+  }
   lines.push(rule());
   lines.push(dim(row('TEST', 'STATUS', 'CLASS', 'LATENCY')));
   lines.push(rule());
@@ -64,6 +75,10 @@ export function formatReport(report: ExamineReport): string {
 export function formatReplayReport(report: ReplayReport): string {
   const lines: string[] = [];
   lines.push(dim('SANITARIUM MORGUE REPLAY'));
+  const hosts = [...new Set(report.replays.map((r) => hostOf(r.url)))];
+  if (hosts.length > 0) {
+    lines.push(dim(`Replays go to: ${hosts.join(', ')}`));
+  }
   lines.push(rule());
   lines.push(dim(row('TEST', 'STATUS', 'VERDICT', 'LATENCY')));
   lines.push(rule());
